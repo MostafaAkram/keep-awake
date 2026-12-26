@@ -604,14 +604,14 @@
   function upcoming(hours = 24) {
     const now = Date.now(), end = now + hours * HOUR, ev = [];
     tasks.forEach(t => { const w = nextTime(t); if (w < end) ev.push({ t: w, ico: '🔔', title: t.title, sub: (t.repeat ? '🔁 ' + repAr(t.repeat, t.when) : 'مهمة'), id: t.id }); });
-    if (prayers.length && bellOn) prayers.filter(p => p.k !== 'Sunrise' && p.time > now && p.time < end).forEach(p => ev.push({ t: p.time.getTime(), ico: '🕌', title: 'أذان ' + p.name, sub: 'مواقيت الصلاة' }));
     const ht = hToday && hToday();
     if (ht && ht.m === 9 && prayers.length) { const mg = prayers.find(p => p.k === 'Maghrib').time; if (mg > now) ev.push({ t: mg.getTime(), ico: '🍽️', title: 'الفطار', sub: 'رمضان كريم' }); }
     const d = new Date(); if (d.getDay() === 4 && notifOn('kahf')) { const k = new Date(); k.setHours(21, 0, 0, 0); if (k > now) ev.push({ t: k.getTime(), ico: '📖', title: 'تذكير سورة الكهف', sub: 'ليلة الجمعة' }); }
     return ev.sort((a, b) => a.t - b.t);
   }
   function renderRemBell() {
-    const g = taskGroups(tasks.filter(t => !t.done)), cnt = g.today.length + g.late.length + alerts.length;
+    const g = taskGroups(tasks.filter(t => !t.done)); let fam = 0; try { fam = famEvents().filter(e => e.days <= 1).length; } catch (e) {}
+    const cnt = g.today.length + g.late.length + alerts.length + fam;
     $('remBadge').hidden = !cnt; $('remBadge').textContent = cnt > 9 ? '9+' : cnt;
     if (!$('remPop').hidden) renderRemPop();
   }

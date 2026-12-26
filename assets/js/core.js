@@ -10,7 +10,7 @@
   const GOOGLE_CLIENT_ID = '454502816103-ld2bfqv3vmmem8oj02bmo3j6nl5m1cq0.apps.googleusercontent.com';
   // ⚙️ رابط سيرفر Cloudflare اللي بيجدد دخول جوجل في الخلفية (سيبه فاضي لو لسه معملتوش)
   const TOKEN_SERVER = '';
-  const APP_VERSION = '2026.12.26-2358';
+  const APP_VERSION = '2026.12.27-0009';
   let NICK = store.get('nick') || 'صاحبي', UNAME = store.get('uname') || '';
   const FLAG = '<svg class="flag" viewBox="0 0 30 20" aria-label="علم مصر"><rect width="30" height="20" fill="#000"/><rect width="30" height="13.34" fill="#fff"/><rect width="30" height="6.67" fill="#ce1126"/><circle cx="15" cy="10" r="2.3" fill="#c09300"/></svg>';
   // كاش: بيحفظ الرد في المتصفح وميطلبش من النت تاني غير لما المدة تخلص
