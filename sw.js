@@ -1,9 +1,9 @@
 // Service Worker: بيخلّي الصفحة تفتح حتى لو النت فاصل
-const CACHE = 'keep-awake-2026.12.27-0009';
+const CACHE = 'keep-awake-2026.12.27-0014';
 const SHELL = ['./', './index.html', './manifest.json', './icon.svg', './privacy.html', './terms.html', './assets/css/app.css', './assets/js/astronomy.min.js', './hijri.json', './assets/js/core.js', './assets/js/notes.js', './assets/js/features.js', './assets/js/boot.js'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' }))))); 
   self.skipWaiting();
 });
 
@@ -19,7 +19,8 @@ self.addEventListener('fetch', e => {
   // ملفات الصفحة نفسها: نجيب الجديد من النت، ولو مفيش نت نفتح النسخة المتخزنة
   if (e.request.mode === 'navigate' || url.origin === location.origin) {
     e.respondWith(
-      fetch(e.request)
+      // no-cache: البراوزر يتأكد من السيرفر إن الملف اتغير (مش يجيب نسخة قديمة من الكاش بتاعه)
+      fetch(new Request(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }))
         .then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return res; })
         .catch(() => caches.match(e.request).then(r => r || caches.match('./index.html')))
     );

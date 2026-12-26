@@ -822,8 +822,12 @@
       const j = await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json();
       if (j.v && j.v !== APP_VERSION) {
         if (curId || tEdit || !$('setModal').hidden) { if (manual) toast('فيه تحديث… هيتحمّل أول ما تقفل اللي فاتحه'); setTimeout(() => checkUpdate(false), 30000); return; }
+        // حماية من اللف: لو جربنا نتحدّث لنفس النسخة دي قبل كده ومنفعش، منعيدش تاني
+        if (store.get('updTried') === j.v) { if (manual) toast('فيه نسخة جديدة بتتحمّل… جرّب تقفل الصفحة وتفتحها'); return; }
+        store.set('updTried', j.v);
         if (active) sessionStorage.setItem('resumeAwake', '1');
         toast('✨ فيه نسخة جديدة… بتتحدّث', 2500);
+        try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {}
         setTimeout(() => location.reload(), 1500);
       } else if (manual) toast('👌 إنت على آخر نسخة');
     } catch (e) { if (manual) toast('😕 مش قادر أشوف التحديثات دلوقتي'); }
