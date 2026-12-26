@@ -1,5 +1,5 @@
 // Service Worker: بيخلّي الصفحة تفتح حتى لو النت فاصل
-const CACHE = 'keep-awake-v1';
+const CACHE = 'keep-awake-v2';
 const SHELL = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', e => {

@@ -797,6 +797,58 @@
   .bd-stats b { display:block; font-size:17px; font-variant-numeric:tabular-nums; }
   .bd-stats small { color:var(--muted); font-size:11px; }
 
+  /* ========= الجو العام: زينة + مؤثرات ========= */
+  #fxCanvas { position:fixed; inset:0; width:100vw; height:100vh; z-index:0; pointer-events:none; }
+  #fxCanvas.top { z-index:30; }
+  .decor { position:fixed; inset:0 0 auto 0; height:0; z-index:0; pointer-events:none; }
+  .garland { position:absolute; top:0; left:0; overflow:visible; filter:drop-shadow(0 4px 6px rgba(0,0,0,.12)); }
+  .garland .pen { transform-box:fill-box; transform-origin:top center; animation:pen 3.2s ease-in-out infinite; }
+  @keyframes pen { 0%,100% { transform:rotate(5deg); } 50% { transform:rotate(-5deg); } }
+  .hang { position:absolute; top:0; display:flex; flex-direction:column; align-items:center; transform-origin:top center; animation:swing 3.4s ease-in-out infinite; }
+  .hang > i { width:1.5px; background:linear-gradient(#b8862b,#d4a53c); }
+  .hang .fanous { width:54px; filter:drop-shadow(0 0 14px rgba(255,196,80,.75)); }
+  .hang .fanous .flame { animation:flicker 1.6s ease-in-out infinite; }
+  @keyframes flicker { 0%,100% { opacity:.95; } 40% { opacity:.6; } 60% { opacity:1; } 80% { opacity:.75; } }
+  .hang .cres { width:46px; filter:drop-shadow(0 0 12px rgba(245,192,74,.8)); animation:moonGlow 4s ease-in-out infinite; }
+  .hang.emo span { font-size:30px; filter:drop-shadow(0 6px 8px rgba(0,0,0,.18)); }
+  .hang.wide { display:none; }
+  @media (min-width:1320px) { .hang.wide { display:flex; } }
+  @media (max-width:1000px) { .hang { display:none !important; } }
+  .sign { position:absolute; top:0; left:calc(50% + 175px); display:flex; flex-direction:column; align-items:center; transform-origin:top center; animation:swing 4s ease-in-out infinite; }
+  .sign > i { position:absolute; top:0; width:1.5px; height:30px; background:#b8862b; }
+  .sign > i:first-child { left:22%; transform:rotate(-14deg); transform-origin:top; } .sign > i:nth-child(2) { right:22%; transform:rotate(14deg); transform-origin:top; }
+  .sign span { margin-top:28px; padding:7px 18px; border-radius:12px; font-weight:800; font-size:15px; white-space:nowrap; color:#5a3a06;
+               background:linear-gradient(135deg,#ffe29a,#f5c04a 55%,#e0a52e); box-shadow:0 8px 20px rgba(200,140,30,.35), inset 0 0 0 2px rgba(255,255,255,.45); }
+  body[data-occ="egypt"] .sign span { color:#fff; background:linear-gradient(135deg,#ce1126,#8e0b1b); }
+  body[data-occ="sham"] .sign span { color:#6b2a4a; background:linear-gradient(135deg,#ffd6e7,#ffb3cf); }
+  body[data-occ="xmas"] .sign span { color:#fff; background:linear-gradient(135deg,#1e8449,#145a32); }
+  body[data-occ="newyear"] .sign span { color:#fff; background:linear-gradient(135deg,#2b2f45,#6c63ff); }
+  @media (max-width:1000px) { .sign { display:none; } }
+  .skyline { position:fixed; left:0; right:0; bottom:0; width:100%; height:120px; fill:#c9973a; opacity:.13; }
+  [data-theme="dark"] .skyline { fill:#f5c04a; opacity:.1; }
+  /* لمسات رمضان على الكروت */
+  body[data-occ="ramadan"] .glass { border-color:rgba(212,165,60,.38); }
+  body[data-occ="ramadan"] .hero::after { content:""; position:absolute; top:0; left:0; right:0; height:5px;
+    background:repeating-linear-gradient(90deg,#c0392b 0 22px,#f1c40f 22px 44px,#2471a3 44px 66px,#16a085 66px 88px,#e67e22 88px 110px); opacity:.85; }
+  body[data-occ="ramadan"] .blob.b1 { background:#ffd27a; } body[data-occ="ramadan"] .blob.b2 { background:#9d8cff; } body[data-occ="ramadan"] .blob.b3 { background:#5ec2b7; }
+  [data-theme="dark"] body[data-occ="ramadan"] .blob.b1 { background:#7a5410; } [data-theme="dark"] body[data-occ="ramadan"] .blob.b2 { background:#35287a; } [data-theme="dark"] body[data-occ="ramadan"] .blob.b3 { background:#0f5a52; }
+  body[data-occ="ramadan"] .star { animation:twinkle 3s ease-in-out infinite; background:#ffe29a; }
+  /* ألوان الخلفية حسب الفصل */
+  body.s-winter .blob.b1 { background:#c9d8ff; } body.s-winter .blob.b2 { background:#b8eef5; } body.s-winter .blob.b3 { background:#e5dcff; }
+  body.s-spring .blob.b1 { background:#ffd1e3; } body.s-spring .blob.b2 { background:#c4f2cf; } body.s-spring .blob.b3 { background:#fff0b3; }
+  body.s-summer .blob.b1 { background:#ffd9a0; } body.s-summer .blob.b2 { background:#ffc4a8; } body.s-summer .blob.b3 { background:#ffe6f0; }
+  body.s-autumn .blob.b1 { background:#ffd3a0; } body.s-autumn .blob.b2 { background:#f2c49e; } body.s-autumn .blob.b3 { background:#e9d8b8; }
+  [data-theme="dark"] body.s-winter .blob.b1 { background:#2a3a7a; } [data-theme="dark"] body.s-winter .blob.b2 { background:#0f4a5a; } [data-theme="dark"] body.s-winter .blob.b3 { background:#3a2f6b; }
+  [data-theme="dark"] body.s-spring .blob.b1 { background:#6b2650; } [data-theme="dark"] body.s-spring .blob.b2 { background:#1f5a3a; } [data-theme="dark"] body.s-spring .blob.b3 { background:#5a4a1a; }
+  [data-theme="dark"] body.s-summer .blob.b1 { background:#6b3a10; } [data-theme="dark"] body.s-summer .blob.b2 { background:#6b2a20; } [data-theme="dark"] body.s-summer .blob.b3 { background:#5a2040; }
+  [data-theme="dark"] body.s-autumn .blob.b1 { background:#6b3a10; } [data-theme="dark"] body.s-autumn .blob.b2 { background:#5a2a10; } [data-theme="dark"] body.s-autumn .blob.b3 { background:#4a3a20; }
+  .chip.occ { background:linear-gradient(135deg,rgba(255,159,67,.2),rgba(255,110,199,.2)); font-size:14px; padding:7px 16px; font-variant-numeric:tabular-nums; }
+  /* مدفع الإفطار */
+  .cannon { position:fixed; inset:0; z-index:45; display:grid; place-items:center; pointer-events:none; }
+  .cannon span { font-size:120px; opacity:0; }
+  .cannon.go span { animation:boom 2.4s ease-out both; }
+  @keyframes boom { 0% { opacity:0; transform:scale(.2); } 15% { opacity:1; transform:scale(1.25); } 30% { transform:scale(1); } 80% { opacity:1; } 100% { opacity:0; transform:scale(1.6); filter:blur(8px); } }
+
   /* ========= Toast + Confetti ========= */
   .toast {
     position:fixed; bottom:24px; left:50%; z-index:20; transform:translate(-50%,120px); opacity:0;
@@ -816,6 +868,9 @@
 </head>
 <body>
 <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+<canvas id="fxCanvas" aria-hidden="true"></canvas>
+<div class="decor" id="decor" aria-hidden="true"></div>
+<div class="cannon" id="cannon" hidden><span>💥</span></div>
 
 <button class="theme-btn" id="themeBtn" title="Light / Dark" aria-label="تغيير الثيم">
   <svg class="moon" viewBox="0 0 24 24" fill="currentColor"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
@@ -874,7 +929,7 @@
       <div class="clock"><span id="hh">--</span><span class="colon">:</span><span id="mm">--</span><span class="sec" id="ss">--</span><span class="ampm" id="ampm"></span></div>
       <div class="dates"><span id="gDate"></span><span>•</span><span id="hDate"></span></div>
       <div class="greet" id="greet"></div>
-      <div class="chips"><span class="chip ram" id="ramChip" hidden></span><span class="chip iftar" id="iftarChip" hidden></span><span class="chip bad" id="tzWarn" hidden></span><button class="chip warn" id="remChip" hidden></button></div>
+      <div class="chips"><span class="chip occ" id="occChip" hidden></span><span class="chip ram" id="ramChip" hidden></span><span class="chip iftar" id="iftarChip" hidden></span><span class="chip bad" id="tzWarn" hidden></span><button class="chip warn" id="remChip" hidden></button></div>
       <div class="hol-banner bd-banner" id="bdBanner" hidden title="عيد ميلادك 🎂">
         <span class="spark" style="left:12%;animation-delay:.3s">🎈</span><span class="spark" style="left:35%;animation-delay:1.2s">✨</span>
         <span class="spark" style="left:62%;animation-delay:.7s">🎈</span><span class="spark" style="left:85%;animation-delay:1.9s">🎉</span>
@@ -1076,7 +1131,8 @@
       <label class="m-field"><span>اللقب اللي يظهرلك في الصفحة ✨</span><input id="fNick" placeholder="مثلاً: درشو" maxlength="20"></label>
       <div class="m-preview" id="fPrev"></div>
       <div class="m-field" style="margin-top:10px"><span>🎂 تاريخ ميلادك (اختياري، عشان نحتفل بيك 🎉)</span><button type="button" class="m-date" id="fBday">📅 اختار تاريخ ميلادك</button></div>
-      <button class="m-btn" id="installBtn" hidden style="width:100%">📲 نزّل الصفحة كبرنامج على الجهاز</button>
+      <div class="m-row" style="margin-top:10px;margin-bottom:0"><span>✨ الزينة والمؤثرات (رمضان، الأعياد، الفصول)</span><div class="m-seg" id="fxSeg"><button data-fx="on">شغّال</button><button data-fx="off">مقفول</button></div></div>
+      <button class="m-btn" id="installBtn" hidden style="width:100%;margin-top:10px">📲 نزّل الصفحة كبرنامج على الجهاز</button>
     </div>
     <div class="m-sec" id="driveSec">
       <div class="m-sec-h">☁️ نسخة احتياطي على Google Drive</div>
@@ -1263,7 +1319,7 @@
     renderHolidays();
     if (typeof renderImsakiya === 'function' && $('imsHead')) try { renderImsakiya(); } catch (e) {}
     try { renderDhj(); } catch (e) { console.warn(e); }
-    try { renderEid(); renderBday(); } catch (e) {}
+    try { renderEid(); renderBday(); renderDecor(true); } catch (e) {}
   }
 
   function renderReminders(h) {
@@ -1437,6 +1493,7 @@
     if (fcDays[0]) $('wMinMax').textContent = `${Math.round(fcDays[0].max)}°/${Math.round(fcDays[0].min)}°`;
     renderForecast();
     renderDayInfo();
+    try { renderDecor(); } catch (e) {}
   }
 
   // جودة الهوا والأتربة (أول 5 أيام)
@@ -2759,8 +2816,10 @@
   }
   function eidState() {
     const t = hToday(); if (!t) return null;
-    if (t.m === 10 && t.d <= 3) return { type: 'fitr', day: t.d, name: 'عيد الفطر' };
-    if (t.m === 12 && t.d >= 10 && t.d <= 13) return { type: 'adha', day: t.d - 9, name: 'عيد الأضحى' };
+    const asr = (prayers.find(p => p.k === 'Asr') || {}).time || (() => { const x = new Date(); x.setHours(15, 0, 0, 0); return x; })();
+    const afterAsr = new Date() >= asr;
+    if (t.m === 10 && t.d <= 3) return { type: 'fitr', day: t.d, name: 'عيد الفطر', last: t.d === 3, ended: t.d === 3 && afterAsr };
+    if (t.m === 12 && t.d >= 10 && t.d <= 13) return { type: 'adha', day: t.d - 9, name: 'عيد الأضحى', last: t.d === 13, ended: t.d === 13 && afterAsr };
     if (t.m === 12 && t.d === 9) return { type: 'adha', eve: true, name: 'عيد الأضحى' };
     const f = findHijri(10, 1); if (f && f.days === 1) return { type: 'fitr', eve: true, name: 'عيد الفطر' };
     return null;
@@ -2768,26 +2827,37 @@
   async function renderEid() {
     const st = eidState(), el = $('s-eid');
     el.hidden = !st; $('navEid').hidden = !st;
-    festiveEid = !!st && !st.eve;
+    festiveEid = !!st && !st.ended;
     if (!st) { clearInterval(tkTimer); tkTimer = null; return; }
+    if (st.ended) {
+      clearInterval(tkTimer); tkTimer = null;
+      $('eidEmoji').textContent = '🥲';
+      $('eidTitle').textContent = `العيد خلص يا ${NICK}… كل سنة وانت طيب`;
+      $('eidSub').textContent = 'عقبال السنة الجاية واحنا في أحسن حال 🤲';
+      $('eidTak').innerHTML = '<span>تقبّل الله منا ومنكم 🤲</span>';
+      $('eidTakWhen').textContent = 'التكبيرات خلصت مع عصر آخر يوم العيد';
+      $('eidPrayer').innerHTML = '<small>🕌 صلاة العيد</small><b class="eid-cd">تقبّل الله ✓</b>';
+      return;
+    }
     const adha = st.type === 'adha';
     el.classList.toggle('adha', adha);
     $('eidEmoji').textContent = adha ? '🐑' : '🌙';
     $('eidTitle').textContent = st.eve ? `بكرة ${st.name} يا ${NICK}! 🎉` : `${st.name} مبارك يا ${NICK} 🎉`;
     $('eidSub').textContent = st.eve ? 'كل سنة وانت طيب… جهّز هدوم العيد 😄' : `${['', 'أول', 'تاني', 'تالت', 'رابع'][st.day]} يوم العيد • تقبّل الله منا ومنك`;
     $('eidTips').innerHTML = (adha ? ADHA_TIPS : FITR_TIPS).map(x => `<li>${x}</li>`).join('');
-    $('eidTakWhen').textContent = adha ? 'من فجر يوم عرفة لحد عصر رابع يوم العيد، وبعد كل صلاة' : 'من مغرب ليلة العيد لحد ما الإمام يطلع لصلاة العيد';
+    $('eidTakWhen').textContent = adha ? 'شغالة من فجر يوم عرفة لحد عصر رابع يوم العيد 📿' : 'شغالة من ليلة العيد لحد عصر تالت يوم العيد 📿';
     if (!tkTimer) { showTak(); tkTimer = setInterval(showTak, 4200); }
     const day1 = st.eve ? noon(new Date(Date.now() + DAYMS)) : noon(new Date(Date.now() - (st.day - 1) * DAYMS));
     try { eidPrayerAt = await eidPrayerTime(day1); } catch (e) { eidPrayerAt = null; }
     tickEid();
     if (festiveEid && !store.get('eidSeen-' + dayKey(new Date()))) {
       store.set('eidSeen-' + dayKey(new Date()), '1');
-      setTimeout(() => { confetti(60); for (let i = 0; i < 6; i++) setTimeout(spawnBalloon, i * 400); toast(`🎉 كل سنة وانت طيب يا ${NICK}، عيد سعيد!`, 6000); }, 1200);
+      setTimeout(() => { confetti(60); for (let i = 0; i < 6; i++) setTimeout(spawnBalloon, i * 400); toast(st.eve ? `🎉 بكرة العيد يا ${NICK}! كل سنة وانت طيب` : `🎉 كل سنة وانت طيب يا ${NICK}، عيد سعيد!`, 6000); }, 1200);
     }
   }
   function tickEid() {
     const el = $('eidPrayer'); if ($('s-eid').hidden) return;
+    { const st0 = eidState(); if (st0 && st0.ended) { if (festiveEid) { renderEid(); renderDecor(true); } return; } }
     const now = new Date();
     if (!eidPrayerAt) { el.innerHTML = '<small>🕌 صلاة العيد</small><b>بعد الشروق بحوالي 20 لـ 25 دقيقة</b>'; return; }
     const left = Math.floor((eidPrayerAt - now) / 1000), today = noon(eidPrayerAt).getTime() === noon(now).getTime();
@@ -2797,6 +2867,7 @@
   }
   function showTak() {
     const el = $('eidTak'); if (!el || $('s-eid').hidden) return;
+    const st = eidState(); if (st && st.ended) return;
     const words = TAKBEERAT[tkI++ % TAKBEERAT.length].split(' ');
     el.classList.add('out');
     setTimeout(() => { el.innerHTML = words.map((w, i) => `<span style="animation-delay:${i * 110}ms">${w}</span>`).join(' '); el.classList.remove('out'); }, 350);
@@ -2880,6 +2951,234 @@
 
   renderBday();
   setInterval(tickEid, 1000);
+  /* ========= الجو العام: زينة المناسبات + مؤثرات الفصول ========= */
+  const fxOn = () => store.get('fx') !== 'off' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const PAL = {
+    ramadan: ['#c0392b', '#f1c40f', '#2471a3', '#16a085', '#e67e22', '#8e44ad'],
+    eid: ['#ff6b8b', '#ffb020', '#6c63ff', '#22c1c3', '#2ecc8f', '#ff7ab6'],
+    newyear: ['#f5c04a', '#c0c7d6', '#2b2f45', '#f5c04a', '#e8e8f0', '#8a6cff'],
+    mawlid: ['#1e8449', '#f5c04a', '#ffffff', '#1e8449', '#f5c04a', '#27ae60'],
+    spring: ['#ff9ec4', '#ffe066', '#8ee3a1', '#a0c4ff', '#ffb38a', '#c8a2ff'],
+    egypt: ['#ce1126', '#ffffff', '#000000'],
+    xmas: ['#c0392b', '#1e8449', '#f5c04a', '#c0392b', '#ffffff', '#1e8449']
+  };
+  function getOccasion() {
+    const now = new Date(), m = now.getMonth() + 1, d = now.getDate(), t = hToday(), y = now.getFullYear();
+    let es = null; try { es = eidState(); } catch (e) {}
+    if (es && !es.ended) {
+      const adha = es.type === 'adha';
+      return { key: adha ? 'adha' : 'fitr', sign: es.eve ? (adha ? 'وقفة عرفات 🕋 وبكرة العيد' : 'بكرة العيد 🎉') : (adha ? 'عيد أضحى مبارك 🐑' : 'عيد فطر سعيد 🌙'), fx: 'confetti', pal: 'eid', hang: ['🎈', '⭐', '🎈', '🌙'] };
+    }
+    const b = bdayInfo(); if (b && b.isToday) return { key: 'birthday', sign: `عيد ميلاد سعيد يا ${NICK} 🎂`, fx: 'confetti', pal: 'eid', hang: ['🎈', '🎁', '🎈', '🎂'] };
+    if (t && t.m === 9) return { key: 'ramadan', sign: t.d >= 21 ? 'العشر الأواخر ✨' : 'رمضان كريم 🌙', fx: 'sparkle', pal: 'ramadan', lanterns: true, skyline: true, double: true };
+    if (m === 12 && d === 31) return { key: 'newyear', eve: true, sign: `أهلاً ${y + 1} 🎆`, fx: 'sparkle', pal: 'newyear', hang: ['✨', '🎆', '✨', '🎉'] };
+    if (m === 1 && d === 1) return { key: 'newyear', sign: `سنة سعيدة ${y} 🎉`, fx: 'sparkle', pal: 'newyear', hang: ['✨', '🎆', '✨', '🎉'], fireworks: true };
+    if (t && t.m === 1 && t.d === 1) return { key: 'hijri', sign: `سنة هجرية سعيدة ${t.y} 🌙`, fx: 'sparkle', pal: 'mawlid', lanterns: true };
+    if (t) { const r = findHijri(1, 1); if (r && r.days === 1) return { key: 'hijri', sign: 'بكرة رأس السنة الهجرية 🌙', fx: 'sparkle', pal: 'mawlid', lanterns: true }; }
+    if (t && t.m === 3 && (t.d === 12 || t.d === 11)) return { key: 'mawlid', sign: t.d === 11 ? 'بكرة المولد النبوي ﷺ' : 'المولد النبوي الشريف ﷺ', fx: 'confetti', pal: 'mawlid', hang: ['🍬', '⭐', '🍭', '🌙'] };
+    const sham = orthodoxEaster(y); sham.setDate(sham.getDate() + 1);
+    if (sham.toDateString() === now.toDateString()) return { key: 'sham', sign: 'شم نسيم سعيد 🌸', fx: 'flowers', pal: 'spring', hang: ['🌸', '🥚', '🦋', '🌼'] };
+    if ([[1, 25], [4, 25], [6, 30], [7, 23], [10, 6]].some(([a, c]) => a === m && c === d)) return { key: 'egypt', sign: 'كل سنة ومصر بخير ❤️', fx: 'egypt', pal: 'egypt', flag: true };
+    if (m === 1 && d === 7) return { key: 'xmas', sign: 'عيد ميلاد مجيد 🎄', fx: 'snow', pal: 'xmas', hang: ['⭐', '🎄', '⭐', '🔔'] };
+    return null;
+  }
+  function seasonFx() {
+    const m = new Date().getMonth() + 1;
+    let code = null; try { const h = wxData && wxData.hourly; if (h) { const k = `${dayKey(new Date())}T${pad(new Date().getHours())}`; const i = h.time.findIndex(x => x.slice(0, 13) >= k); code = h.weather_code[Math.max(0, i)]; } } catch (e) {}
+    if (code != null && isRainy(code)) return 'rain';
+    return m === 12 || m <= 2 ? 'snow' : m <= 5 ? 'petals' : m <= 8 ? 'motes' : 'leaves';
+  }
+  const SEASON = () => { const m = new Date().getMonth() + 1; return m === 12 || m <= 2 ? 'winter' : m <= 5 ? 'spring' : m <= 8 ? 'summer' : 'autumn'; };
+
+  // ---- الزينة المتعلقة فوق ----
+  function garland(colors, row) {
+    const w = innerWidth, sag = row ? 36 : 22, top = row ? 6 : 0, h = top + sag + 40, n = Math.ceil(w / 36) + 1;
+    let flags = '';
+    for (let i = 0; i <= n; i++) {
+      const tt = i / n, x = w * tt, y = top + 4 * sag * tt * (1 - tt), c = colors[i % colors.length];
+      const inner = row === 0 && colors === PAL.ramadan ? `<polygon points="${x - 7},${y + 3} ${x + 7},${y + 3} ${x},${y + 16}" fill="#fff" opacity=".28"/><circle cx="${x}" cy="${y + 8}" r="2" fill="#fff" opacity=".7"/>` : '';
+      flags += `<g class="pen" style="animation-delay:${(i % 7) * -.35}s"><polygon points="${x - 14},${y} ${x + 14},${y} ${x},${y + 26}" fill="${c}" stroke="rgba(0,0,0,.08)"/>${inner}</g>`;
+    }
+    return `<svg class="garland" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><path d="M0 ${top} Q ${w / 2} ${top + 2 * sag} ${w} ${top}" fill="none" stroke="rgba(120,100,70,.55)" stroke-width="1.5"/>${flags}</svg>`;
+  }
+  const GLASS = ['#e74c3c', '#2e86de', '#27ae60', '#9b59b6', '#f39c12'];
+  function fanous(c) {
+    return `<svg viewBox="0 0 60 120" class="fanous"><defs><radialGradient id="fg${c.slice(1)}" cx="50%" cy="55%" r="60%"><stop offset="0" stop-color="#fff6c2"/><stop offset=".45" stop-color="${c}" stop-opacity=".95"/><stop offset="1" stop-color="${c}" stop-opacity=".75"/></radialGradient></defs>
+      <circle cx="30" cy="8" r="5" fill="none" stroke="#d4a53c" stroke-width="2.5"/>
+      <path d="M22 20 L38 20 L33 13 L27 13 Z" fill="#d4a53c"/><path d="M13 29 L47 29 L40 20 L20 20 Z" fill="#b8862b"/>
+      <path d="M13 29 L47 29 L41 84 L19 84 Z" fill="url(#fg${c.slice(1)})" stroke="#d4a53c" stroke-width="2"/>
+      <path d="M30 29 L30 84 M21.5 29 L24.5 84 M38.5 29 L35.5 84 M15 46 L45 46 M17 66 L43 66" stroke="#d4a53c" stroke-width="1.6" fill="none"/>
+      <ellipse class="flame" cx="30" cy="58" rx="6" ry="11" fill="#fffbe0"/>
+      <path d="M19 84 L41 84 L35 96 L25 96 Z" fill="#b8862b"/><path d="M25 96 L35 96 L30 104 Z" fill="#d4a53c"/><circle cx="30" cy="108" r="3.5" fill="#d4a53c"/></svg>`;
+  }
+  const crescent = () => `<svg viewBox="0 0 60 70" class="cres"><path d="M38 8a26 26 0 1 0 0 52a21 21 0 1 1 0-52z" fill="#f5c04a"/><path d="M46 24l2.2 5 5.4.4-4.1 3.5 1.3 5.3-4.8-2.9-4.6 2.9 1.2-5.3-4.1-3.5 5.4-.4z" fill="#fff3b0"/></svg>`;
+  function lanterns() {
+    const items = [
+      { side: 'left', x: 26, len: 70, html: fanous(GLASS[0]) }, { side: 'left', x: 92, len: 150, html: crescent() },
+      { side: 'right', x: 96, len: 120, html: fanous(GLASS[1]) }, { side: 'right', x: 34, len: 60, html: fanous(GLASS[2]) },
+      { side: 'left', x: 160, len: 40, html: fanous(GLASS[3]), wide: true }, { side: 'right', x: 165, len: 90, html: crescent(), wide: true }
+    ];
+    return items.map((it, i) => `<div class="hang${it.wide ? ' wide' : ''}" style="${it.side}:${it.x}px;animation-delay:${-i * .7}s"><i style="height:${it.len}px"></i>${it.html}</div>`).join('');
+  }
+  function hangEmoji(list) {
+    const pos = [[26, 60, 'left'], [96, 110, 'left'], [34, 70, 'right'], [100, 120, 'right']];
+    return list.slice(0, 4).map((e, i) => `<div class="hang emo" style="${pos[i][2]}:${pos[i][0]}px;animation-delay:${-i * .8}s"><i style="height:${pos[i][1]}px"></i><span>${e}</span></div>`).join('');
+  }
+  const skyline = () => `<svg class="skyline" viewBox="0 0 1200 140" preserveAspectRatio="none"><path d="M0 140V112h60v-8h20v8h40V96c0-14 14-26 30-30c16 4 30 16 30 30v16h30V40l6-12 6 12v72h40V90c0-22 22-40 48-44c26 4 48 22 48 44v22h30V30l6-14 6 14v82h50v-20c0-12 12-22 26-24c14 2 26 12 26 24v20h60V100h40v-6h30v6h40V82c0-18 18-32 38-36c20 4 38 18 38 36v30h30V44l6-12 6 12v68h60v-12h40v12h80V96c0-12 10-20 22-22c12 2 22 10 22 22v16h70v28z"/></svg>`;
+
+  let lastOccKey = '#';
+  function renderDecor(force) {
+    const occ = fxOn() ? getOccasion() : null, key = (occ ? occ.key + (occ.sign || '') : '') + innerWidth;
+    document.body.dataset.occ = occ ? occ.key : '';
+    document.body.classList.remove('s-winter', 's-spring', 's-summer', 's-autumn'); document.body.classList.add('s-' + SEASON());
+    const chip = $('occChip');
+    if (occ && occ.key !== 'ramadan') { chip.hidden = false; chip.innerHTML = (occ.flag ? FLAG + ' ' : '') + esc(occ.sign); } else chip.hidden = true;
+    setFx(occ ? occ.fx : fxOn() ? seasonFx() : null);
+    if (!force && key === lastOccKey) return; lastOccKey = key;
+    const el = $('decor');
+    if (!occ) { el.innerHTML = ''; return; }
+    el.innerHTML = garland(PAL[occ.pal], 0) + (occ.double ? garland(PAL.ramadan.slice().reverse(), 1) : '') +
+      (occ.lanterns ? lanterns() : occ.hang ? hangEmoji(occ.hang) : '') +
+      `<div class="sign"><i></i><i></i><span>${occ.flag ? FLAG + ' ' : ''}${occ.sign}</span></div>` + (occ.skyline ? skyline() : '');
+    if (occ.fireworks && !store.get('fw-' + dayKey(new Date()))) { store.set('fw-' + dayKey(new Date()), '1'); setTimeout(() => launchFireworks(9000), 1500); }
+  }
+  addEventListener('resize', () => { clearTimeout(window.__dr); window.__dr = setTimeout(() => renderDecor(), 250); });
+
+  // ---- مؤثرات الخلفية (Canvas) ----
+  const cv = $('fxCanvas'), cx = cv.getContext('2d');
+  let fxType = null, parts = [], fxRaf = null, DPR = 1;
+  const fw = { until: 0, rockets: [], sparks: [] };
+  const CONF = ['#ff6b8b', '#ffb020', '#6c63ff', '#22c1c3', '#2ecc8f', '#ff7ab6'];
+  function sizeCv() { DPR = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * DPR; cv.height = innerHeight * DPR; cx.setTransform(DPR, 0, 0, DPR, 0, 0); }
+  addEventListener('resize', sizeCv); sizeCv();
+  const COUNT = { snow: 70, rain: 110, petals: 34, leaves: 26, motes: 46, sparkle: 60, confetti: 46, flowers: 16, egypt: 46 };
+  function newPart(type, init) {
+    const W = innerWidth, H = innerHeight;
+    const p = { x: Math.random() * W, y: init ? Math.random() * H : -20, rot: Math.random() * 6.28, vr: (Math.random() - .5) * .04, ph: Math.random() * 6.28, vx: 0 };
+    if (type === 'snow') { p.r = 1 + Math.random() * 2.6; p.vy = .3 + Math.random() * .7; }
+    else if (type === 'rain') { p.r = 10 + Math.random() * 12; p.vy = 8 + Math.random() * 5; p.vx = -1.6; }
+    else if (type === 'petals') { p.r = 4 + Math.random() * 4; p.vy = .4 + Math.random() * .6; p.vx = .35; }
+    else if (type === 'leaves') { p.r = 7 + Math.random() * 6; p.vy = .5 + Math.random() * .8; p.c = ['#e67e22', '#d35400', '#c0392b', '#b9770e', '#ca6f1e'][Math.random() * 5 | 0]; }
+    else if (type === 'motes') { if (!init) p.y = H + 10; p.r = 1 + Math.random() * 2.4; p.vy = -(.15 + Math.random() * .35); }
+    else if (type === 'sparkle') { p.r = 1.6 + Math.random() * 3.2; p.vy = .08 + Math.random() * .22; }
+    else if (type === 'confetti' || type === 'egypt') { p.r = 4 + Math.random() * 4; p.vy = .6 + Math.random() * .9; p.c = type === 'egypt' ? ['#ce1126', '#ffffff', '#111111'][Math.random() * 3 | 0] : CONF[Math.random() * 6 | 0]; }
+    else if (type === 'flowers') { p.r = 14 + Math.random() * 8; p.vy = .4 + Math.random() * .6; p.e = ['🌸', '🌼', '🦋', '🥚', '🌷'][Math.random() * 5 | 0]; }
+    return p;
+  }
+  function setFx(type) {
+    if (type === fxType) return;
+    fxType = type;
+    const n = type ? Math.round(COUNT[type] * Math.min(1.4, Math.max(.5, innerWidth * innerHeight / (1400 * 900)))) : 0;
+    parts = Array.from({ length: n }, () => newPart(type, true));
+    loopFx();
+  }
+  function drawPart(p, t, dark) {
+    cx.save(); cx.translate(p.x, p.y);
+    switch (fxType) {
+      case 'snow': cx.globalAlpha = .85; cx.fillStyle = dark ? '#ffffff' : '#a9bdf0'; cx.beginPath(); cx.arc(0, 0, p.r, 0, 6.28); cx.fill(); break;
+      case 'rain': cx.strokeStyle = dark ? 'rgba(160,190,255,.45)' : 'rgba(80,120,200,.35)'; cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(p.vx * 2, p.r); cx.stroke(); break;
+      case 'petals': cx.rotate(p.rot); cx.globalAlpha = .8; cx.fillStyle = '#ffb3cf'; cx.beginPath(); cx.ellipse(0, 0, p.r, p.r * .55, 0, 0, 6.28); cx.fill(); cx.fillStyle = '#ffd6e6'; cx.beginPath(); cx.ellipse(-p.r * .3, 0, p.r * .4, p.r * .25, 0, 0, 6.28); cx.fill(); break;
+      case 'leaves': cx.rotate(p.rot); cx.globalAlpha = .85; cx.fillStyle = p.c; cx.beginPath(); cx.moveTo(0, -p.r); cx.quadraticCurveTo(p.r * .85, 0, 0, p.r); cx.quadraticCurveTo(-p.r * .85, 0, 0, -p.r); cx.fill();
+        cx.strokeStyle = 'rgba(0,0,0,.18)'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(0, -p.r); cx.lineTo(0, p.r); cx.stroke(); break;
+      case 'motes': cx.globalAlpha = .35 + .35 * Math.sin(t * .002 + p.ph); cx.fillStyle = '#ffc861'; cx.beginPath(); cx.arc(0, 0, p.r * 2.2, 0, 6.28); cx.fill(); cx.globalAlpha = .9; cx.fillStyle = '#fff3c4'; cx.beginPath(); cx.arc(0, 0, p.r * .8, 0, 6.28); cx.fill(); break;
+      case 'sparkle': { const a = .35 + .65 * Math.abs(Math.sin(t * .0018 + p.ph)), r = p.r; cx.globalAlpha = a; cx.fillStyle = '#f5c04a';
+        cx.beginPath(); cx.moveTo(0, -r * 2); cx.quadraticCurveTo(0, 0, r * 2, 0); cx.quadraticCurveTo(0, 0, 0, r * 2); cx.quadraticCurveTo(0, 0, -r * 2, 0); cx.quadraticCurveTo(0, 0, 0, -r * 2); cx.fill(); break; }
+      case 'confetti': case 'egypt': cx.rotate(p.rot); cx.scale(1, Math.cos(p.rot * 2)); cx.globalAlpha = .85; cx.fillStyle = p.c; cx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2);
+        if (p.c === '#ffffff') { cx.strokeStyle = 'rgba(0,0,0,.15)'; cx.strokeRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); } break;
+      case 'flowers': cx.rotate(Math.sin(t * .001 + p.ph) * .5); cx.globalAlpha = .85; cx.font = `${p.r}px serif`; cx.textAlign = 'center'; cx.fillText(p.e, 0, 0); break;
+    }
+    cx.restore();
+  }
+  function launchFireworks(ms) { fw.until = Date.now() + ms; cv.classList.add('top'); loopFx(); }
+  function stepFireworks() {
+    const W = innerWidth, H = innerHeight;
+    if (Date.now() < fw.until && Math.random() < .06) fw.rockets.push({ x: W * (.15 + Math.random() * .7), y: H, vx: (Math.random() - .5) * 1.5, vy: -(8 + Math.random() * 3.5), hue: Math.random() * 360 });
+    cx.globalCompositeOperation = 'lighter';
+    fw.rockets = fw.rockets.filter(r => {
+      r.x += r.vx; r.y += r.vy; r.vy += .12;
+      cx.fillStyle = `hsl(${r.hue},100%,70%)`; cx.beginPath(); cx.arc(r.x, r.y, 2.2, 0, 6.28); cx.fill();
+      if (r.vy > -1.2) { for (let i = 0; i < 70; i++) { const a = Math.random() * 6.28, s = 1 + Math.random() * 4.5; fw.sparks.push({ x: r.x, y: r.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, a: 1, hue: r.hue + (Math.random() * 40 - 20) }); } return false; }
+      return true;
+    });
+    fw.sparks = fw.sparks.filter(s => {
+      s.x += s.vx; s.y += s.vy; s.vy += .05; s.vx *= .985; s.vy *= .985; s.a -= .011;
+      cx.globalAlpha = Math.max(0, s.a); cx.fillStyle = `hsl(${s.hue},100%,65%)`; cx.beginPath(); cx.arc(s.x, s.y, 1.8, 0, 6.28); cx.fill();
+      return s.a > 0;
+    });
+    cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over';
+    if (Date.now() >= fw.until && !fw.rockets.length && !fw.sparks.length) cv.classList.remove('top');
+  }
+  function loopFx() {
+    if (fxRaf) return;
+    const frame = t => {
+      fxRaf = null;
+      const fwOn = Date.now() < fw.until || fw.rockets.length || fw.sparks.length;
+      if (!fxType && !fwOn) { cx.clearRect(0, 0, innerWidth, innerHeight); return; }
+      if (!document.hidden) {
+        cx.clearRect(0, 0, innerWidth, innerHeight);
+        const W = innerWidth, H = innerHeight, dark = root.dataset.theme === 'dark';
+        parts.forEach((p, i) => {
+          p.y += p.vy; p.x += p.vx + Math.sin(t * .001 + p.ph) * (fxType === 'rain' ? 0 : .45); p.rot += p.vr;
+          if (p.y > H + 30 || p.y < -40 || p.x < -40 || p.x > W + 40) parts[i] = newPart(fxType, false);
+          drawPart(p, t, dark);
+        });
+        if (fwOn) stepFireworks();
+      }
+      fxRaf = requestAnimationFrame(frame);
+    };
+    fxRaf = requestAnimationFrame(frame);
+  }
+
+  // ---- رمضان: مدفع الإفطار وتنبيه السحور ----
+  function boom() {
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const len = actx.sampleRate * .8, buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+      const src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+      f.type = 'lowpass'; f.frequency.value = 180; g.gain.value = .9; src.buffer = buf; src.connect(f).connect(g).connect(actx.destination); src.start();
+    } catch (e) {}
+  }
+  function ramadanMoments() {
+    const t = hToday(); if (!t || t.m !== 9 || !prayers.length) return;
+    const now = Date.now(), m = prayers.find(p => p.k === 'Maghrib').time.getTime(), f = prayers.find(p => p.k === 'Fajr').time.getTime(), dk = dayKey(new Date());
+    if (now >= m && now - m < 90000 && !store.get('iftar-' + dk)) {
+      store.set('iftar-' + dk, '1'); if (bellOn) boom();
+      const c = $('cannon'); c.hidden = false; c.classList.remove('go'); void c.offsetWidth; c.classList.add('go'); setTimeout(() => c.hidden = true, 2600);
+      confetti(50); toast(`🍽️ يلا على الفطار يا ${NICK}! ذهب الظمأ وابتلّت العروق وثبت الأجر إن شاء الله`, 9000);
+    }
+    if (f - now > 0 && f - now <= 45 * 60000 && !store.get('suhoor-' + dk)) {
+      store.set('suhoor-' + dk, '1'); chime(); toast(`🌙 السحور قرّب يا ${NICK}… فاضل ${Math.round((f - now) / 60000)} دقيقة على الفجر`, 8000);
+    }
+  }
+
+  // ---- رأس السنة: عداد لنص الليل + صواريخ ----
+  let nyFired = false;
+  function tickOccasion() {
+    const now = new Date();
+    if (now.getMonth() === 11 && now.getDate() === 31 && fxOn()) {
+      const mid = new Date(now.getFullYear() + 1, 0, 1), left = Math.floor((mid - now) / 1000), chip = $('occChip');
+      chip.hidden = false; chip.textContent = `🎆 فاضل ${hms(left)} على ${now.getFullYear() + 1}`;
+      if (now.getHours() >= 20 && Math.random() < .012) launchFireworks(2500);
+      if (left <= 10 && left > 0) toast(`🎆 ${left}…`, 1100);
+    }
+    if (now.getMonth() === 0 && now.getDate() === 1 && now.getHours() === 0 && now.getMinutes() === 0 && !nyFired) {
+      nyFired = true; store.set('fw-' + dayKey(now), '1');
+      launchFireworks(60000); confetti(80); toast(`🎉 سنة سعيدة ${now.getFullYear()} يا ${NICK}! ربنا يجعلها أحلى سنة`, 10000);
+      renderDecor(true);
+    }
+    ramadanMoments();
+  }
+
+  // ---- زرار الزينة في الإعدادات ----
+  function renderFxSeg() { const on = store.get('fx') !== 'off'; $('fxSeg').querySelectorAll('button').forEach(b => b.classList.toggle('sel', (b.dataset.fx === 'on') === on)); }
+  $('fxSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; store.set('fx', b.dataset.fx); renderFxSeg(); renderDecor(true); toast(b.dataset.fx === 'on' ? '✨ الزينة والمؤثرات اشتغلت' : 'تمام، قفلت المؤثرات'); });
+  renderFxSeg();
+  setInterval(tickOccasion, 1000);
+  setInterval(() => { renderDecor(); try { renderEid(); } catch (e) {} }, 60000);
+
+  renderDecor(true);
+
 
   renderNotes();
   setInterval(checkReminders, 5000);
