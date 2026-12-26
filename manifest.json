@@ -1,0 +1,15 @@
+{
+  "name": "Keep Awake — يومك",
+  "short_name": "Keep Awake",
+  "description": "منع قفل الشاشة + الطقس والصلاة والأذكار والنوت",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#f4f5fb",
+  "theme_color": "#6c63ff",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
