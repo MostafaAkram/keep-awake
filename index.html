@@ -27,7 +27,7 @@
 
 <button class="bell-btn" id="remBell" title="التذكيرات" aria-label="التذكيرات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="bb-badge" id="remBadge" hidden></span></button>
 <div class="rem-pop" id="remPop" hidden>
-  <div class="rp-head"><span>🔔 التذكيرات</span><button id="rpNew">＋ تذكير جديد</button></div>
+  <div class="rp-head"><span>🔔 جاي قريب</span><span class="rp-hb"><button id="rpMorning" class="ghost">☀️ ملخص النهارده</button><button id="rpNew">＋ مهمة</button></span></div>
   <div class="rp-list" id="remPopList"></div>
 </div>
 <div class="rem-bar" id="remBar" hidden role="status" aria-live="polite">
@@ -55,7 +55,9 @@
   <button class="nav-i" data-t="s-azkar"><span>📿</span><span class="lbl">الأذكار</span></button>
   <div class="nav-sep"></div>
   <button class="nav-i" data-t="s-fc"><span>📅</span><span class="lbl">الـ 14 يوم الجايين</span></button>
-  <button class="nav-i" data-t="s-notes"><span>📝</span><span class="lbl">النوت والتذكيرات</span></button>
+  <button class="nav-i" data-t="s-tasks"><span>✅</span><span class="lbl">المهام والتذكيرات</span></button>
+  <button class="nav-i" data-t="s-notes"><span>📝</span><span class="lbl">النوت</span></button>
+  <button class="nav-i" data-t="s-pomo"><span>🍅</span><span class="lbl">جلسة تركيز</span></button>
   <div class="nav-sep"></div>
   <button class="nav-i" data-t="s-hol"><span>🏖️</span><span class="lbl">الإجازات الرسمية</span></button>
   <button class="nav-i" data-t="s-day"><span>✨</span><span class="lbl">يومك والمناسبات</span></button>
@@ -161,6 +163,21 @@
   </div>
 
   <div class="col-side">
+  <!-- جلسة تركيز -->
+  <section class="glass widget pomo-w" id="s-pomo" data-mode="focus">
+    <div class="w-head"><span>🍅 جلسة تركيز</span><span class="w-sub" id="pmToday"></span></div>
+    <div class="pm-ring"><svg viewBox="0 0 200 200"><circle class="pm-track" cx="100" cy="100" r="90"/><circle class="pm-prog" id="pmRing" cx="100" cy="100" r="90"/></svg>
+      <div class="pm-center"><b id="pmTime">25:00</b><small id="pmMode">🎯 تركيز</small><div class="pm-dots" id="pmDots"></div></div></div>
+    <div class="pm-acts"><button class="pm-side" id="pmReset" title="من الأول">↺</button><button class="pm-main" id="pmStart">▶ ابدأ</button><button class="pm-side" id="pmSkip" title="اللي بعده">⏭</button></div>
+    <details class="pm-more"><summary>⚙️ المدة</summary>
+      <div id="pmCfg">
+        <div class="nd-row" data-k="focus"><span>🎯 تركيز</span><div class="nd-seg"><button data-v="15">15</button><button data-v="25">25</button><button data-v="45">45</button><button data-v="50">50</button></div></div>
+        <div class="nd-row" data-k="short"><span>☕ بريك</span><div class="nd-seg"><button data-v="5">5</button><button data-v="10">10</button></div></div>
+        <div class="nd-row" data-k="long"><span>🌴 بريك طويل</span><div class="nd-seg"><button data-v="15">15</button><button data-v="20">20</button><button data-v="30">30</button></div></div>
+      </div>
+      <label class="sw-row"><span>👁 شغّل منع القفل وأنا مركّز</span><input type="checkbox" id="pmAwake"><i></i></label>
+    </details>
+  </section>
   <!-- الإجازات الرسمية -->
   <section class="glass widget hol-w" id="s-hol">
     <div class="w-head"><span>🏖️ الإجازات الرسمية الجاية <span class="yr-badge" id="holYears"></span></span><span class="w-sub"><svg class="flag" viewBox="0 0 30 20"><rect width="30" height="20" fill="#000"/><rect width="30" height="13.34" fill="#fff"/><rect width="30" height="6.67" fill="#ce1126"/><circle cx="15" cy="10" r="2.3" fill="#c09300"/></svg> مصر</span></div>
@@ -206,6 +223,36 @@
     <div class="bar"><i id="zBar"></i></div>
   </section>
 
+  <!-- المهام والتذكيرات -->
+  <section class="glass widget tasks-w" id="s-tasks">
+    <div class="nt-head">
+      <div class="nt-title"><span>✅</span><b>المهام والتذكيرات</b><span class="nt-count" id="tCount"></span></div>
+      <div class="n-tabs" id="tTabs" style="margin:0"><button class="n-tab sel" data-tf="open">الجاية<i id="tOpenN"></i></button><button class="n-tab" data-tf="done">✓ خلصت<i id="tDoneN"></i></button></div>
+    </div>
+    <div class="nt-quick"><input id="tQuick"><button class="nt-quick-btn" id="tPick" title="اختار ميعاد">📅</button></div>
+    <div class="nt-parse" id="tParse" hidden></div>
+    <div class="tk-list" id="tList"></div>
+  </section>
+
+  <!-- النوت -->
+  <section class="glass widget notes-w" id="s-notes">
+    <div class="nt-head">
+      <div class="nt-title"><span>📝</span><b>النوت</b><span class="nt-count" id="nCount"></span></div>
+      <div class="nt-actions">
+        <label class="n-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="nSearch" placeholder="دوّر في النوت…"><button id="nSearchX" hidden aria-label="امسح البحث">×</button></label>
+        <button class="nt-new" id="nNew">＋ نوت جديدة</button>
+      </div>
+    </div>
+    <div class="n-tabs" id="nTabs">
+      <button class="n-tab sel" data-f="all">الكل<i id="ntAll"></i></button>
+      <button class="n-tab" data-f="pin">📌 متثبتة<i id="ntPin"></i></button>
+      <button class="n-tab" data-f="lock">🔒 مقفولة<i id="ntLock"></i></button>
+      <span class="tg-bar" id="nTags"></span>
+    </div>
+    <div class="nt-list" id="nList"></div>
+    <div class="nt-foot" id="nFoot"></div>
+  </section>
+
   <!-- 14 يوم -->
   <section class="glass widget fc-w" id="s-fc">
     <div class="w-head"><span>📅 الطقس في الـ 14 يوم الجايين</span><span class="h-acts"><span class="w-sub">اسحب يمين وشمال • دوس على يوم</span><button class="rf" id="rfFc" title="حدّث دلوقتي" aria-label="تحديث"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button></span></div>
@@ -214,27 +261,6 @@
     <div class="detail" id="detail" hidden></div>
   </section>
 
-  <!-- النوت والتذكيرات -->
-  <section class="glass widget notes-w" id="s-notes">
-    <div class="nt-head">
-      <div class="nt-title"><span>📝</span><b>النوت والتذكيرات</b><span class="nt-count" id="nCount"></span></div>
-      <div class="nt-actions">
-        <label class="n-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-          <input id="nSearch" placeholder="دوّر في النوت…"><button id="nSearchX" hidden aria-label="امسح البحث">×</button></label>
-        <button class="nt-new" id="nNew">＋ نوت جديدة</button>
-      </div>
-    </div>
-    <div class="nt-quick"><input id="nQuick"><button class="nt-quick-btn" id="nQuickList" title="قايمة جديدة">☑️</button></div>
-    <div class="nt-parse" id="nParse" hidden></div>
-    <div class="n-tabs" id="nTabs">
-      <button class="n-tab sel" data-f="all">الكل<i id="ntAll"></i></button>
-      <button class="n-tab" data-f="rem">🔔 تذكيرات<i id="ntRem"></i></button>
-      <button class="n-tab" data-f="pin">📌 متثبتة<i id="ntPin"></i></button>
-      <button class="n-tab" data-f="done">✓ خلصت<i id="ntDone"></i></button>
-    </div>
-    <div class="nt-list" id="nList"></div>
-    <div class="nt-foot" id="nFoot"></div>
-  </section>
   </div>
   <footer class="foot-links"><a href="privacy.html">سياسة الخصوصية</a> • <a href="terms.html">شروط الاستخدام</a></footer>
 </div>
@@ -248,29 +274,59 @@
     <div class="nd-colors" id="ndColors"></div>
     <div class="nd-tools">
       <button id="ndShare" title="شارك / انسخ">📤</button>
+      <button id="ndLockBtn" title="اقفلها برقم سري">🔓</button>
       <button id="ndPin" title="ثبّت فوق">📌</button>
-      <button id="ndMode" title="حوّلها لقايمة">☑️</button>
       <button id="ndDel" title="امسح">🗑️</button>
       <button id="ndClose" title="قفل (Esc)">✕</button>
     </div>
   </div>
-  <div class="nd-body">
-    <input class="nd-title" id="ndTitle" placeholder="العنوان" maxlength="120">
-    <textarea class="nd-text" id="ndText" placeholder="اكتب هنا… كل حاجة بتتحفظ لوحدها"></textarea>
-    <div id="ndList" hidden></div>
-    <div class="nd-sec" id="ndRemSec">
-      <div class="nd-sec-h"><span>🔔 التذكير</span><button id="ndRemClear" hidden>شيل التذكير</button></div>
-      <div class="nd-when" id="ndWhen"></div>
-      <div class="nd-chips" id="ndQuick">
-        <button data-r="1h">⏰ بعد ساعة</button><button data-r="night">🌙 بالليل 9</button><button data-r="tmr">☀️ بكرة 9 الصبح</button><button data-r="week">📆 بعد أسبوع</button><button data-r="pick">📅 ميعاد تاني…</button>
-      </div>
-      <div class="nd-row" id="ndRepRow"><span>🔁 يتكرر</span><div class="nd-seg" id="ndRep"><button data-rep="none">مرة واحدة</button><button data-rep="daily">كل يوم</button><button data-rep="weekly">كل أسبوع</button><button data-rep="days">أيام معينة</button></div></div>
-      <div class="n-wdays nd-days" id="ndDays" hidden><button data-d="6">س</button><button data-d="0">ح</button><button data-d="1">ن</button><button data-d="2">ث</button><button data-d="3">ر</button><button data-d="4">خ</button><button data-d="5">ج</button></div>
-      <div class="nd-row" id="ndLeadRow"><span>⏳ نبّهني قبلها</span><div class="nd-seg" id="ndLead"><button data-l="0">لأ</button><button data-l="5">5 د</button><button data-l="10">10 د</button><button data-l="15">15 د</button><button data-l="30">30 د</button><button data-l="60">ساعة</button></div></div>
-    </div>
+  <div class="nd-tb" id="ndTb">
+    <button data-cmd="h1" title="عنوان كبير">ع<sub>1</sub></button><button data-cmd="h2" title="عنوان">ع<sub>2</sub></button><button data-cmd="p" title="عادي">¶</button><button data-cmd="small" title="خط صغير"><small>ص</small></button>
+    <span class="tb-sep"></span>
+    <button data-cmd="bold" title="عريض"><b>B</b></button><button data-cmd="italic" title="مائل"><i>I</i></button><button data-cmd="underline" title="تحته خط"><u>U</u></button><button data-cmd="strikeThrough" title="عليه خط"><s>S</s></button>
+    <span class="tb-sep"></span>
+    <button data-cmd="insertUnorderedList" title="نقط">•</button><button data-cmd="insertOrderedList" title="أرقام">1.</button><button data-cmd="chk" title="قايمة تعلّم عليها">☑️</button>
+    <span class="tb-sep"></span>
+    <button data-cmd="hl" data-v="#fff3a0" title="هايلايت" class="sw" style="--sw:#ffe866"></button><button data-cmd="hl" data-v="#c9f7d4" class="sw" style="--sw:#8ee3a1" title="هايلايت"></button><button data-cmd="hl" data-v="#ffd6e7" class="sw" style="--sw:#ff9ec4" title="هايلايت"></button>
+    <button data-cmd="color" data-v="#e74c3c" class="tc" style="--sw:#e74c3c" title="لون الكلام">A</button><button data-cmd="color" data-v="#2e86de" class="tc" style="--sw:#2e86de" title="لون الكلام">A</button>
+    <span class="tb-sep"></span>
+    <button data-cmd="emoji" title="إيموجي">😀</button><button data-cmd="clear" title="شيل التنسيق">⌫</button>
   </div>
-  <div class="nd-foot"><small id="ndMeta"></small><span class="nd-saved" id="ndSaved">✓ اتحفظ</span><button class="nd-done" id="ndDone">✓ خلصت</button></div>
+  <div class="emoji-pop" id="emojiPop" hidden></div>
+  <div class="nd-body">
+    <input class="nd-title" id="ndTitle" placeholder="العنوان" maxlength="140">
+    <div class="nd-ed" id="ndEd" contenteditable="true" data-ph="اكتب براحتك… كبّر وصغّر ولوّن وحط إيموجي 😄"></div>
+    <div class="nd-tags" id="ndTags"></div>
+  </div>
+  <div class="nd-foot"><small id="ndMeta"></small><span class="nd-saved" id="ndSaved">✓ اتحفظ</span></div>
 </aside>
+
+<!-- الرقم السري -->
+<div class="modal" id="pinModal" hidden>
+  <div class="m-card pin-card">
+    <div class="pin-ico">🔒</div>
+    <h2 id="pinTitle"></h2><p id="pinSub"></p>
+    <input id="pinIn" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="••••">
+    <div class="pin-err" id="pinErr"></div>
+    <div class="m-acts" style="justify-content:center"><button class="m-btn ghost" id="pinCancel">إلغاء</button><button class="m-btn pri" id="pinOk">تمام</button></div>
+  </div>
+</div>
+
+<!-- ملخص الصبح -->
+<div class="modal" id="mornModal" hidden>
+  <div class="m-card morn-card">
+    <button class="m-x" id="mnX" aria-label="قفل">×</button>
+    <div class="mn-sun">☀️</div>
+    <h2 id="mnGreet"></h2><p id="mnDate"></p>
+    <div class="mn-grid">
+      <div class="mn-c"><h4>🌤️ الجو</h4><div id="mnWx"></div></div>
+      <div class="mn-c"><h4>🕌 الصلاة الجاية</h4><div id="mnPr"></div></div>
+      <div class="mn-c"><h4>✅ مهامك</h4><div id="mnTk"></div></div>
+      <div class="mn-c"><h4>✨ قريب</h4><div id="mnOcc"></div></div>
+    </div>
+    <button class="m-btn pri big" id="mnGo">يلا نبدأ اليوم 🚀</button>
+  </div>
+</div>
 
 <!-- الإعدادات / الترحيب -->
 <div class="modal" id="setModal" hidden>
@@ -306,6 +362,11 @@
           </div>
         </div>
       </div>
+      <div class="m-sec" id="calSec">
+        <div class="m-sec-h">📧 التذكيرات على الإيميل والموبايل</div>
+        <div class="m-note">المهام اللي ليها ميعاد بتتضاف لـ Google Calendar بتاعك، وجوجل بيبعتلك إيميل وإشعار على الموبايل في ميعادها، <b>حتى لو اللاب مقفول</b>.</div>
+        <label class="sw-row"><span>📅 زامن المهام مع Google Calendar</span><input type="checkbox" id="calTgl"><i></i></label>
+      </div>
       <div class="m-sec">
         <div class="m-sec-h">💾 نسخة على الجهاز</div>
         <div class="m-note" id="localNote">ملف بكل بياناتك تحتفظ بيه عندك، وترجّعه في أي وقت.</div>
@@ -327,6 +388,11 @@
         <div class="m-sec-h">🎨 الشكل</div>
         <div class="m-row"><span>الثيم</span><div class="m-seg" id="themeSeg"><button data-th="light">☀️ فاتح</button><button data-th="dark">🌙 غامق</button></div></div>
         <div class="m-row" style="margin-bottom:0"><span>✨ الزينة والمؤثرات</span><div class="m-seg" id="fxSeg"><button data-fx="on">شغّالة</button><button data-fx="off">مقفولة</button></div></div>
+      </div>
+      <div class="m-sec">
+        <div class="m-sec-h">🔔 الإشعارات</div>
+        <div class="nf-perm" id="nfPerm"></div>
+        <div id="nfList"></div>
       </div>
       <div class="m-sec">
         <div class="m-sec-h">📲 الأبليكيشن</div>

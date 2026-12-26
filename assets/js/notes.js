@@ -80,47 +80,59 @@
   window.addEventListener('scroll', positionPicker, { passive: true });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && dtpS) closePicker(); });
 
-  /* ========= النوت والتذكيرات (نسخة احترافية) ========= */
+  /* ========= النوت (كتابة حرة) + المهام والتذكيرات ========= */
   const N_COLORS = ['#6c63ff', '#22c1c3', '#ff7a8a', '#ffb020', '#2ecc8f', '#a06cff', '#8a8fa3'];
   const WD_AR = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
-  let notes = [], nFilter = 'all', nQuery = '', lastDeleted = null, curId = null, ndSaveT = null, alerts = [], hiddenPre = new Set();
-  try { notes = JSON.parse(store.get('notes') || '[]'); } catch (e) { notes = []; }
-  const saveNotes = () => { store.set('notes', JSON.stringify(notes)); markDirty(); };
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const norm = s => String(s).toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[\u064B-\u0652]/g, '');
-  const hl = s => { const t = esc(s); if (!nQuery) return t; const q = esc(nQuery).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); return t.replace(new RegExp(q, 'gi'), m => `<mark>${m}</mark>`); };
-  const findNote = id => notes.find(n => n.id === id);
-  const noteTitle = n => (n.title || '').trim() || (n.items ? 'قايمة' : (n.text || '').split('\n')[0].trim()) || 'نوت من غير عنوان';
-  const notePreview = n => {
-    if (n.items) { const dn = n.items.filter(i => i.d).length; return `☑️ ${dn} من ${n.items.length}` + (n.items.length ? ' • ' + n.items.filter(i => !i.d).slice(0, 3).map(i => i.t).join('، ') : ''); }
-    const lines = (n.text || '').split('\n'); return (n.title ? lines : lines.slice(1)).join(' ').trim();
-  };
-  const noteText = n => [n.title, n.items ? n.items.map(i => i.t).join('، ') : n.text].filter(Boolean).join(' • ');
-  const isEmpty = n => !(n.title || '').trim() && !(n.text || '').trim() && !(n.items && n.items.some(i => i.t.trim()));
-  const nextTime = n => Math.min(n.snoozeAt || Infinity, n.remindAt && !n.fired ? n.remindAt : Infinity);
-  const touch = n => { n.upd = Date.now(); };
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const updOf = x => x.upd || x.created || 0;
+  const htmlText = h => { const d = document.createElement('div'); d.innerHTML = h || ''; d.querySelectorAll('li').forEach(li => li.append(' ')); d.querySelectorAll('br,p,div,h1,h2,h3').forEach(e => e.append(' ')); return d.textContent.replace(/\s+/g, ' ').trim(); };
 
+  // ---- البيانات + تحويل النسخ القديمة ----
+  let notes = [], tasks = [], notesDel = {};
+  try { notes = JSON.parse(store.get('notes') || '[]'); } catch (e) { notes = []; }
+  try { tasks = JSON.parse(store.get('tasks') || '[]'); } catch (e) { tasks = []; }
+  try { notesDel = JSON.parse(store.get('notesDel') || '{}'); } catch (e) { notesDel = {}; }
+  function migrate(list) {
+    const N = [], T = [];
+    (list || []).forEach(n => {
+      if (!n || !n.id) return;
+      if ('html' in n || n.enc) { N.push(n); return; }
+      const lines = (n.text || '').split('\n'), title = (n.title || '').trim() || (n.items ? '' : lines[0]);
+      if (n.remindAt || n.repeat) {
+        const notesTxt = n.items ? n.items.map(i => (i.d ? '✓ ' : '• ') + i.t).join('\n') : (n.title ? n.text : lines.slice(1).join('\n'));
+        T.push({ id: n.id, title: title || 'مهمة', notes: notesTxt || '', when: n.remindAt || null, repeat: n.repeat || null, lead: n.lead ?? 10, done: !!n.done, created: n.created, upd: n.upd || n.created, fired: !!n.fired, snoozeAt: n.snoozeAt || null, star: !!n.pinned });
+      } else {
+        const body = n.items ? `<ul class="chk">${n.items.map(i => `<li${i.d ? ' data-done="1"' : ''}>${esc(i.t)}</li>`).join('')}</ul>`
+          : esc(n.title ? n.text : lines.slice(1).join('\n')).replace(/\n/g, '<br>');
+        N.push({ id: n.id, title, html: body, color: n.color || N_COLORS[0], pinned: !!n.pinned, created: n.created || Date.now(), upd: n.upd || n.created });
+      }
+    });
+    return { N, T };
+  }
+  if (notes.some(n => !('html' in n) && !n.enc)) { const m = migrate(notes); notes = m.N; tasks = tasks.concat(m.T.filter(t => !tasks.some(x => x.id === t.id))); store.set('notes', JSON.stringify(notes)); store.set('tasks', JSON.stringify(tasks)); }
+  const saveNotes = () => { store.set('notes', JSON.stringify(notes)); markDirty(); };
+  const saveTasks = () => { store.set('tasks', JSON.stringify(tasks)); markDirty(); calQueue(); };
+  function tomb(id) { notesDel[id] = Date.now(); store.set('notesDel', JSON.stringify(notesDel)); }
+  function untomb(id) { delete notesDel[id]; store.set('notesDel', JSON.stringify(notesDel)); }
+
+  // ---- مواعيد ----
   function whenAr(ms) {
     const d = new Date(ms), diff = Math.round((noon(d) - noon(new Date())) / DAYMS);
     const day = diff === 0 ? 'النهارده' : diff === 1 ? 'بكرة' : diff === -1 ? 'امبارح' : d.toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' });
     return `${day} ${fmt12(d)}`;
   }
-  function whenShort(ms) {
-    const d = new Date(ms), diff = Math.round((noon(d) - noon(new Date())) / DAYMS);
-    if (diff === 0) return fmt12(d);
-    if (diff === 1) return 'بكرة ' + fmt12(d);
-    if (diff > 1 && diff < 7) return d.toLocaleDateString('ar-EG', { weekday: 'long' }) + ' ' + fmt12(d);
-    return d.toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short' });
-  }
+  const dayLbl = ms => { const d = new Date(ms), diff = Math.round((noon(d) - noon(new Date())) / DAYMS); return diff === 0 ? 'النهارده' : diff === 1 ? 'بكرة' : diff === -1 ? 'امبارح' : d.toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' }); };
   function repAr(r, ms) {
     if (!r || r.type === 'none') return '';
     if (r.type === 'daily') return 'كل يوم';
     if (r.type === 'weekly') return `كل ${WD_AR[new Date(ms).getDay()]}`;
     return 'كل ' + [6, 0, 1, 2, 3, 4, 5].filter(d => r.days.includes(d)).map(d => WD_AR[d]).join(' و');
   }
-  function nextOcc(n, after) {
-    const r = n.repeat; if (!r || r.type === 'none') return null;
-    const d = new Date(n.remindAt); let g = 0;
+  function nextOcc(t, after) {
+    const r = t.repeat; if (!r || r.type === 'none') return null;
+    const d = new Date(t.when); let g = 0;
     if (r.type === 'daily') { do d.setDate(d.getDate() + 1); while (d.getTime() <= after && ++g < 4000); }
     else if (r.type === 'weekly') { do d.setDate(d.getDate() + 7); while (d.getTime() <= after && ++g < 600); }
     else { do d.setDate(d.getDate() + 1); while ((d.getTime() <= after || !r.days.includes(d.getDay())) && ++g < 4000); }
@@ -135,403 +147,568 @@
     if (r === 'next9') { d.setHours(9, 0, 0, 0); if (d <= new Date()) d.setDate(d.getDate() + 1); return d.getTime(); }
     return null;
   }
-  function setPlaceholder() { $('nQuick').placeholder = `اكتب نوت… أو "اجتماع بكرة الساعة 10" وأنا أعمله تذكير يا ${NICK}`; }
-  setPlaceholder();
-
-  /* ---- القايمة في الصفحة (كل نوت زرار) ---- */
-  function rowHTML(n) {
-    const now = Date.now(), t = nextTime(n);
-    let meta = '';
-    if (n.pinned) meta += '<span class="ntb pin" title="متثبتة">📌</span>';
-    if (t !== Infinity) { const soon = t - now < 3 * HOUR; meta += `<span class="ntb ${soon ? 'soon' : ''}">🔔 ${whenShort(t)}</span>`; }
-    else if (n.remindAt && n.fired && !n.repeat && !n.done) meta += '<span class="ntb late">⏰ فات ميعاده</span>';
-    if (n.repeat) meta += '<span class="ntb" title="بيتكرر">🔁</span>';
-    if (n.items) { const dn = n.items.filter(i => i.d).length; meta += `<span class="ntb">☑️ ${dn}/${n.items.length}</span>`; }
-    return `<button class="nt-row${n.done ? ' done' : ''}${n.id === curId ? ' open' : ''}" data-id="${n.id}" style="--nc:${n.color}">
-      <span class="nt-dot"></span>
-      <span class="nt-main"><b>${hl(noteTitle(n))}</b><small>${hl(notePreview(n)) || '&nbsp;'}</small></span>
-      <span class="nt-meta">${meta}</span>
-      <svg class="nt-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
-    </button>`;
-  }
-  function renderNotes() {
-    const active = notes.filter(n => !n.done), withRem = n => nextTime(n) !== Infinity || (n.remindAt && n.fired && !n.repeat);
-    $('ntAll').textContent = active.length || '';
-    $('ntRem').textContent = active.filter(withRem).length || '';
-    $('ntPin').textContent = notes.filter(n => n.pinned && !n.done).length || '';
-    $('ntDone').textContent = notes.filter(n => n.done).length || '';
-    let html = '';
-    const grp = (title, list) => { if (list.length) html += `<div class="nt-grp">${title}<i>${list.length}</i></div>` + list.map(rowHTML).join(''); };
-    const byUpd = (a, b) => (b.upd || b.created) - (a.upd || a.created), byTime = (a, b) => nextTime(a) - nextTime(b);
-    if (nQuery) {
-      const q = norm(nQuery), res = notes.filter(n => norm(noteText(n)).includes(q)).sort(byUpd);
-      $('nCount').textContent = `${res.length} نتيجة`;
-      html = res.map(rowHTML).join('');
-      if (!res.length) html = `<div class="nt-empty"><span>🔍</span>مفيش نوت فيها "${esc(nQuery)}"</div>`;
-    } else {
-      $('nCount').textContent = active.length ? `${active.length}` : '';
-      if (nFilter === 'all') {
-        const pin = active.filter(n => n.pinned).sort(byUpd), rem = active.filter(n => !n.pinned && withRem(n)).sort(byTime), rest = active.filter(n => !n.pinned && !withRem(n)).sort(byUpd);
-        grp('📌 متثبتة', pin); grp('⏰ عليها تذكير', rem); grp(pin.length || rem.length ? '🗒️ باقي النوت' : '🗒️ النوت', rest);
-      } else if (nFilter === 'rem') grp('⏰ التذكيرات', active.filter(withRem).sort(byTime));
-      else if (nFilter === 'pin') grp('📌 متثبتة', notes.filter(n => n.pinned && !n.done).sort(byUpd));
-      else grp('✓ خلصت', notes.filter(n => n.done).sort(byUpd));
-      if (!html) html = `<div class="nt-empty"><span>${nFilter === 'done' ? '🎯' : '🗒️'}</span>${nFilter === 'done' ? 'لسه مفيش حاجة خلصت' : nFilter === 'rem' ? 'مفيش تذكيرات… افتح أي نوت واختار ميعاد' : nFilter === 'pin' ? 'مفيش حاجة متثبتة' : 'مفيش نوت لسه… اكتب أول واحدة فوق ✍️'}</div>`;
-    }
-    $('nList').innerHTML = html;
-    renderNotesFoot(); renderRemBell();
-  }
-  function renderNotesFoot() {
-    const con = store.get('gConnected'), last = +store.get('gLastSync') || 0;
-    $('nFoot').innerHTML = con
-      ? `<span class="nf-ok">☁️ متزامنة مع Google Drive${last ? ' • آخر مزامنة ' + whenAr(last) : ''}</span><button id="nfSync">زامن دلوقتي</button>`
-      : `<span>💾 محفوظة على الجهاز ده بس</span><button id="nfLogin">سجّل دخول بجوجل عشان تتحفظ في Drive</button>`;
-  }
-  $('nFoot').addEventListener('click', async e => {
-    if (e.target.id === 'nfLogin') openSettings(false);
-    if (e.target.id === 'nfSync') { e.target.disabled = true; e.target.textContent = 'بيزامن…'; try { await syncUp(''); toast('☁️ اتزامنت'); } catch (er) { toast('😕 المزامنة ماتمتش'); } renderNotesFoot(); }
-  });
-  $('nTabs').addEventListener('click', e => { const b = e.target.closest('.n-tab'); if (!b) return; nFilter = b.dataset.f; document.querySelectorAll('.n-tab').forEach(x => x.classList.toggle('sel', x === b)); renderNotes(); });
-  $('nSearch').addEventListener('input', () => { nQuery = $('nSearch').value.trim(); $('nSearchX').hidden = !nQuery; renderNotes(); });
-  $('nSearchX').addEventListener('click', e => { e.preventDefault(); $('nSearch').value = ''; nQuery = ''; $('nSearchX').hidden = true; renderNotes(); });
-  $('nList').addEventListener('click', e => { const r = e.target.closest('.nt-row'); if (r) openNote(r.dataset.id); });
-  function newNote(extra = {}) { return { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), title: '', text: '', items: null, color: N_COLORS[0], pinned: false, done: false, created: Date.now(), upd: Date.now(), remindAt: null, repeat: null, lead: 10, fired: false, snoozeAt: null, ...extra }; }
-  // فهم المواعيد من الكلام: "اجتماع بكرة الساعة 10" أو "اشرب الدوا بعد ساعتين" أو "مكالمة الخميس بالليل"
-  const WD_MAP = { 'الحد': 0, 'الأحد': 0, 'الاحد': 0, 'الاتنين': 1, 'الإثنين': 1, 'الاثنين': 1, 'التلات': 2, 'الثلاثاء': 2, 'التلاتاء': 2, 'الأربع': 3, 'الاربع': 3, 'الأربعاء': 3, 'الاربعاء': 3, 'الخميس': 4, 'الجمعة': 5, 'الجمعه': 5, 'السبت': 6 };
+  // فهم المواعيد من الكلام
+  const WD_MAP = { 'الحد': 0, 'الأحد': 0, 'الاحد': 0, 'الاتنين': 1, 'الإثنين': 1, 'الاثنين': 1, 'التلات': 2, 'الثلاثاء': 2, 'الأربع': 3, 'الاربع': 3, 'الأربعاء': 3, 'الاربعاء': 3, 'الخميس': 4, 'الجمعة': 5, 'الجمعه': 5, 'السبت': 6 };
   function parseWhen(txt) {
-    let s0 = txt.replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)), s = ' ' + s0 + ' ', m;
-    const cut = x => { s = s.replace(x, ' '); };
-    if ((m = s.match(/\sبعد\s+(نص|ربع)\s+ساع[ةه]/))) { cut(m[0]); return { ms: Date.now() + (m[1] === 'نص' ? 30 : 15) * 60000, clean: s.replace(/\s+/g, ' ').trim() }; }
-    if ((m = s.match(/\sبعد\s+(ساعتين|ساع[ةه]|(\d+)\s*(?:ساعات|ساع[ةه]))/))) { cut(m[0]); return { ms: Date.now() + (m[1] === 'ساعتين' ? 2 : m[2] ? +m[2] : 1) * HOUR, clean: s.replace(/\s+/g, ' ').trim() }; }
-    if ((m = s.match(/\sبعد\s+(\d+)\s*(?:دقيق[ةه]|دقايق|دقائق|د)(?=\s)/))) { cut(m[0]); return { ms: Date.now() + +m[1] * 60000, clean: s.replace(/\s+/g, ' ').trim() }; }
+    let s = ' ' + txt.replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)) + ' ', m;
+    const cut = x => { s = s.replace(x, ' '); }, fin = ms => ({ ms, clean: s.replace(/\s(?:على|في|يوم)\s*$/, ' ').replace(/\s+/g, ' ').trim() });
+    if ((m = s.match(/\sبعد\s+(نص|ربع)\s+ساع[ةه]/))) { cut(m[0]); return fin(Date.now() + (m[1] === 'نص' ? 30 : 15) * 60000); }
+    if ((m = s.match(/\sبعد\s+(ساعتين|ساع[ةه]|(\d+)\s*(?:ساعات|ساع[ةه]))/))) { cut(m[0]); return fin(Date.now() + (m[1] === 'ساعتين' ? 2 : m[2] ? +m[2] : 1) * HOUR); }
+    if ((m = s.match(/\sبعد\s+(\d+)\s*(?:دقيق[ةه]|دقايق|دقائق|د)(?=\s)/))) { cut(m[0]); return fin(Date.now() + +m[1] * 60000); }
     let dayOff = null, h = null, mi = 0, per = null;
     if ((m = s.match(/\s(بعد\s+بكر[ةه])\s/))) { dayOff = 2; cut(m[1]); }
     else if ((m = s.match(/\s(بكر[ةه])\s/))) { dayOff = 1; cut(m[1]); }
     else if ((m = s.match(/\s(النهارده|انهارده|النهاردة|اليوم)\s/))) { dayOff = 0; cut(m[1]); }
-    else { outer: for (const pre of ['يوم\\s+', '']) for (const k in WD_MAP) { const r = new RegExp('\\s' + pre + '(' + k + ')\\s'); if ((m = s.match(r))) { const t = new Date().getDay(); dayOff = (WD_MAP[k] - t + 7) % 7 || 7; cut(m[0]); break outer; } } }
-    if ((m = s.match(/\s(الصبح|صباحا|صباحاً|بالليل|بليل|الليل|بالليله|مساء|مساءً|الضهر|الظهر|العصر|المغرب|العشا)\s/))) { per = m[1]; cut(m[1]); }
+    else { outer: for (const pre of ['يوم\\s+', '']) for (const k in WD_MAP) { if ((m = s.match(new RegExp('\\s' + pre + '(' + k + ')\\s')))) { dayOff = (WD_MAP[k] - new Date().getDay() + 7) % 7 || 7; cut(m[0]); break outer; } } }
+    if ((m = s.match(/\s(الصبح|صباحا|صباحاً|بالليل|بليل|الليل|مساء|مساءً|الضهر|الظهر|العصر|المغرب|العشا)\s/))) { per = m[1]; cut(m[1]); }
     const tm = s.match(/\s(?:الساع[ةه]\s*)?(\d{1,2})(?:[:.](\d{2}))?\s*(ونص|وربع|الا\s*ربع|إلا\s*ربع)?\s*(ص|م)?(?=\s)/);
-    const hasClock = /الساع[ةه]/.test(s);
-    if (tm && (hasClock || per || dayOff != null || tm[4])) {
+    if (tm && (/الساع[ةه]/.test(s) || per || dayOff != null || tm[4])) {
       h = +tm[1]; mi = tm[2] ? +tm[2] : 0;
       if (tm[3]) mi = tm[3] === 'ونص' ? 30 : tm[3] === 'وربع' ? 15 : (h = h - 1, 45);
-      if (tm[4] === 'م') per = per || 'م'; if (tm[4] === 'ص') per = per || 'ص';
+      if (tm[4]) per = per || tm[4];
       cut(tm[0]);
     }
     if (dayOff == null && h == null && !per) return null;
+    const am = per === 'ص' || /الصبح|صباح/.test(per || '');
     if (h == null) h = { 'الصبح': 9, 'صباحا': 9, 'صباحاً': 9, 'الضهر': 13, 'الظهر': 13, 'العصر': 16, 'المغرب': 18, 'العشا': 20 }[per] || (per ? 21 : 9);
-    else if (h <= 12) {
-      const pm = per && !/الصبح|صباح|ص$/.test(per) && per !== 'ص';
-      if (pm && h < 12) h += 12; else if (!per && h >= 1 && h <= 7) h += 12; else if (per === 'ص' || /الصبح|صباح/.test(per || '')) { if (h === 12) h = 0; }
-    }
+    else if (h <= 12) { if (per && !am && h < 12) h += 12; else if (!per && h >= 1 && h <= 7) h += 12; else if (am && h === 12) h = 0; }
     const d = new Date(); d.setHours(h, mi, 0, 0);
     if (dayOff != null) d.setDate(d.getDate() + dayOff); else if (d <= new Date()) d.setDate(d.getDate() + 1);
-    if (d <= new Date()) return null;
-    const clean = s.replace(/\s(?:على|في|يوم)\s*$/, ' ').replace(/\s+/g, ' ').trim();
-    return { ms: d.getTime(), clean };
+    return d <= new Date() ? null : fin(d.getTime());
   }
-  let qParse = null, qSkip = false;
-  $('nQuick').addEventListener('input', () => {
-    const v = $('nQuick').value.trim(); qSkip = false;
-    qParse = v.length > 3 ? parseWhen(v) : null;
-    const el = $('nParse'); el.hidden = !qParse;
-    if (qParse) el.innerHTML = `🔔 هيتعمل تذكير: ${whenAr(qParse.ms)}${qParse.clean && qParse.clean !== v ? ` • "${esc(qParse.clean)}"` : ''}<button id="nParseX">من غير تذكير</button>`;
-  });
-  $('nParse').addEventListener('click', e => { if (e.target.id === 'nParseX') { qSkip = true; $('nParse').hidden = true; $('nQuick').focus(); } });
-  $('nQuick').addEventListener('keydown', e => {
-    if (e.key !== 'Enter') return;
-    const v = $('nQuick').value.trim(); if (!v) return;
-    const p = !qSkip && qParse;
-    const n = newNote(p ? { title: p.clean || v, remindAt: p.ms } : { text: v });
-    notes.unshift(n); saveNotes(); renderNotes(); $('nQuick').value = ''; $('nParse').hidden = true; qParse = null;
-    if (p && 'Notification' in window && Notification.permission === 'default') { try { Notification.requestPermission(); } catch (er) {} }
-    if (p) toast(`🔔 تمام، هفكرك ${whenAr(p.ms)}`, 4500, { label: 'افتحها', fn: () => openNote(n.id) });
-    else toast('📝 اتحفظت', 4000, { label: 'ضيف تذكير', fn: () => openNote(n.id, true) });
-  });
-  $('nNew').addEventListener('click', () => openNote(null));
-  $('nQuickList').addEventListener('click', () => openNote(null, false, true));
 
-  /* ---- الدرج اللي بيفتح على الشمال ---- */
+  /* ================= النوت ================= */
+  let nFilter = 'all', nTag = null, nQuery = '', curId = null, ndSaveT = null, lastDeleted = null;
+  const findNote = id => notes.find(n => n.id === id);
+  const tagsOf = n => n.locked ? [] : [...new Set((((n.title || '') + ' ' + htmlText(n.html)).match(/#[\p{L}\p{N}_]+/gu) || []).map(t => t.slice(1)))];
+  const tagColor = t => `hsl(${[...t].reduce((a, c) => a + c.charCodeAt(0), 0) * 47 % 360} 70% 55%)`;
+  const noteTitle = n => n.locked ? '🔒 نوت مقفولة' : (n.title || '').trim() || htmlText(n.html).slice(0, 40) || 'نوت من غير عنوان';
+  const notePreview = n => n.locked ? 'دوس عشان تفتحها بالرقم السري' : (n.title ? htmlText(n.html) : htmlText(n.html).slice(40)).slice(0, 110);
+  const isEmptyNote = n => !n.locked && !(n.title || '').trim() && !htmlText(n.html);
+  const hl = s => { const t = esc(s); if (!nQuery) return t; const q = esc(nQuery).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); return t.replace(new RegExp(q, 'gi'), m => `<mark>${m}</mark>`); };
+  function setPlaceholder() { $('tQuick').placeholder = `مهمة جديدة… جرّب "اجتماع بكرة الساعة 10" يا ${NICK}`; }
+
+  function noteRow(n) {
+    const tags = tagsOf(n).slice(0, 3).map(t => `<span class="tg" style="--tc:${tagColor(t)}">#${esc(t)}</span>`).join('');
+    return `<button class="nt-row${n.id === curId ? ' open' : ''}${n.locked ? ' locked' : ''}" data-id="${n.id}" style="--nc:${n.color}">
+      <span class="nt-dot"></span>
+      <span class="nt-main"><b>${hl(noteTitle(n))}</b><small>${hl(notePreview(n)) || '&nbsp;'}</small></span>
+      <span class="nt-meta">${n.pinned ? '<span class="ntb pin">📌</span>' : ''}${tags}<span class="ntb dim">${dayLbl(updOf(n))}</span></span>
+      <svg class="nt-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+    </button>`;
+  }
+  function renderNotes() {
+    const all = notes.filter(n => !n._draft || n.id === curId), byUpd = (a, b) => updOf(b) - updOf(a);
+    const tagCount = {}; all.forEach(n => tagsOf(n).forEach(t => tagCount[t] = (tagCount[t] || 0) + 1));
+    $('ntAll').textContent = all.length || ''; $('ntPin').textContent = all.filter(n => n.pinned).length || ''; $('ntLock').textContent = all.filter(n => n.locked).length || '';
+    $('nTags').innerHTML = Object.keys(tagCount).sort((a, b) => tagCount[b] - tagCount[a]).slice(0, 12).map(t => `<button class="tg-f${nTag === t ? ' sel' : ''}" data-tag="${esc(t)}" style="--tc:${tagColor(t)}">#${esc(t)}<i>${tagCount[t]}</i></button>`).join('');
+    let list = all;
+    if (nQuery) { const q = norm(nQuery); list = list.filter(n => !n.locked && norm(n.title + ' ' + htmlText(n.html)).includes(q)); }
+    else if (nFilter === 'pin') list = list.filter(n => n.pinned);
+    else if (nFilter === 'lock') list = list.filter(n => n.locked);
+    if (nTag) list = list.filter(n => tagsOf(n).includes(nTag));
+    list.sort(byUpd);
+    let html = '';
+    if (!nQuery && nFilter === 'all' && !nTag) {
+      const pin = list.filter(n => n.pinned), rest = list.filter(n => !n.pinned);
+      if (pin.length) html += `<div class="nt-grp">📌 متثبتة<i>${pin.length}</i></div>` + pin.map(noteRow).join('');
+      if (rest.length) html += (pin.length ? `<div class="nt-grp">🗒️ باقي النوت<i>${rest.length}</i></div>` : '') + rest.map(noteRow).join('');
+    } else html = list.map(noteRow).join('');
+    $('nCount').textContent = nQuery ? `${list.length} نتيجة` : all.length || '';
+    $('nList').innerHTML = html || `<div class="nt-empty"><span>${nQuery ? '🔍' : nFilter === 'lock' ? '🔒' : '🗒️'}</span>${nQuery ? `مفيش نوت فيها "${esc(nQuery)}"` : nFilter === 'lock' ? 'مفيش نوت مقفولة… افتح أي نوت ودوس 🔒' : nFilter === 'pin' ? 'مفيش حاجة متثبتة' : 'مفيش نوت لسه… دوس "نوت جديدة" واكتب براحتك ✍️'}</div>`;
+    renderNotesFoot();
+  }
+  function renderNotesFoot() {
+    const con = store.get('gConnected'), last = +store.get('gLastSync') || 0;
+    const html = con ? `<span class="nf-ok">☁️ متزامنة مع Google Drive${last ? ' • آخر مزامنة ' + whenAr(last) : ''}</span><button data-nf="sync">زامن دلوقتي</button>`
+      : `<span>💾 محفوظة على الجهاز ده بس</span><button data-nf="login">سجّل دخول بجوجل عشان تتحفظ في Drive</button>`;
+    document.querySelectorAll('.nt-foot').forEach(f => f.innerHTML = html);
+  }
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-nf]'); if (!b) return;
+    if (b.dataset.nf === 'login') openSettings(false, 'data');
+    else { b.disabled = true; b.textContent = 'بيزامن…'; try { await syncUp(''); toast('☁️ اتزامنت'); } catch (er) { toast('😕 المزامنة ماتمتش'); } renderNotesFoot(); }
+  });
+  $('nTabs').addEventListener('click', e => { const b = e.target.closest('.n-tab'); if (!b) return; nFilter = b.dataset.f; document.querySelectorAll('#nTabs .n-tab').forEach(x => x.classList.toggle('sel', x === b)); renderNotes(); });
+  $('nTags').addEventListener('click', e => { const b = e.target.closest('.tg-f'); if (!b) return; nTag = nTag === b.dataset.tag ? null : b.dataset.tag; renderNotes(); });
+  $('nSearch').addEventListener('input', () => { nQuery = $('nSearch').value.trim(); $('nSearchX').hidden = !nQuery; renderNotes(); });
+  $('nSearchX').addEventListener('click', e => { e.preventDefault(); $('nSearch').value = ''; nQuery = ''; $('nSearchX').hidden = true; renderNotes(); });
+  $('nList').addEventListener('click', e => { const r = e.target.closest('.nt-row'); if (r) openNote(r.dataset.id); });
+  $('nNew').addEventListener('click', () => openNote(null));
+
+  // ---- تنضيف الـ HTML (أمان) ----
+  const OK_TAGS = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'H1', 'H2', 'H3', 'P', 'DIV', 'BR', 'UL', 'OL', 'LI', 'SPAN', 'MARK', 'FONT', 'BLOCKQUOTE', 'HR']);
+  function clean(html) {
+    const d = new DOMParser().parseFromString(`<div>${html || ''}</div>`, 'text/html').body.firstChild;
+    const walk = el => [...el.childNodes].forEach(c => {
+      if (c.nodeType === 3) return;
+      if (c.nodeType !== 1 || !OK_TAGS.has(c.tagName)) { if (c.nodeType === 1 && !['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT'].includes(c.tagName)) { walk(c); c.replaceWith(...c.childNodes); } else c.remove(); return; }
+      [...c.attributes].forEach(a => {
+        if (a.name === 'style') { const keep = [...c.style].filter(p => ['color', 'background-color', 'font-size', 'text-align'].includes(p)).map(p => `${p}:${c.style.getPropertyValue(p)}`).join(';'); keep ? c.setAttribute('style', keep) : c.removeAttribute('style'); }
+        else if (!(a.name === 'class' && a.value === 'chk') && a.name !== 'data-done' && !(c.tagName === 'FONT' && ['color', 'size'].includes(a.name))) c.removeAttribute(a.name);
+      });
+      walk(c);
+    });
+    walk(d); return d.innerHTML;
+  }
+
+  // ---- القفل بالرقم السري (تشفير حقيقي AES) ----
+  let lockKey = null, lockTimer = null;
+  const b64 = buf => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+  const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  async function deriveKey(pin, salt) {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: unb64(salt), iterations: 150000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  async function encObj(key, obj) { const iv = crypto.getRandomValues(new Uint8Array(12)); return { iv: b64(iv), data: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(obj)))) }; }
+  async function decObj(key, e) { return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(e.iv) }, key, unb64(e.data)))); }
+  const lockMeta = () => { try { return JSON.parse(store.get('lockMeta') || 'null'); } catch (e) { return null; } };
+  function touchLock() { clearTimeout(lockTimer); lockTimer = setTimeout(() => { lockKey = null; if (curId && findNote(curId)?.locked) closeNote(); }, 5 * 60000); }
+  function askPin(title, sub, confirm) {
+    return new Promise(res => {
+      const m = $('pinModal'); m.hidden = false; $('pinTitle').textContent = title; $('pinSub').textContent = sub || '';
+      const inp = $('pinIn'); inp.value = ''; $('pinErr').textContent = ''; let first = null;
+      setTimeout(() => inp.focus(), 200);
+      const done = v => { m.hidden = true; $('pinOk').onclick = $('pinCancel').onclick = inp.onkeydown = null; res(v); };
+      const ok = () => {
+        const v = inp.value.trim();
+        if (!/^\d{4,8}$/.test(v)) { $('pinErr').textContent = 'الرقم السري لازم يكون من 4 لـ 8 أرقام'; m.querySelector('.m-card').classList.remove('shake'); void m.offsetWidth; m.querySelector('.m-card').classList.add('shake'); return; }
+        if (confirm && first == null) { first = v; inp.value = ''; $('pinSub').textContent = 'اكتبه تاني للتأكيد'; return; }
+        if (confirm && v !== first) { first = null; inp.value = ''; $('pinErr').textContent = 'الرقمين مش زي بعض… ابدأ من الأول'; $('pinSub').textContent = sub || ''; return; }
+        done(v);
+      };
+      $('pinOk').onclick = ok; $('pinCancel').onclick = () => done(null);
+      inp.onkeydown = e => { if (e.key === 'Enter') ok(); if (e.key === 'Escape') done(null); };
+    });
+  }
+  async function ensureKey(setup) {
+    if (lockKey) { touchLock(); return lockKey; }
+    if (!window.crypto || !crypto.subtle) { toast('😕 المتصفح ده مش بيدعم التشفير'); return null; }
+    let meta = lockMeta();
+    if (!meta) {
+      if (!setup) return null;
+      const pin = await askPin('🔒 اعمل رقم سري للنوت', 'من 4 لـ 8 أرقام… وخلي بالك: لو نسيته مش هنعرف نفتح النوت المقفولة', true); if (!pin) return null;
+      const salt = b64(crypto.getRandomValues(new Uint8Array(16))), key = await deriveKey(pin, salt);
+      meta = { salt, check: await encObj(key, { ok: 1 }) }; store.set('lockMeta', JSON.stringify(meta)); settingsChanged();
+      lockKey = key; touchLock(); return key;
+    }
+    for (let i = 0; i < 5; i++) {
+      const pin = await askPin('🔒 النوت دي مقفولة', i ? 'الرقم غلط، جرب تاني' : 'اكتب الرقم السري'); if (!pin) return null;
+      try { const key = await deriveKey(pin, meta.salt); await decObj(key, meta.check); lockKey = key; touchLock(); return key; } catch (e) {}
+    }
+    return null;
+  }
+
+  // ---- المحرر (الدرج على الشمال) ----
   $('ndColors').innerHTML = N_COLORS.map(c => `<button class="nd-dot" style="background:${c}" data-c="${c}" aria-label="لون"></button>`).join('');
-  function openNote(id, focusRem, asList) {
+  const plain = { title: '', html: '' }; let ndPlain = null;
+  async function openNote(id) {
     let n = id ? findNote(id) : null;
-    if (!n) { n = newNote(asList ? { items: [] } : {}); n._draft = true; notes.unshift(n); }
-    curId = n.id;
-    fillDrawer(n);
+    if (!n) { n = { id: uid(), title: '', html: '', color: N_COLORS[0], pinned: false, created: Date.now(), upd: Date.now(), _draft: true }; notes.unshift(n); }
+    if (n.locked) { const key = await ensureKey(false); if (!key) return; try { ndPlain = await decObj(key, n.enc); } catch (e) { toast('😕 مقدرتش أفتحها'); return; } }
+    else ndPlain = null;
+    curId = n.id; fillDrawer(n);
     $('ndBack').hidden = false; $('nd').classList.add('open'); $('nd').setAttribute('aria-hidden', 'false');
     document.querySelectorAll('.nt-row').forEach(r => r.classList.toggle('open', r.dataset.id === curId));
-    setTimeout(() => { if (focusRem) $('ndRemSec').scrollIntoView({ behavior: 'smooth', block: 'center' }); else if (n._draft) (n.items ? $('ndTitle') : $('ndText')).focus(); }, 320);
+    setTimeout(() => (n._draft ? $('ndTitle') : $('ndEd')).focus(), 320);
   }
   function closeNote() {
     const n = findNote(curId);
-    if (n && (n._draft || isEmpty(n)) && isEmpty(n)) notes = notes.filter(x => x !== n);
+    if (n && isEmptyNote(n) && !(ndPlain && (ndPlain.title || htmlText(ndPlain.html)))) notes = notes.filter(x => x !== n);
     else if (n) delete n._draft;
-    curId = null; $('nd').classList.remove('open'); $('nd').setAttribute('aria-hidden', 'true'); $('ndBack').hidden = true;
+    curId = null; ndPlain = null; $('nd').classList.remove('open'); $('nd').setAttribute('aria-hidden', 'true'); $('ndBack').hidden = true; $('emojiPop').hidden = true;
     store.set('notes', JSON.stringify(notes)); renderNotes();
   }
   function fillDrawer(n) {
+    const src = n.locked ? ndPlain : n;
     $('nd').style.setProperty('--nc', n.color);
     $('ndColors').querySelectorAll('.nd-dot').forEach(b => b.classList.toggle('sel', b.dataset.c === n.color));
-    $('ndPin').classList.toggle('on', !!n.pinned);
-    $('ndMode').textContent = n.items ? '📝' : '☑️'; $('ndMode').title = n.items ? 'حوّلها لنص' : 'حوّلها لقايمة';
-    $('ndTitle').value = n.title || '';
-    $('ndText').hidden = !!n.items; $('ndList').hidden = !n.items;
-    if (!n.items) { $('ndText').value = n.text || ''; autoGrow($('ndText')); } else renderItems(n);
-    renderRemSec(n);
-    $('ndDone').textContent = n.done ? '↩️ رجّعها' : '✓ خلصت';
-    $('ndMeta').textContent = `اتعملت ${whenAr(n.created)}${n.upd && n.upd - n.created > 60000 ? ' • آخر تعديل ' + whenAr(n.upd) : ''}`;
+    $('ndPin').classList.toggle('on', !!n.pinned); $('ndLockBtn').classList.toggle('on', !!n.locked); $('ndLockBtn').textContent = n.locked ? '🔒' : '🔓';
+    $('ndLockBtn').title = n.locked ? 'شيل القفل' : 'اقفلها برقم سري';
+    $('ndTitle').value = src.title || ''; $('ndEd').innerHTML = clean(src.html || '');
+    updMeta(n);
   }
-  function autoGrow(t) { t.style.height = 'auto'; t.style.height = Math.max(160, t.scrollHeight) + 'px'; }
-  function saved(n) {
-    touch(n); delete n._draft;
-    clearTimeout(ndSaveT);
-    const s = $('ndSaved'); s.classList.remove('show'); void s.offsetWidth; s.classList.add('show');
-    ndSaveT = setTimeout(() => { saveNotes(); renderNotes(); }, 350);
+  function updMeta(n) {
+    const words = htmlText($('ndEd').innerHTML).split(/\s+/).filter(Boolean).length;
+    $('ndMeta').textContent = `${words} كلمة • اتعملت ${whenAr(n.created)}`;
+    const tags = (($('ndTitle').value + ' ' + htmlText($('ndEd').innerHTML)).match(/#[\p{L}\p{N}_]+/gu) || []);
+    $('ndTags').innerHTML = [...new Set(tags)].map(t => `<span class="tg" style="--tc:${tagColor(t.slice(1))}">${esc(t)}</span>`).join('') || '<span class="nd-hint">💡 اكتب #شغل أو #بيت في أي حتة وتبقى وسم تفلتر بيه</span>';
   }
-  $('ndTitle').addEventListener('input', () => { const n = findNote(curId); if (!n) return; n.title = $('ndTitle').value; saved(n); });
-  $('ndText').addEventListener('input', () => { const n = findNote(curId); if (!n) return; n.text = $('ndText').value; autoGrow($('ndText')); saved(n); });
-  $('ndColors').addEventListener('click', e => { const b = e.target.closest('.nd-dot'), n = findNote(curId); if (!b || !n) return; n.color = b.dataset.c; fillDrawer(n); saved(n); });
-  $('ndPin').addEventListener('click', () => { const n = findNote(curId); if (!n) return; n.pinned = !n.pinned; $('ndPin').classList.toggle('on', n.pinned); saved(n); toast(n.pinned ? '📌 اتثبتت فوق' : 'اتشال التثبيت'); });
-  $('ndMode').addEventListener('click', () => {
+  async function persist(n) {
+    const title = $('ndTitle').value, html = clean($('ndEd').innerHTML);
+    if (n.locked) { if (!lockKey) return; ndPlain = { title, html }; n.enc = await encObj(lockKey, ndPlain); touchLock(); }
+    else { n.title = title; n.html = html; }
+    n.upd = Date.now(); delete n._draft; saveNotes(); renderNotes();
+  }
+  function saved() {
     const n = findNote(curId); if (!n) return;
-    if (n.items) { n.text = n.items.map(i => i.t).join('\n'); n.items = null; }
-    else { n.items = (n.text || '').split('\n').map(t => t.trim()).filter(Boolean).map(t => ({ t, d: false })); n.text = ''; }
-    fillDrawer(n); saved(n);
+    updMeta(n); clearTimeout(ndSaveT);
+    const s = $('ndSaved'); s.classList.remove('show'); void s.offsetWidth; s.classList.add('show');
+    ndSaveT = setTimeout(() => persist(n), 400);
+  }
+  $('ndTitle').addEventListener('input', saved);
+  $('ndEd').addEventListener('input', saved);
+  $('ndTitle').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('ndEd').focus(); } });
+  // شيك ليست جوه النص
+  $('ndEd').addEventListener('click', e => {
+    const li = e.target.closest('ul.chk > li'); if (!li) return;
+    const r = li.getBoundingClientRect();
+    if (e.clientX > r.right - 30) { li.dataset.done = li.dataset.done ? '' : '1'; if (!li.dataset.done) li.removeAttribute('data-done'); saved(); }
+  });
+  // التولبار
+  $('ndTb').addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
+  $('ndTb').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const c = b.dataset.cmd; $('ndEd').focus();
+    document.execCommand('styleWithCSS', false, true);
+    if (c === 'h1' || c === 'h2' || c === 'p') document.execCommand('formatBlock', false, c === 'p' ? 'div' : c);
+    else if (c === 'small') document.execCommand('fontSize', false, '2');
+    else if (c === 'chk') { document.execCommand('insertUnorderedList'); const sel = getSelection(); const ul = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement).closest('ul'); if (ul) ul.classList.add('chk'); }
+    else if (c === 'hl') document.execCommand('hiliteColor', false, b.dataset.v);
+    else if (c === 'color') document.execCommand('foreColor', false, b.dataset.v);
+    else if (c === 'emoji') { const p = $('emojiPop'); p.hidden = !p.hidden; const r = b.getBoundingClientRect(), dr = $('nd').getBoundingClientRect(); p.style.top = (r.bottom - dr.top + 6) + 'px'; p.style.left = Math.max(8, r.left - dr.left - 120) + 'px'; return; }
+    else if (c === 'clear') { document.execCommand('removeFormat'); document.execCommand('formatBlock', false, 'div'); }
+    else document.execCommand(c);
+    saved();
+  });
+  const EMOJIS = '😀 😂 🥹 😍 😎 🤔 😴 😭 😡 🥳 👍 👏 🙏 💪 ❤️ 💔 🔥 ✨ ⭐ 🌙 ☀️ 🌧️ ⚡ 🎉 🎁 🎂 ☕ 🍪 🍕 🍔 🥗 🏠 🏢 💼 💻 📱 📚 ✏️ 📝 📌 ✅ ❌ ⚠️ ⏰ 📅 💡 💰 🛒 🚗 ✈️ 🏃 🕌 📖 🤲 👨‍👩‍👧 👶 🐱 🌸 🎯 🚀'.split(' ');
+  $('emojiPop').innerHTML = EMOJIS.map(e => `<button>${e}</button>`).join('');
+  $('emojiPop').addEventListener('mousedown', e => e.preventDefault());
+  $('emojiPop').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('ndEd').focus(); document.execCommand('insertText', false, b.textContent); saved(); });
+  // أدوات فوق
+  $('ndColors').addEventListener('click', e => { const b = e.target.closest('.nd-dot'), n = findNote(curId); if (!b || !n) return; n.color = b.dataset.c; $('nd').style.setProperty('--nc', n.color); $('ndColors').querySelectorAll('.nd-dot').forEach(x => x.classList.toggle('sel', x === b)); saved(); });
+  $('ndPin').addEventListener('click', () => { const n = findNote(curId); if (!n) return; n.pinned = !n.pinned; $('ndPin').classList.toggle('on', n.pinned); saved(); toast(n.pinned ? '📌 اتثبتت فوق' : 'اتشال التثبيت'); });
+  $('ndLockBtn').addEventListener('click', async () => {
+    const n = findNote(curId); if (!n) return;
+    if (!n.locked) {
+      const key = await ensureKey(true); if (!key) return;
+      ndPlain = { title: $('ndTitle').value, html: clean($('ndEd').innerHTML) };
+      n.enc = await encObj(key, ndPlain); n.locked = true; delete n.title; delete n.html; n.upd = Date.now(); delete n._draft;
+      saveNotes(); renderNotes(); fillDrawer(n); toast('🔒 اتقفلت… محدش هيقدر يقراها من غير الرقم السري');
+    } else {
+      const key = await ensureKey(false); if (!key) return;
+      n.title = $('ndTitle').value; n.html = clean($('ndEd').innerHTML); n.locked = false; delete n.enc; ndPlain = null; n.upd = Date.now();
+      saveNotes(); renderNotes(); fillDrawer(n); toast('🔓 اتشال القفل');
+    }
+  });
+  $('ndShare').addEventListener('click', async () => {
+    const n = findNote(curId); if (!n) return;
+    const txt = [$('ndTitle').value, htmlText($('ndEd').innerHTML)].filter(Boolean).join('\n\n'); if (!txt) return;
+    try { if (navigator.share) { await navigator.share({ title: $('ndTitle').value || 'نوت', text: txt }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(txt); toast('📋 اتنسخت… الصقها في أي مكان'); } catch (e) { toast('😕 مقدرتش أنسخها'); }
   });
   $('ndDel').addEventListener('click', () => {
     const n = findNote(curId); if (!n) return;
-    const i = notes.indexOf(n); const wasEmpty = isEmpty(n);
-    notes.splice(i, 1); curId = null; closeNote();
-    if (wasEmpty) return;
+    const i = notes.indexOf(n), empty = isEmptyNote(n) && !n.locked;
+    notes.splice(i, 1); curId = null; closeNote(); if (empty) return;
     tomb(n.id); lastDeleted = { n, i }; saveNotes(); renderNotes();
-    toast('🗑️ اتمسحت', 6000, { label: 'تراجع', fn: () => { if (!lastDeleted) return; notes.splice(lastDeleted.i, 0, lastDeleted.n); untomb(lastDeleted.n.id); touch(lastDeleted.n); lastDeleted = null; saveNotes(); renderNotes(); } });
-  });
-  $('ndDone').addEventListener('click', () => {
-    const n = findNote(curId); if (!n || isEmpty(n)) return;
-    n.done = !n.done; touch(n); delete n._draft; saveNotes();
-    if (n.done) { const r = $('ndDone').getBoundingClientRect(); confetti(24, r.left + r.width / 2, r.top); toast(`✅ عاش يا ${NICK}`); }
-    closeNote();
-  });
-  $('ndShare').addEventListener('click', async () => {
-    const n = findNote(curId); if (!n || isEmpty(n)) return;
-    const body = n.items ? n.items.map(i => (i.d ? '✅ ' : '⬜ ') + i.t).join('\n') : (n.text || '');
-    const txt = [n.title, body, n.remindAt ? '🔔 ' + whenAr(n.remindAt) : ''].filter(Boolean).join('\n\n');
-    try { if (navigator.share) { await navigator.share({ title: noteTitle(n), text: txt }); return; } } catch (e) { if (e.name === 'AbortError') return; }
-    try { await navigator.clipboard.writeText(txt); toast('📋 اتنسخت… الصقها في أي مكان'); } catch (e) { toast('😕 مقدرتش أنسخها'); }
+    toast('🗑️ اتمسحت', 6000, { label: 'تراجع', fn: () => { if (!lastDeleted) return; notes.splice(lastDeleted.i, 0, lastDeleted.n); untomb(lastDeleted.n.id); lastDeleted.n.upd = Date.now(); lastDeleted = null; saveNotes(); renderNotes(); } });
   });
   $('ndClose').addEventListener('click', closeNote);
   $('ndBack').addEventListener('click', closeNote);
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && curId && !dtpS) closeNote(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && curId && !dtpS && $('pinModal').hidden) closeNote(); });
 
-  // القايمة جوه الدرج
-  function renderItems(n) {
-    const dn = n.items.filter(i => i.d).length, pct = n.items.length ? Math.round(dn / n.items.length * 100) : 0;
-    $('ndList').innerHTML = `<div class="ndl-prog"><span>${dn} من ${n.items.length}</span><div class="n-prog"><i style="width:${pct}%"></i></div></div>
-      ${n.items.map((it, k) => `<div class="ndl-item${it.d ? ' on' : ''}" data-k="${k}"><button class="n-cb" data-a="cb" aria-label="علّم">${it.d ? '✓' : ''}</button><input class="ndl-in" value="${esc(it.t)}" data-k="${k}"><button class="ndl-x" data-a="x" aria-label="امسح">✕</button></div>`).join('')}
-      <div class="ndl-add"><span>＋</span><input id="ndlNew" placeholder="ضيف بند واضغط Enter"></div>`;
+  /* ================= المهام والتذكيرات ================= */
+  let tFilter = 'open', tEdit = null, tQWhen = null, tParse = null, tSkip = false, alerts = [], hiddenPre = new Set(), lastTaskDel = null;
+  const findTask = id => tasks.find(t => t.id === id);
+  const nextTime = t => Math.min(t.snoozeAt || Infinity, t.when && !t.fired && !t.done ? t.when : Infinity);
+  const isLate = t => !t.done && t.when && t.fired && !t.repeat;
+  function taskSub(t) {
+    const p = [];
+    if (t.when) { const d = new Date(t.when); p.push(`<span>📅 ${dayLbl(t.when)}</span><span>⏰ ${fmt12(d)}</span>`); }
+    else p.push('<span class="dim">من غير ميعاد</span>');
+    if (t.repeat) p.push(`<span>🔁 ${repAr(t.repeat, t.when)}</span>`);
+    if (t.when && t.lead && !t.done) p.push(`<span class="dim">⏳ قبلها ${t.lead === 60 ? 'ساعة' : t.lead + ' د'}</span>`);
+    if (t.snoozeAt && !t.done) p.push(`<span class="soon">😴 ${fmt12(new Date(t.snoozeAt))}</span>`);
+    if (t.calId) p.push('<span class="dim" title="متزامنة مع Google Calendar">📧</span>');
+    if (t.notes) p.push(`<span class="dim">📝</span>`);
+    return p.join('');
   }
-  $('ndList').addEventListener('click', e => {
-    const b = e.target.closest('[data-a]'), n = findNote(curId); if (!b || !n) return;
-    const k = +b.closest('.ndl-item').dataset.k;
-    if (b.dataset.a === 'cb') {
-      n.items[k].d = !n.items[k].d;
-      if (n.items.length && n.items.every(i => i.d)) { const r = b.getBoundingClientRect(); confetti(22, r.left, r.top); toast('🎉 القايمة كلها خلصت!'); }
-    } else n.items.splice(k, 1);
-    renderItems(n); saved(n);
+  function taskRow(t) {
+    const now = Date.now(), soon = !t.done && t.when && !t.fired && t.when - now < 3 * HOUR && t.when > now;
+    return `<div class="tk-row${t.done ? ' done' : ''}${isLate(t) ? ' late' : ''}${soon ? ' soon' : ''}${tEdit === t.id ? ' editing' : ''}" data-id="${t.id}">
+      <button class="tk-cb" data-a="done" aria-label="خلصت">${t.done ? '✓' : ''}</button>
+      <div class="tk-main" data-a="edit"><b>${esc(t.title)}</b><small>${taskSub(t)}</small></div>
+      <button class="tk-star${t.star ? ' on' : ''}" data-a="star" title="مهمة مهمة">${t.star ? '★' : '☆'}</button>
+    </div>${tEdit === t.id ? taskEditor(t) : ''}`;
+  }
+  function taskEditor(t) {
+    const rt = (t.repeat && t.repeat.type) || 'none', ld = String(t.lead ?? 10);
+    return `<div class="tk-edit" data-id="${t.id}">
+      <input class="tk-in" data-f="title" value="${esc(t.title)}" placeholder="المهمة">
+      <textarea class="tk-in tk-notes" data-f="notes" placeholder="تفاصيل (اختياري)">${esc(t.notes || '')}</textarea>
+      <div class="tk-when"><b>${t.when ? '🔔 ' + whenAr(t.when) : '⏰ من غير ميعاد'}</b></div>
+      <div class="nd-chips">
+        <button data-q="1h">بعد ساعة</button><button data-q="night">بالليل 9</button><button data-q="tmr">بكرة 9 الصبح</button><button data-q="week">بعد أسبوع</button><button data-q="pick">📅 ميعاد تاني…</button>${t.when ? '<button data-q="none" class="danger">شيل الميعاد</button>' : ''}
+      </div>
+      ${t.when ? `<div class="nd-row"><span>🔁 يتكرر</span><div class="nd-seg" data-g="rep">${[['none', 'مرة'], ['daily', 'كل يوم'], ['weekly', 'كل أسبوع'], ['days', 'أيام']].map(([k, l]) => `<button data-v="${k}" class="${rt === k ? 'sel' : ''}">${l}</button>`).join('')}</div></div>
+      ${rt === 'days' ? `<div class="n-wdays" data-g="days">${[6, 0, 1, 2, 3, 4, 5].map(d => `<button data-v="${d}" class="${t.repeat.days.includes(d) ? 'sel' : ''}">${'سحنثرخج'[[6, 0, 1, 2, 3, 4, 5].indexOf(d)]}</button>`).join('')}</div>` : ''}
+      <div class="nd-row"><span>⏳ نبّهني قبلها</span><div class="nd-seg" data-g="lead">${[['0', 'لأ'], ['5', '5 د'], ['10', '10 د'], ['15', '15 د'], ['30', '30 د'], ['60', 'ساعة']].map(([k, l]) => `<button data-v="${k}" class="${ld === k ? 'sel' : ''}">${l}</button>`).join('')}</div></div>` : ''}
+      <div class="tk-edit-foot"><button class="tk-del" data-a="del">🗑️ امسح</button><button class="tk-ok" data-a="close">تمام ✓</button></div>
+    </div>`;
+  }
+  function taskGroups(list) {
+    const t0 = noon(new Date()).getTime(), g = { late: [], today: [], tmr: [], week: [], later: [], none: [] };
+    list.forEach(t => {
+      if (isLate(t)) return g.late.push(t);
+      const w = nextTime(t); if (w === Infinity) return g.none.push(t);
+      const diff = Math.round((noon(new Date(w)).getTime() - t0) / DAYMS);
+      (diff <= 0 ? g.today : diff === 1 ? g.tmr : diff < 7 ? g.week : g.later).push(t);
+    });
+    const byT = (a, b) => (b.star - a.star) || nextTime(a) - nextTime(b);
+    Object.values(g).forEach(a => a.sort(byT)); g.none.sort((a, b) => (b.star - a.star) || updOf(b) - updOf(a)); g.late.sort((a, b) => a.when - b.when);
+    return g;
+  }
+  function renderTasks() {
+    const open = tasks.filter(t => !t.done), done = tasks.filter(t => t.done);
+    $('tOpenN').textContent = open.length || ''; $('tDoneN').textContent = done.length || '';
+    $('tCount').textContent = open.length ? open.length : '';
+    let html = '';
+    if (tFilter === 'open') {
+      const g = taskGroups(open), sec = (k, title) => { if (g[k].length) html += `<div class="nt-grp ${k === 'late' ? 'late' : ''}">${title}<i>${g[k].length}</i></div>` + g[k].map(taskRow).join(''); };
+      sec('late', '⏰ فات ميعادها'); sec('today', '📅 النهارده'); sec('tmr', '🌅 بكرة'); sec('week', '🗓️ الأسبوع ده'); sec('later', '🔭 بعد كده'); sec('none', '📝 من غير ميعاد');
+      if (!html) html = '<div class="nt-empty"><span>🎯</span>مفيش مهام… اكتب أول واحدة فوق<br><small>جرّب: "كلم ماما الخميس بالليل"</small></div>';
+    } else {
+      done.sort((a, b) => (b.doneAt || updOf(b)) - (a.doneAt || updOf(a)));
+      html = done.length ? done.map(taskRow).join('') + '<button class="tk-clear" id="tClear">🧹 امسح كل اللي خلص</button>' : '<div class="nt-empty"><span>💪</span>لسه مفيش حاجة خلصت</div>';
+    }
+    $('tList').innerHTML = html;
+    renderRemBell();
+  }
+  $('tTabs').addEventListener('click', e => { const b = e.target.closest('.n-tab'); if (!b) return; tFilter = b.dataset.tf; tEdit = null; $('tTabs').querySelectorAll('.n-tab').forEach(x => x.classList.toggle('sel', x === b)); renderTasks(); });
+  function addTask(title, when) {
+    const t = { id: uid(), title, notes: '', when: when || null, repeat: null, lead: 10, done: false, created: Date.now(), upd: Date.now(), fired: false, snoozeAt: null, star: false };
+    tasks.unshift(t); saveTasks(); renderTasks();
+    if (when && 'Notification' in window && Notification.permission === 'default') { try { Notification.requestPermission(); } catch (e) {} }
+    return t;
+  }
+  function showParse() {
+    const v = $('tQuick').value.trim(), el = $('tParse');
+    tParse = !tSkip && v.length > 3 ? parseWhen(v) : null;
+    const when = tQWhen || (tParse && tParse.ms);
+    el.hidden = !when;
+    if (when) el.innerHTML = `🔔 ${whenAr(when)}${tParse && !tQWhen && tParse.clean !== v ? ` • "${esc(tParse.clean)}"` : ''}<button id="tParseX">من غير ميعاد</button>`;
+  }
+  $('tQuick').addEventListener('input', () => { tSkip = false; showParse(); });
+  $('tParse').addEventListener('click', e => { if (e.target.id === 'tParseX') { tSkip = true; tQWhen = null; showParse(); $('tQuick').focus(); } });
+  $('tPick').addEventListener('click', () => openPicker($('tPick'), tQWhen, ms => { tQWhen = ms; tSkip = false; showParse(); $('tQuick').focus(); }));
+  $('tQuick').addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    const v = $('tQuick').value.trim(); if (!v) return;
+    const p = !tSkip && !tQWhen && tParse, when = tSkip ? null : (tQWhen || (p && p.ms) || null);
+    const t = addTask((p && p.clean) || v, when);
+    $('tQuick').value = ''; tQWhen = null; tParse = null; tSkip = false; $('tParse').hidden = true;
+    toast(when ? `🔔 تمام، هفكرك ${whenAr(when)}` : '✅ اتضافت', 4000, { label: when ? 'عدّل' : 'ضيف ميعاد', fn: () => { tEdit = t.id; tFilter = 'open'; renderTasks(); } });
   });
-  $('ndList').addEventListener('input', e => { const n = findNote(curId); if (!n || !e.target.classList.contains('ndl-in')) return; n.items[+e.target.dataset.k].t = e.target.value; saved(n); });
-  $('ndList').addEventListener('keydown', e => {
-    const n = findNote(curId); if (!n) return;
-    if (e.target.id === 'ndlNew' && e.key === 'Enter') {
-      const v = e.target.value.trim(); if (!v) return;
-      n.items.push({ t: v, d: false }); renderItems(n); saved(n); $('ndlNew').focus();
-    } else if (e.target.classList.contains('ndl-in')) {
-      const k = +e.target.dataset.k;
-      if (e.key === 'Enter') { e.preventDefault(); n.items.splice(k + 1, 0, { t: '', d: false }); renderItems(n); saved(n); $('ndList').querySelector(`.ndl-in[data-k="${k + 1}"]`).focus(); }
-      if (e.key === 'Backspace' && !e.target.value) { e.preventDefault(); n.items.splice(k, 1); renderItems(n); saved(n); const p = $('ndList').querySelector(`.ndl-in[data-k="${Math.max(0, k - 1)}"]`); (p || $('ndlNew')).focus(); }
+  function completeTask(t, el) {
+    if (!t.done && t.repeat && t.when) { t.when = nextOcc(t, Math.max(Date.now(), t.when)); t.fired = false; t.snoozeAt = null; t.upd = Date.now(); saveTasks(); renderTasks(); toast(`👌 عاش! الجاية ${whenAr(t.when)}`); return; }
+    t.done = !t.done; t.doneAt = t.done ? Date.now() : null; t.upd = Date.now(); alerts = alerts.filter(x => x !== t.id);
+    if (t.done && el) { el.classList.add('completing'); const r = el.querySelector('.tk-cb').getBoundingClientRect(); confetti(14, r.left + 10, r.top); }
+    setTimeout(() => { saveTasks(); renderTasks(); }, t.done ? 550 : 0);
+    if (t.done) toast(`✅ عاش يا ${NICK}`, 4000, { label: 'تراجع', fn: () => { t.done = false; t.doneAt = null; t.upd = Date.now(); saveTasks(); renderTasks(); } });
+  }
+  $('tList').addEventListener('click', e => {
+    if (e.target.id === 'tClear') { tasks.filter(t => t.done).forEach(t => tomb(t.id)); tasks = tasks.filter(t => !t.done); saveTasks(); renderTasks(); toast('🧹 اتمسحوا'); return; }
+    const row = e.target.closest('.tk-row, .tk-edit'); if (!row) return;
+    const t = findTask(row.dataset.id); if (!t) return;
+    const a = e.target.closest('[data-a]')?.dataset.a, q = e.target.closest('[data-q]')?.dataset.q, g = e.target.closest('[data-g]');
+    if (a === 'done') return completeTask(t, row);
+    if (a === 'star') { t.star = !t.star; t.upd = Date.now(); saveTasks(); renderTasks(); return; }
+    if (a === 'edit') { tEdit = tEdit === t.id ? null : t.id; renderTasks(); if (tEdit) setTimeout(() => document.querySelector(`.tk-edit[data-id="${t.id}"] .tk-in`)?.focus(), 50); return; }
+    if (a === 'close') { tEdit = null; renderTasks(); return; }
+    if (a === 'del') {
+      const i = tasks.indexOf(t); tasks.splice(i, 1); tomb(t.id); tEdit = null; lastTaskDel = { t, i }; saveTasks(); renderTasks();
+      toast('🗑️ اتمسحت', 6000, { label: 'تراجع', fn: () => { if (!lastTaskDel) return; tasks.splice(lastTaskDel.i, 0, lastTaskDel.t); untomb(lastTaskDel.t.id); lastTaskDel.t.upd = Date.now(); lastTaskDel = null; saveTasks(); renderTasks(); } });
+      return;
+    }
+    if (q) {
+      if (q === 'pick') { openPicker(e.target.closest('button'), t.when && t.when > Date.now() ? t.when : null, ms => { setTaskWhen(t, ms); }); return; }
+      setTaskWhen(t, q === 'none' ? null : quickTime(q)); return;
+    }
+    const v = e.target.closest('button[data-v]')?.dataset.v;
+    if (g && v != null) {
+      if (g.dataset.g === 'rep') { t.repeat = v === 'none' ? null : { type: v, days: v === 'days' ? [new Date(t.when).getDay()] : [] }; if (t.repeat && t.when <= Date.now()) { t.when = nextOcc({ when: t.when - DAYMS, repeat: t.repeat }, Date.now()); t.fired = false; } }
+      else if (g.dataset.g === 'days') { const d = +v, ds = t.repeat.days; t.repeat.days = ds.includes(d) ? (ds.length > 1 ? ds.filter(x => x !== d) : ds) : [...ds, d]; if (!t.repeat.days.includes(new Date(t.when).getDay())) { t.when = nextOcc({ when: t.when - DAYMS, repeat: t.repeat }, Date.now() - 1); t.fired = false; } }
+      else if (g.dataset.g === 'lead') t.lead = +v;
+      t.upd = Date.now(); saveTasks(); renderTasks();
     }
   });
-
-  // التذكير جوه الدرج
-  function renderRemSec(n) {
-    const has = !!n.remindAt;
-    $('ndRemSec').classList.toggle('has', has);
-    $('ndWhen').innerHTML = has ? `<b>${whenAr(n.snoozeAt && n.snoozeAt > Date.now() ? n.snoozeAt : n.remindAt)}</b>${n.repeat ? ` <span>🔁 ${repAr(n.repeat, n.remindAt)}</span>` : ''}${n.fired && !n.repeat ? ' <span class="late">فات ميعاده</span>' : ''}` : '<span class="muted">مفيش تذكير… اختار ميعاد من تحت</span>';
-    $('ndRemClear').hidden = !has;
-    $('ndRepRow').hidden = $('ndLeadRow').hidden = !has;
-    const rt = (n.repeat && n.repeat.type) || 'none';
-    $('ndRep').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.rep === rt));
-    $('ndDays').hidden = rt !== 'days';
-    $('ndDays').querySelectorAll('button').forEach(b => b.classList.toggle('sel', !!n.repeat && n.repeat.days.includes(+b.dataset.d)));
-    const ld = String(n.lead ?? 10);
-    $('ndLead').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.l === ld));
+  function setTaskWhen(t, ms) {
+    t.when = ms; t.fired = false; t.snoozeAt = null; if (!ms) t.repeat = null; t.upd = Date.now();
+    if (t.repeat && t.repeat.type === 'days' && ms && !t.repeat.days.includes(new Date(ms).getDay())) t.repeat.days.push(new Date(ms).getDay());
+    saveTasks(); renderTasks(); if (ms) toast(`🔔 هفكرك ${whenAr(ms)}`);
   }
-  function setRem(n, ms) {
-    n.remindAt = ms; n.fired = false; n.snoozeAt = null; if (n.lead == null) n.lead = 10;
-    if (n.repeat && n.repeat.type === 'days' && !n.repeat.days.includes(new Date(ms).getDay())) n.repeat.days.push(new Date(ms).getDay());
-    if ('Notification' in window && Notification.permission === 'default') { try { Notification.requestPermission(); } catch (e) {} }
-    renderRemSec(n); saved(n); toast(`🔔 هفكرك ${whenAr(ms)}`);
-  }
-  $('ndQuick').addEventListener('click', e => {
-    const b = e.target.closest('button'), n = findNote(curId); if (!b || !n) return;
-    if (b.dataset.r === 'pick') { openPicker(b, n.remindAt && n.remindAt > Date.now() ? n.remindAt : null, ms => setRem(n, ms)); return; }
-    setRem(n, quickTime(b.dataset.r));
+  $('tList').addEventListener('input', e => {
+    const inp = e.target.closest('.tk-in'); if (!inp) return;
+    const t = findTask(inp.closest('.tk-edit').dataset.id); if (!t) return;
+    t[inp.dataset.f] = inp.value; t.upd = Date.now();
+    clearTimeout(t._st); t._st = setTimeout(() => { delete t._st; saveTasks(); const row = document.querySelector(`.tk-row[data-id="${t.id}"] .tk-main b`); if (row) row.textContent = t.title; }, 400);
   });
-  $('ndRemClear').addEventListener('click', () => { const n = findNote(curId); if (!n) return; n.remindAt = null; n.repeat = null; n.snoozeAt = null; n.fired = false; renderRemSec(n); saved(n); toast('اتشال التذكير'); });
-  $('ndRep').addEventListener('click', e => {
-    const b = e.target.closest('button'), n = findNote(curId); if (!b || !n || !n.remindAt) return;
-    const t = b.dataset.rep;
-    n.repeat = t === 'none' ? null : { type: t, days: t === 'days' ? [new Date(n.remindAt).getDay()] : [] };
-    if (n.repeat && n.remindAt <= Date.now()) { n.remindAt = nextOcc({ remindAt: n.remindAt - DAYMS, repeat: n.repeat }, Date.now()); n.fired = false; }
-    renderRemSec(n); saved(n);
-  });
-  $('ndDays').addEventListener('click', e => {
-    const b = e.target.closest('button'), n = findNote(curId); if (!b || !n || !n.repeat) return;
-    const d = +b.dataset.d, ds = n.repeat.days;
-    n.repeat.days = ds.includes(d) ? (ds.length > 1 ? ds.filter(x => x !== d) : ds) : [...ds, d];
-    if (!n.repeat.days.includes(new Date(n.remindAt).getDay())) { n.remindAt = nextOcc({ remindAt: n.remindAt - DAYMS, repeat: n.repeat }, Date.now() - 1); n.fired = false; }
-    renderRemSec(n); saved(n);
-  });
-  $('ndLead').addEventListener('click', e => { const b = e.target.closest('button'), n = findNote(curId); if (!b || !n) return; n.lead = +b.dataset.l; renderRemSec(n); saved(n); });
+  $('tList').addEventListener('keydown', e => { if (e.target.dataset.f === 'title' && e.key === 'Enter') { tEdit = null; renderTasks(); } });
 
-  /* ---- محرك التذكيرات: تنبيه قبلها + تنبيه وقتها ---- */
-  function fireNote(n) {
-    if (!alerts.includes(n.id)) alerts.push(n.id);
-    chime();
-    if ('Notification' in window && Notification.permission === 'granted') { try { new Notification('🔔 ' + noteTitle(n), { body: notePreview(n).slice(0, 120) || 'تذكير من Keep Awake', tag: n.id }); } catch (e) {} }
+  /* ---- محرك التذكيرات ---- */
+  function fireTask(t) {
+    if (!alerts.includes(t.id)) alerts.push(t.id);
+    notify('rem', '🔔 ' + t.title, (t.notes || '').slice(0, 120) || 'تذكير من Keep Awake', { tag: t.id, sticky: true });
     const bell = $('remBell'); bell.classList.remove('ring'); void bell.offsetWidth; bell.classList.add('ring');
   }
   function checkReminders() {
     const now = Date.now(); let changed = false;
-    notes.forEach(n => {
-      if (n.done) return;
-      if (n.snoozeAt && n.snoozeAt <= now) { n.snoozeAt = null; touch(n); fireNote(n); changed = true; }
-      if (n.remindAt && !n.fired && n.remindAt <= now) {
-        fireNote(n); changed = true; touch(n);
-        if (n.repeat) n.remindAt = nextOcc(n, now); else n.fired = true;
-      }
-      // تنبيه خفيف قبل الميعاد
-      const t = nextTime(n), L = (n.lead || 0) * 60000;
-      if (L && t !== Infinity && now >= t - L && now < t) {
-        const k = 'pre-' + n.id + '-' + t;
-        if (!store.get(k)) { store.set(k, '1'); try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.12, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + .6); o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + .6); } catch (e) {} }
+    tasks.forEach(t => {
+      if (t.done) return;
+      if (t.snoozeAt && t.snoozeAt <= now) { t.snoozeAt = null; fireTask(t); changed = true; }
+      if (t.when && !t.fired && t.when <= now) { fireTask(t); changed = true; if (t.repeat) t.when = nextOcc(t, now); else t.fired = true; }
+      const w = nextTime(t), L = (t.lead || 0) * 60000;
+      if (L && w !== Infinity && now >= w - L && now < w) {
+        const k = 'pre-' + t.id + '-' + w;
+        if (!store.get(k)) { store.set(k, '1'); notify('rem', `⏰ بعد ${t.lead === 60 ? 'ساعة' : t.lead + ' دقايق'}: ${t.title}`, `الساعة ${fmt12(new Date(w))}`, { tag: 'pre-' + t.id, sound: 'soft' }); }
       }
     });
-    if (changed) { saveNotes(); renderNotes(); }
+    if (changed) { store.set('tasks', JSON.stringify(tasks)); markDirty(); renderTasks(); }
     renderRemBar();
   }
   function renderRemBar() {
     const bar = $('remBar'), now = Date.now();
-    alerts = alerts.filter(id => { const n = findNote(id); return n && !n.done; });
+    alerts = alerts.filter(id => { const t = findTask(id); return t && !t.done; });
     if (alerts.length) {
-      const n = findNote(alerts[0]);
-      bar.className = 'rem-bar due show'; bar.hidden = false; bar.style.setProperty('--nc', n.color);
-      $('rbIco').textContent = '🔔';
-      $('rbTitle').textContent = noteTitle(n);
-      $('rbSub').textContent = `دلوقتي${alerts.length > 1 ? ` • و${alerts.length - 1} تذكير كمان` : ''}${notePreview(n) ? ' • ' + notePreview(n).slice(0, 50) : ''}`;
-      if (bar.dataset.mode !== 'due-' + n.id) {
-        bar.dataset.mode = 'due-' + n.id;
-        $('rbActs').innerHTML = `<button class="rb-pri" data-rb="done">✓ تمام</button><button data-rb="s5">5 د</button><button data-rb="s15">15 د</button><button data-rb="s60">ساعة</button><button data-rb="open" title="افتح">↗</button>`;
-      }
+      const t = findTask(alerts[0]);
+      bar.className = 'rem-bar due show'; bar.hidden = false;
+      $('rbIco').textContent = '🔔'; $('rbTitle').textContent = t.title;
+      $('rbSub').textContent = `دلوقتي${alerts.length > 1 ? ` • و${alerts.length - 1} كمان` : ''}${t.notes ? ' • ' + t.notes.slice(0, 50) : ''}`;
+      if (bar.dataset.mode !== 'due-' + t.id) { bar.dataset.mode = 'due-' + t.id; $('rbActs').innerHTML = `<button class="rb-pri" data-rb="done">✓ تمام</button><button data-rb="s5">5 د</button><button data-rb="s15">15 د</button><button data-rb="s60">ساعة</button>`; }
       return;
     }
     let best = null;
-    notes.forEach(n => { if (n.done) return; const t = nextTime(n), L = (n.lead || 0) * 60000; if (L && t !== Infinity && now >= t - L && now < t && !hiddenPre.has(n.id + t) && (!best || t < best.t)) best = { n, t }; });
+    tasks.forEach(t => { if (t.done) return; const w = nextTime(t), L = (t.lead || 0) * 60000; if (L && w !== Infinity && now >= w - L && now < w && !hiddenPre.has(t.id + w) && (!best || w < best.w)) best = { t, w }; });
     if (best) {
-      const left = Math.max(0, Math.floor((best.t - now) / 1000));
-      bar.className = 'rem-bar show'; bar.hidden = false; bar.style.setProperty('--nc', best.n.color);
-      $('rbIco').textContent = '⏰';
-      $('rbTitle').textContent = noteTitle(best.n);
-      $('rbSub').innerHTML = `بعد <b class="rb-cd">${left >= 3600 ? hms(left) : pad(Math.floor(left / 60)) + ':' + pad(left % 60)}</b> • الساعة ${fmt12(new Date(best.t))}`;
-      if (bar.dataset.mode !== 'pre-' + best.n.id) {
-        bar.dataset.mode = 'pre-' + best.n.id; bar.dataset.key = best.n.id + best.t;
-        $('rbActs').innerHTML = `<button data-rb="open">افتح</button><button data-rb="hide" title="خبّيه">✕</button>`;
-      }
-      bar.dataset.nid = best.n.id;
-      return;
+      const left = Math.max(0, Math.floor((best.w - now) / 1000));
+      bar.className = 'rem-bar show'; bar.hidden = false; $('rbIco').textContent = '⏰'; $('rbTitle').textContent = best.t.title;
+      $('rbSub').innerHTML = `بعد <b class="rb-cd">${left >= 3600 ? hms(left) : pad(Math.floor(left / 60)) + ':' + pad(left % 60)}</b> • الساعة ${fmt12(new Date(best.w))}`;
+      if (bar.dataset.mode !== 'pre-' + best.t.id) { bar.dataset.mode = 'pre-' + best.t.id; bar.dataset.key = best.t.id + best.w; $('rbActs').innerHTML = `<button data-rb="open">عدّل</button><button data-rb="hide" title="خبّيه">✕</button>`; }
+      bar.dataset.tid = best.t.id; return;
     }
     if (!bar.hidden) { bar.classList.remove('show'); bar.dataset.mode = ''; setTimeout(() => { if (!bar.classList.contains('show')) bar.hidden = true; }, 300); }
   }
   $('rbActs').addEventListener('click', e => {
     const b = e.target.closest('[data-rb]'); if (!b) return;
-    const a = b.dataset.rb, bar = $('remBar');
-    const id = bar.classList.contains('due') ? alerts[0] : bar.dataset.nid, n = findNote(id); if (!n) return;
-    if (a === 'open') { openNote(n.id); return; }
+    const a = b.dataset.rb, bar = $('remBar'), t = findTask(bar.classList.contains('due') ? alerts[0] : bar.dataset.tid); if (!t) return;
+    if (a === 'open') { tEdit = t.id; tFilter = 'open'; renderTasks(); $('s-tasks').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     if (a === 'hide') { hiddenPre.add(bar.dataset.key); renderRemBar(); return; }
-    alerts = alerts.filter(x => x !== n.id);
-    if (a === 'done') { if (!n.repeat) n.done = true; touch(n); toast(n.repeat ? `👌 تمام، هفكرك تاني ${whenAr(n.remindAt)}` : `✅ عاش يا ${NICK}`); }
-    else { const m = { s5: 5, s15: 15, s60: 60 }[a]; n.snoozeAt = Date.now() + m * 60000; touch(n); toast(`⏰ هفكرك بعد ${m === 60 ? 'ساعة' : m + ' دقايق'}`); }
-    bar.dataset.mode = ''; saveNotes(); renderNotes(); renderRemBar();
+    alerts = alerts.filter(x => x !== t.id);
+    if (a === 'done') { if (!t.repeat) { t.done = true; t.doneAt = Date.now(); } t.upd = Date.now(); toast(t.repeat ? `👌 هفكرك تاني ${whenAr(t.when)}` : `✅ عاش يا ${NICK}`); }
+    else { const m = { s5: 5, s15: 15, s60: 60 }[a]; t.snoozeAt = Date.now() + m * 60000; t.upd = Date.now(); toast(`⏰ هفكرك بعد ${m === 60 ? 'ساعة' : m + ' دقايق'}`); }
+    bar.dataset.mode = ''; saveTasks(); renderTasks(); renderRemBar();
   });
 
-  /* ---- جرس التذكيرات فوق ---- */
-  function remGroups() {
-    const now = Date.now(), t0 = noon(new Date()).getTime(), out = { late: [], today: [], tmr: [], week: [], later: [] };
-    notes.forEach(n => {
-      if (n.done) return;
-      const t = nextTime(n);
-      if (t === Infinity) { if (n.remindAt && n.fired && !n.repeat) out.late.push({ n, t: n.remindAt }); return; }
-      const diff = Math.round((noon(new Date(t)).getTime() - t0) / DAYMS);
-      (diff <= 0 ? out.today : diff === 1 ? out.tmr : diff < 7 ? out.week : out.later).push({ n, t });
-    });
-    Object.values(out).forEach(a => a.sort((x, y) => x.t - y.t));
-    return out;
+  /* ---- الجرس: كل اللي جاي ---- */
+  function upcoming(hours = 24) {
+    const now = Date.now(), end = now + hours * HOUR, ev = [];
+    tasks.forEach(t => { const w = nextTime(t); if (w < end) ev.push({ t: w, ico: '🔔', title: t.title, sub: (t.repeat ? '🔁 ' + repAr(t.repeat, t.when) : 'مهمة'), id: t.id }); });
+    if (prayers.length && bellOn) prayers.filter(p => p.k !== 'Sunrise' && p.time > now && p.time < end).forEach(p => ev.push({ t: p.time.getTime(), ico: '🕌', title: 'أذان ' + p.name, sub: 'مواقيت الصلاة' }));
+    const ht = hToday && hToday();
+    if (ht && ht.m === 9 && prayers.length) { const mg = prayers.find(p => p.k === 'Maghrib').time; if (mg > now) ev.push({ t: mg.getTime(), ico: '🍽️', title: 'الفطار', sub: 'رمضان كريم' }); }
+    const d = new Date(); if (d.getDay() === 4 && notifOn('kahf')) { const k = new Date(); k.setHours(21, 0, 0, 0); if (k > now) ev.push({ t: k.getTime(), ico: '📖', title: 'تذكير سورة الكهف', sub: 'ليلة الجمعة' }); }
+    return ev.sort((a, b) => a.t - b.t);
   }
   function renderRemBell() {
-    const g = remGroups(), cnt = g.today.length + g.late.length + alerts.length;
+    const g = taskGroups(tasks.filter(t => !t.done)), cnt = g.today.length + g.late.length + alerts.length;
     $('remBadge').hidden = !cnt; $('remBadge').textContent = cnt > 9 ? '9+' : cnt;
     if (!$('remPop').hidden) renderRemPop();
   }
   function renderRemPop() {
-    const g = remGroups(), sec = (title, list, cls = '') => list.length ? `<div class="rp-h">${title}</div>` + list.map(({ n, t }) => `<button class="rp-item ${cls}" data-id="${n.id}" style="--nc:${n.color}"><span class="rp-t">${cls === 'late' ? '⏰' : fmt12(new Date(t))}</span><span class="rp-m"><b>${esc(noteTitle(n))}</b><small>${whenAr(t)}${n.repeat ? ' • 🔁 ' + repAr(n.repeat, n.remindAt) : ''}</small></span></button>`).join('') : '';
-    const body = sec('فات ميعادها', g.late, 'late') + sec('النهارده', g.today) + sec('بكرة', g.tmr) + sec('الأسبوع ده', g.week) + sec('بعد كده', g.later);
-    $('remPopList').innerHTML = body || '<div class="rp-empty">🎉 مفيش تذكيرات جاية<br><small>افتح أي نوت واختار ميعاد</small></div>';
+    const ev = upcoming(24), late = tasks.filter(isLate);
+    let html = '';
+    if (late.length) html += '<div class="rp-h">فات ميعادها</div>' + late.map(t => `<button class="rp-item late" data-id="${t.id}"><span class="rp-t">⏰</span><span class="rp-m"><b>${esc(t.title)}</b><small>${whenAr(t.when)}</small></span></button>`).join('');
+    if (ev.length) html += '<div class="rp-h">جاي في الـ 24 ساعة الجاية</div>' + ev.map(x => `<button class="rp-item" ${x.id ? `data-id="${x.id}"` : ''}><span class="rp-t">${x.ico} ${fmt12(new Date(x.t))}</span><span class="rp-m"><b>${esc(x.title)}</b><small>${dayLbl(x.t)} • ${esc(x.sub)}</small></span></button>`).join('');
+    $('remPopList').innerHTML = html || '<div class="rp-empty">🎉 مفيش حاجة جاية<br><small>ضيف مهمة بميعاد وأنا أفكرك</small></div>';
   }
   $('remBell').addEventListener('click', e => { e.stopPropagation(); const p = $('remPop'); p.hidden = !p.hidden; if (!p.hidden) renderRemPop(); });
   $('remPop').addEventListener('click', e => {
     e.stopPropagation();
-    const it = e.target.closest('.rp-item'); if (it) { $('remPop').hidden = true; openNote(it.dataset.id); }
-    if (e.target.id === 'rpNew') { $('remPop').hidden = true; openNote(null, true); }
+    const it = e.target.closest('.rp-item[data-id]');
+    if (it) { $('remPop').hidden = true; tEdit = it.dataset.id; tFilter = 'open'; renderTasks(); $('s-tasks').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    if (e.target.id === 'rpNew') { $('remPop').hidden = true; $('s-tasks').scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => $('tQuick').focus(), 400); }
+    if (e.target.id === 'rpMorning') { $('remPop').hidden = true; openMorning(true); }
   });
   document.addEventListener('click', () => { $('remPop').hidden = true; });
 
-  // نسخة احتياطي على الجهاز (من الإعدادات)
-  $('nExport').addEventListener('click', () => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(backupPayload(), null, 2)], { type: 'application/json' }));
-    a.download = `keep-awake-backup-${dayKey(new Date())}.json`; a.click(); toast('⬇️ نزلت نسخة احتياطي');
-  });
-  $('nImport').addEventListener('click', () => $('nFile').click());
-  $('nFile').addEventListener('change', async e => {
-    try { const added = applyBackup(JSON.parse(await e.target.files[0].text())); toast(`⬆️ رجعت ${added} نوت`); }
-    catch (err) { toast('😕 الملف ده مش نسخة احتياطي'); }
-    e.target.value = '';
-  });
-
-  /* ========= النسخة الاحتياطية + الدمج بين الأجهزة ========= */
-  let notesDel = {}; try { notesDel = JSON.parse(store.get('notesDel') || '{}'); } catch (e) { notesDel = {}; }
-  function tomb(id) { notesDel[id] = Date.now(); store.set('notesDel', JSON.stringify(notesDel)); }
-  function untomb(id) { delete notesDel[id]; store.set('notesDel', JSON.stringify(notesDel)); }
-  const nUpd = n => n.upd || n.created || 0;
-  function backupPayload() {
-    return { app: 'keep-awake', v: 3, savedAt: Date.now(), name: UNAME, nick: NICK, bday: BDAY, profUpd: +store.get('profUpd') || 0,
-             notes, deleted: notesDel, setUpd: +store.get('setUpd') || 0,
-             settings: { theme: root.dataset.theme, hoff: hOff, bell: bellOn, imsOpen, fx: store.get('fx') || 'on', gEvery: store.get('gEvery') || '6' } };
+  /* ---- مركز الإشعارات ---- */
+  const NCAT = { rem: '🔔 المهام والتذكيرات', adhan: '🕌 الأذان', kahf: '📖 سورة الكهف (ليلة الجمعة)', ramadan: '🍽️ الفطار والسحور في رمضان', occ: '🎉 المناسبات والإجازات وعيد الميلاد', weather: '🌧️ المطر', pomo: '🍅 جلسات التركيز' };
+  const notifOn = c => c === 'adhan' ? bellOn : store.get('nf-' + c) !== 'off';
+  function softBeep() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.12, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + .6); o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + .6); } catch (e) {} }
+  async function notify(cat, title, body, o = {}) {
+    if (!notifOn(cat)) return;
+    if (o.sound === 'soft') softBeep(); else if (o.sound !== false) chime();
+    if (o.toast) toast(title + (body ? ' • ' + body : ''), 7000);
+    if (!('Notification' in window) || Notification.permission !== 'granted') { if (!o.toast) toast(title + (body ? ' • ' + body : ''), 7000); return; }
+    const opts = { body, icon: 'icon.svg', badge: 'icon.svg', tag: o.tag || cat, renotify: true, requireInteraction: !!o.sticky, dir: 'rtl', lang: 'ar' };
+    try { const reg = 'serviceWorker' in navigator && await navigator.serviceWorker.getRegistration(); if (reg) return reg.showNotification(title, opts); } catch (e) {}
+    try { new Notification(title, opts); } catch (e) {}
   }
-  // بيدمج النسخة اللي جاية (من ملف أو Drive) مع اللي هنا: الأحدث هو اللي بيكسب، واللي اتمسح بيفضل ممسوح
+  function renderNotifSettings() {
+    const p = 'Notification' in window ? Notification.permission : 'unsupported';
+    $('nfPerm').innerHTML = p === 'granted' ? '<span class="ok">✅ إشعارات الويندوز شغالة</span>' : p === 'denied' ? '<span class="bad">🚫 الإشعارات مقفولة من المتصفح، افتحها من أيقونة القفل جنب الرابط</span>' : p === 'unsupported' ? 'المتصفح ده مش بيدعم الإشعارات' : '<button class="m-btn pri" id="nfAsk">🔔 فعّل إشعارات الويندوز</button>';
+    $('nfList').innerHTML = Object.entries(NCAT).map(([k, l]) => `<label class="sw-row"><span>${l}</span><input type="checkbox" data-nf="${k}" ${notifOn(k) ? 'checked' : ''}><i></i></label>`).join('');
+  }
+  $('nfPerm').addEventListener('click', async e => { if (e.target.id === 'nfAsk') { try { await Notification.requestPermission(); } catch (er) {} renderNotifSettings(); if (Notification.permission === 'granted') notify('rem', '🎉 الإشعارات شغالة', `هوصلك كل حاجة مهمة يا ${NICK}`); } });
+  $('nfList').addEventListener('change', e => {
+    const k = e.target.dataset.nf; if (!k) return;
+    if (k === 'adhan') { bellOn = e.target.checked; store.set('bell', bellOn ? '1' : '0'); renderBell(); } else store.set('nf-' + k, e.target.checked ? 'on' : 'off');
+    settingsChanged();
+  });
+  // سورة الكهف: الخميس بالليل والجمعة الصبح
+  function weeklyChecks() {
+    const d = new Date(), dk = dayKey(d);
+    if (d.getDay() === 4 && d.getHours() >= 21 && !store.get('kahf-' + dk)) { store.set('kahf-' + dk, '1'); notify('kahf', '🕌 الليلة ليلة الجمعة', `متنساش سورة الكهف يا ${NICK} 📖 وكتّر من الصلاة على النبي ﷺ`, { toast: true }); }
+    if (d.getDay() === 5 && d.getHours() >= 10 && d.getHours() < 18 && !store.get('kahf-' + dk)) { store.set('kahf-' + dk, '1'); notify('kahf', '📖 النهارده الجمعة', `قريت سورة الكهف يا ${NICK}؟ 🤍`, { toast: true }); }
+  }
+  // إشعارات يومية: الفطار والسحور، المطر، الإجازات وعيد الميلاد
+  function dailyChecks() {
+    const d = new Date(), dk = dayKey(d), once = (k, fn) => { if (!store.get(k + dk)) { store.set(k + dk, '1'); fn(); } };
+    try {
+      const R = ramadanInfo();
+      if (R && R.inRam && prayers.length) {
+        const mg = prayers.find(p => p.k === 'Maghrib'), fj = prayers.find(p => p.k === 'Fajr');
+        if (mg) { const m = (mg.time - d) / 6e4; if (m <= 15 && m > 0) once('nfIftar-', () => notify('ramadan', '🍽️ الفطار بعد ربع ساعة', `جهّز التمر والمية يا ${NICK} 🌙 المغرب ${fmt12(mg.time)}`, { toast: true })); }
+        if (fj) { const m = (fj.time - d) / 6e4; if (m <= 45 && m > 10) once('nfSuhoor-', () => notify('ramadan', '🌙 وقت السحور', `فاضل ${Math.round(m)} دقيقة على الفجر… لو الفول خلص أنا مش مسئول 🫘`, { toast: true })); }
+      }
+    } catch (e) {}
+    try {
+      if (d.getHours() >= 7 && fcDays[0] && fcDays[0].rainP >= 50) once('nfRain-', () => notify('weather', '☔ فيه مطر النهارده', `احتمال مطر ${fcDays[0].rainP}%… خد شمسية يا ${NICK}`));
+    } catch (e) {}
+    try {
+      if (d.getHours() >= 9) {
+        const h = getHolidays().find(x => x.days === 1);
+        if (h) once('nfHol-', () => notify('occ', `${h.i} بكرة ${h.n}`, 'استمتع بالإجازة 🎉'));
+        const b = bdayInfo(); if (b && b.isToday) once('nfBday-', () => notify('occ', `🎂 كل سنة وانت طيب يا ${NICK}`, 'عيد ميلاد سعيد 🎉🎈'));
+      }
+    } catch (e) {}
+  }
+  setInterval(() => { weeklyChecks(); dailyChecks(); }, 60000);
+  setTimeout(dailyChecks, 6000);
+
+  /* ---- النسخة الاحتياطية + الدمج بين الأجهزة ---- */
+  function backupPayload() {
+    return { app: 'keep-awake', v: 4, savedAt: Date.now(), name: UNAME, nick: NICK, bday: BDAY, profUpd: +store.get('profUpd') || 0,
+             notes: notes.filter(n => !n._draft), tasks: tasks.map(({ _st, ...t }) => t), deleted: notesDel, lockMeta: lockMeta(), setUpd: +store.get('setUpd') || 0,
+             settings: { theme: root.dataset.theme, hoff: hOff, bell: bellOn, imsOpen, fx: store.get('fx') || 'on', gEvery: store.get('gEvery') || '6',
+                         nf: Object.fromEntries(Object.keys(NCAT).map(k => [k, store.get('nf-' + k) || 'on'])), pomo: store.get('pomoCfg') || '', cal: store.get('calSync') || '' } };
+  }
+  function mergeList(local, remote) {
+    const map = new Map(local.map(x => [x.id, x])); let ch = 0;
+    (remote || []).forEach(r => { if (!r || !r.id) return; const l = map.get(r.id); if (!l || updOf(r) > updOf(l)) { map.set(r.id, l && l.calId && !r.calId ? { ...r, calId: l.calId, calSig: l.calSig } : r); ch++; } });
+    return { list: [...map.values()].filter(x => !(notesDel[x.id] && notesDel[x.id] >= updOf(x))), ch };
+  }
   function mergeIn(b) {
     const arr = Array.isArray(b) ? b : b && b.app === 'keep-awake' ? b.notes : null;
     if (!arr) throw new Error('bad');
     const rDel = (!Array.isArray(b) && b.deleted) || {};
     for (const id in rDel) if (!notesDel[id] || notesDel[id] < rDel[id]) notesDel[id] = rDel[id];
-    const map = new Map(notes.map(n => [n.id, n])); let ch = 0;
-    arr.forEach(r => {
-      if (!r || !r.id || !(r.text || r.items)) return;
-      const l = map.get(r.id);
-      if (!l || nUpd(r) > nUpd(l)) { map.set(r.id, r); ch++; }
-    });
-    notes = [...map.values()].filter(n => !(notesDel[n.id] && notesDel[n.id] >= nUpd(n)));
-    store.set('notesDel', JSON.stringify(notesDel)); store.set('notes', JSON.stringify(notes));
+    const m = migrate(arr), rTasks = (!Array.isArray(b) && b.tasks || []).concat(m.T);
+    const a = mergeList(notes, m.N), c = mergeList(tasks, rTasks);
+    notes = a.list; tasks = c.list;
+    store.set('notesDel', JSON.stringify(notesDel)); store.set('notes', JSON.stringify(notes)); store.set('tasks', JSON.stringify(tasks));
+    if (!Array.isArray(b) && b.lockMeta && !lockMeta()) store.set('lockMeta', JSON.stringify(b.lockMeta));
     if (!Array.isArray(b) && ((b.profUpd || 0) > (+store.get('profUpd') || 0) || !store.get('nick'))) {
       if (b.nick) { UNAME = b.name || ''; NICK = b.nick; store.set('uname', UNAME); store.set('nick', NICK); }
       if (b.bday !== undefined) { BDAY = b.bday || ''; store.set('bday', BDAY); }
@@ -544,15 +721,70 @@
       if (typeof st.bell === 'boolean') { bellOn = st.bell; store.set('bell', bellOn ? '1' : '0'); renderBell(); }
       if (st.fx) { store.set('fx', st.fx); try { renderFxSeg(); renderDecor(true); } catch (e) {} }
       if (st.gEvery) store.set('gEvery', st.gEvery);
+      if (st.nf) Object.entries(st.nf).forEach(([k, v]) => store.set('nf-' + k, v));
+      if (st.pomo) store.set('pomoCfg', st.pomo);
+      if (st.cal !== undefined) store.set('calSync', st.cal);
       store.set('setUpd', String(b.setUpd));
     }
-    setPlaceholder(); renderNotes(); tickClock(); renderBday();
-    return ch;
+    setPlaceholder(); renderNotes(); renderTasks(); tickClock(); renderBday();
+    return a.ch + c.ch;
   }
   function applyBackup(b) { const c = mergeIn(b); markDirty(); return c; }
+  $('nExport').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(backupPayload(), null, 2)], { type: 'application/json' }));
+    a.download = `keep-awake-backup-${dayKey(new Date())}.json`; a.click(); toast('⬇️ نزلت نسخة احتياطي');
+  });
+  $('nImport').addEventListener('click', () => $('nFile').click());
+  $('nFile').addEventListener('change', async e => {
+    try { const added = applyBackup(JSON.parse(await e.target.files[0].text())); toast(`⬆️ رجعت ${added} حاجة`); }
+    catch (err) { toast('😕 الملف ده مش نسخة احتياطي'); }
+    e.target.value = '';
+  });
+
+  /* ---- Google Calendar: التذكير يوصلك إيميل وعلى الموبايل حتى لو اللاب مقفول ---- */
+  const CAL_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
+  const calOn = () => store.get('calSync') === 'on';
+  let calT = null, calRunning = false;
+  function calQueue() { if (!calOn()) return; clearTimeout(calT); calT = setTimeout(() => calSync(false), 3000); }
+  const rrule = r => !r ? null : r.type === 'daily' ? ['RRULE:FREQ=DAILY'] : r.type === 'weekly' ? ['RRULE:FREQ=WEEKLY'] : ['RRULE:FREQ=WEEKLY;BYDAY=' + r.days.map(d => ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][d]).join(',')];
+  const calSig = t => JSON.stringify([t.title, t.notes, t.repeat, t.lead, t.repeat ? new Date(t.when).toTimeString().slice(0, 5) : t.when]);
+  function calEvent(t) {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone, iso = ms => { const d = new Date(ms), o = -d.getTimezoneOffset(); return `${dayKey(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}:00${o >= 0 ? '+' : '-'}${pad(Math.floor(Math.abs(o) / 60))}:${pad(Math.abs(o) % 60)}`; };
+    const ev = { summary: '🔔 ' + t.title, description: (t.notes ? t.notes + '\n\n' : '') + '— من Keep Awake', start: { dateTime: iso(t.when), timeZone: tz }, end: { dateTime: iso(t.when + 15 * 60000), timeZone: tz },
+                 reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: t.lead || 0 }, { method: 'email', minutes: t.lead || 0 }] } };
+    const rr = rrule(t.repeat); ev.recurrence = rr || [];
+    return ev;
+  }
+  async function calSync(interactive) {
+    if (!calOn() || calRunning || !store.get('gConnected')) return;
+    if (!tokenValid() || !(gTokScope || '').includes('calendar')) { if (!interactive) { gPendingGesture = true; return; } }
+    calRunning = true;
+    try {
+      await getToken('');
+      const base = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
+      for (const t of tasks) {
+        const want = t.when && !t.done;
+        try {
+          if (want && (!t.calId || t.calSig !== calSig(t))) {
+            const body = JSON.stringify(calEvent(t));
+            if (t.calId) { try { await gJSON(`${base}/${t.calId}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body }); } catch (e) { if (e.status === 404 || e.status === 410) t.calId = null; else throw e; } }
+            if (!t.calId) t.calId = (await gJSON(base, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body })).id;
+            t.calSig = calSig(t);
+          } else if (!want && t.calId) { try { await gJSON(`${base}/${t.calId}`, { method: 'DELETE' }); } catch (e) {} t.calId = null; t.calSig = null; }
+        } catch (e) { console.warn('cal', e); }
+      }
+      const gone = JSON.parse(store.get('calDel') || '[]');
+      for (const id of gone) { try { await gJSON(`${base}/${id}`, { method: 'DELETE' }); } catch (e) {} }
+      store.set('calDel', '[]'); store.set('tasks', JSON.stringify(tasks)); renderTasks();
+    } catch (e) { console.warn(e); } finally { calRunning = false; }
+  }
+  // لو المهمة اتمسحت وكان ليها حدث في الكاليندر
+  const _tomb = tomb; tomb = function (id) { const t = findTask(id); if (t && t.calId) { const g = JSON.parse(store.get('calDel') || '[]'); g.push(t.calId); store.set('calDel', JSON.stringify(g)); calQueue(); } _tomb(id); };
 
   /* ========= Google Drive ========= */
   const DRIVE_FILE = 'Keep Awake Backup.json';
+  let gTokScope = '';
   let gTok = null, gTokExp = 0, gSyncing = false, gPendingGesture = false, gDeb = null;
   const tokenValid = () => gTok && Date.now() < gTokExp - 60000;
   function loadGIS() {
@@ -561,12 +793,12 @@
   }
   function getToken(prompt) {
     return new Promise(async (res, rej) => {
-      if (tokenValid()) return res(gTok);
+      if (tokenValid() && (!calOn() || (gTokScope || '').includes('calendar'))) return res(gTok);
       const cid = GOOGLE_CLIENT_ID || store.get('gcid'); if (!cid) return rej(new Error('noid'));
       try { await loadGIS(); } catch (e) { return rej(e); }
       const client = google.accounts.oauth2.initTokenClient({
-        client_id: cid, scope: 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email',
-        callback: r => { if (r.error) return rej(r); gTok = r.access_token; gTokExp = Date.now() + r.expires_in * 1000; res(gTok); },
+        client_id: cid, scope: 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email' + (calOn() ? ' ' + CAL_SCOPE : ''), include_granted_scopes: true,
+        callback: r => { if (r.error) return rej(r); gTok = r.access_token; gTokScope = r.scope || ''; gTokExp = Date.now() + r.expires_in * 1000; res(gTok); },
         error_callback: e => rej(e)
       });
       client.requestAccessToken({ prompt });
@@ -614,7 +846,7 @@
     try {
       await getToken(prompt);
       try { mergeIn(await driveDownload()); } catch (e) { if (e.message !== 'nofile' && e.status !== 404) throw e; }
-      await driveUpload(); renderGState(); return true;
+      await driveUpload(); renderGState(); if (calOn()) setTimeout(() => calSync(false), 500); return true;
     }
     catch (e) { renderGState(e); throw e; }
     finally { gSyncing = false; }
@@ -637,7 +869,7 @@
       $('gMail').textContent = (store.get('gEmail') || '') + (last ? ' • آخر مزامنة: ' + whenAr(last) : '');
       const pic = store.get('gPic'); $('gPic').src = pic || 'icon.svg';
     }
-    $('gCtl').hidden = !con; renderDataStatus();
+    $('gCtl').hidden = !con; $('calSec').hidden = !con; renderDataStatus();
     if (err) { st.hidden = false; st.className = 'm-note warn'; st.textContent = '😕 حصلت مشكلة مع جوجل: ' + (err.status === 401 ? 'سجّل دخول تاني' : err.message === 'noid' ? 'حط الـ Client ID الأول' : (err.type === 'popup_closed' ? 'قفلت نافذة جوجل قبل ما تكمّل' : err.type || err.error || err.message || 'جرب تاني')); }
     else st.hidden = true;
     $('gSync').disabled = $('gRestore').disabled = $('gOut').disabled = !con;

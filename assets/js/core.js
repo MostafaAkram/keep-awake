@@ -8,7 +8,7 @@
   const DAYMS = 864e5, HOUR = 3600e3;
   // ⚙️ حط هنا الـ Client ID بتاع جوجل بعد ما تعمله (شوف الخطوات)، وساعتها مش هتحتاج تكتبه في أي جهاز
   const GOOGLE_CLIENT_ID = '454502816103-ld2bfqv3vmmem8oj02bmo3j6nl5m1cq0.apps.googleusercontent.com';
-  const APP_VERSION = '2026.12.26-2238';
+  const APP_VERSION = '2026.12.26-2259';
   let NICK = store.get('nick') || 'صاحبي', UNAME = store.get('uname') || '';
   const FLAG = '<svg class="flag" viewBox="0 0 30 20" aria-label="علم مصر"><rect width="30" height="20" fill="#000"/><rect width="30" height="13.34" fill="#fff"/><rect width="30" height="6.67" fill="#ce1126"/><circle cx="15" cy="10" r="2.3" fill="#c09300"/></svg>';
   // كاش: بيحفظ الرد في المتصفح وميطلبش من النت تاني غير لما المدة تخلص
@@ -197,7 +197,7 @@
   async function getCity(l) {
     if (l.name) return l.name;
     try {
-      const c = await cachedJSON('city-' + lk(), `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${l.lat}&longitude=${l.lon}&localityLanguage=ar`, 30 * 24 * HOUR);
+      const c = await cachedJSON('city-' + lk(), `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${l.lat}&longitude=${l.lon}&localityLanguage=ar`, 30 * 24 * 3600 * 1000);
       const j = c.data; return j.city || j.locality || j.principalSubdivision || 'موقعك';
     } catch (e) { return 'موقعك'; }
   }
@@ -558,12 +558,7 @@
     if (due && alerted !== prayerDay + due.k) {
       alerted = prayerDay + due.k; store.set('alerted', alerted);
       toast(`🕌 حان الآن موعد أذان ${due.name}`, 8000);
-      if (bellOn) {
-        chime();
-        if ('Notification' in window && Notification.permission === 'granted') {
-          try { new Notification(`🕌 أذان ${due.name}`, { body: `حان الآن موعد أذان ${due.name} — ${fmt12(due.time)}` }); } catch (e) {}
-        }
-      }
+      if (bellOn) notify('adhan', `🕌 أذان ${due.name}`, `حان الآن موعد أذان ${due.name} — ${fmt12(due.time)}`, { tag: 'adhan' });
     }
   }
 
@@ -719,9 +714,10 @@
   function update() {
     const s = Math.floor((Date.now() - startTime) / 1000), t = hms(s);
     $('awSub').textContent = `شغال بقاله ${t}`;
-    document.title = `👁 صاحي ${t}`;
+    if (!(typeof pm !== 'undefined' && pm.running)) document.title = `👁 صاحي ${t}`;
     if (s % 10 === 0 && !wakeLock && 'wakeLock' in navigator && document.visibilityState === 'visible') requestLock();
-    if (s > 0 && s % 3600 === 0) toast(`💧 بقالك ساعة قاعد… قوم اتمشى شوية واشرب مية يا ${NICK}`, 6000);
+    if (s > 0 && s % 3600 === 0 && s % 86400 !== 0) toast(`💧 بقالك ساعة قاعد… قوم اتمشى شوية واشرب مية يا ${NICK}`, 6000);
+    if (s > 0 && s % 86400 === 0) toast('🔄 بقالك 24 ساعة شغال… اعمل ريفرش ممكن يكون فيه جديد', 60000, { label: 'ريفرش', fn: () => { sessionStorage.setItem('resumeAwake', '1'); location.reload(); } });
   }
   document.addEventListener('visibilitychange', () => {
     if (active && document.visibilityState === 'visible' && !wakeLock) requestLock();

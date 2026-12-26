@@ -1,5 +1,5 @@
 // Service Worker: بيخلّي الصفحة تفتح حتى لو النت فاصل
-const CACHE = 'keep-awake-2026.12.26-2238';
+const CACHE = 'keep-awake-2026.12.26-2259';
 const SHELL = ['./', './index.html', './manifest.json', './icon.svg', './privacy.html', './terms.html', './assets/css/app.css', './assets/js/core.js', './assets/js/notes.js', './assets/js/features.js', './assets/js/boot.js'];
 
 self.addEventListener('install', e => {
@@ -35,4 +35,13 @@ self.addEventListener('fetch', e => {
     );
   }
   // الطقس والصلاة وجوجل: بتعدّي عادي (الصفحة نفسها بتخزن آخر بيانات)
+});
+
+// لما تدوس على إشعار: افتح الصفحة (أو رجّعها قدامك لو مفتوحة)
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    for (const c of list) if ('focus' in c) return c.focus();
+    return clients.openWindow('./');
+  }));
 });

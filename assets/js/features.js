@@ -48,7 +48,7 @@
     $('verLbl').textContent = 'الإصدار ' + (APP_VERSION.startsWith('__') ? 'محلي' : APP_VERSION);
     $('themeSeg').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.th === root.dataset.theme));
     showPane(welcome ? 'me' : (pane || 'me'));
-    updatePreview(); renderGState(); renderHOff(); try { renderFxSeg(); } catch (e) {}
+    updatePreview(); renderGState(); renderHOff(); renderNotifSettings(); $('calTgl').checked = calOn(); try { renderFxSeg(); } catch (e) {}
     setTimeout(() => (welcome ? $('fName') : null)?.focus(), 350);
   }
   function closeSettings() { $('setModal').hidden = true; }
@@ -71,6 +71,14 @@
   $('cloudLogin').addEventListener('click', () => { $('gConnect').click(); });
   $('themeSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setTheme(b.dataset.th); settingsChanged(); $('themeSeg').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); });
   $('updBtn').addEventListener('click', () => checkUpdate(true));
+  $('calTgl').addEventListener('change', async () => {
+    if ($('calTgl').checked) {
+      if (!store.get('gConnected')) { $('calTgl').checked = false; toast('سجّل دخول بجوجل الأول من نفس الصفحة 👆'); return; }
+      store.set('calSync', 'on'); settingsChanged();
+      try { await getToken(''); await calSync(true); toast('📅 تمام! المهام اللي ليها ميعاد بقت في Google Calendar، وهيوصلك إيميل وإشعار على الموبايل', 7000); }
+      catch (e) { store.set('calSync', ''); $('calTgl').checked = false; toast('😕 مقدرتش أوصل لـ Google Calendar'); }
+    } else { store.set('calSync', ''); settingsChanged(); toast('اتقفلت المزامنة مع Calendar'); }
+  });
   [$('fName'), $('fNick')].forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') $('setSave').click(); }));
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('setModal').hidden && !$('setModal').dataset.welcome) closeSettings(); });
 
@@ -207,7 +215,7 @@
   // ميعاد صلاة العيد تقريبي: بعد الشروق بحوالي 25 دقيقة (والرسمي بيتعلن من الأوقاف)
   async function eidPrayerTime(date) {
     const ds = `${pad(date.getDate())}-${pad(date.getMonth() + 1)}-${date.getFullYear()}`;
-    const c = await cachedJSON(`ept-${ds}-${lk()}`, `https://api.aladhan.com/v1/timings/${ds}?latitude=${loc.lat}&longitude=${loc.lon}&method=5`, 60 * 24 * HOUR);
+    const c = await cachedJSON(`ept-${ds}-${lk()}`, `https://api.aladhan.com/v1/timings/${ds}?latitude=${loc.lat}&longitude=${loc.lon}&method=5`, 60 * 24 * 3600 * 1000);
     const [h, m] = t5(c.data.data.timings.Sunrise).split(':').map(Number);
     const d = new Date(date); d.setHours(h, m + 25, 0, 0); return d;
   }
@@ -364,11 +372,12 @@
     let es = null; try { es = eidState(); } catch (e) {}
     if (es && !es.ended) {
       const adha = es.type === 'adha';
-      return { key: adha ? 'adha' : 'fitr', sign: es.eve ? (adha ? 'وقفة عرفات 🕋 وبكرة العيد' : 'بكرة العيد 🎉') : (adha ? 'عيد أضحى مبارك 🐑' : 'عيد فطر سعيد 🌙'), fx: 'confetti', pal: 'eid', hang: ['🎈', '⭐', '🎈', '🌙'] };
+      return { key: adha ? 'adha' : 'fitr', sign: es.eve ? (adha ? 'وقفة عرفات 🕋 وبكرة العيد' : 'بكرة العيد 🎉') : (adha ? 'عيد أضحى مبارك 🐑' : 'عيد فطر سعيد 🌙'), fx: 'flowers', emo: adha ? ['🐑', '🐃', '🐄', '🥩', '🍖', '🎈'] : ['🍪', '🧁', '🍬', '🎈', '🥮', '🍩'], pal: 'eid', hang: adha ? ['🐑', '🎈', '🐃', '🥩'] : ['🍪', '🎈', '🧁', '🌙'],
+        phrases: adha ? ['عيد أضحى مبارك 🐑', 'الخروف في البلكونة 🐑 متقربش', 'فتة ورقاق وكوارع 🍖', 'الجاموسة شايفاك 🐃', 'كل سنة وانت طيب 🎉'] : ['عيد فطر سعيد 🌙', 'الكحك اتعمل؟ 🍪', 'العيدية فين يا جماعة 💸', 'بسكويت بالسمسم 🥮', 'كل سنة وانت طيب 🎉'] };
     }
     const b = bdayInfo(); if (b && b.isToday) return { key: 'birthday', sign: `عيد ميلاد سعيد يا ${NICK} 🎂`, fx: 'confetti', pal: 'eid', hang: ['🎈', '🎁', '🎈', '🎂'] };
     if (t) { const rr = findHijri(9, 1); if (rr && rr.days === 1) return { key: 'ramadan', sign: 'بكرة رمضان 🌙 كل سنة وانت طيب', fx: 'sparkle', pal: 'ramadan', lanterns: true, skyline: true, double: true }; }
-    if (t && t.m === 9) return { key: 'ramadan', sign: t.d >= 21 ? 'العشر الأواخر ✨' : 'رمضان كريم 🌙', fx: 'sparkle', pal: 'ramadan', lanterns: true, skyline: true, double: true };
+    if (t && t.m === 9) return { key: 'ramadan', sign: t.d >= 21 ? 'العشر الأواخر ✨' : 'رمضان كريم 🌙', phrases: t.d >= 27 ? ['العشر الأواخر ✨', 'الكحك اتعمل ولا لسه؟ 🍪', 'البسكويت بالعجوة 🍪', 'لو الفول خلص أنا مش مسئول 🫘', 'اللهم إنك عفو تحب العفو ✨'] : t.d >= 21 ? ['العشر الأواخر ✨', 'اللهم إنك عفو تحب العفو فاعف عنا 🤲', 'لو الفول خلص أنا مش مسئول 🫘', 'متنساش زكاة الفطر 💚'] : ['رمضان كريم 🌙', 'لو الفول خلص أنا مش مسئول 🫘', 'الكنافة ولا القطايف؟ 🥮', 'اللهم إني صائم 😤', 'فين قمر الدين؟ 🧃', 'الزبادي في السحور مهم 🥛', 'متنساش تشرب مية 💧', 'الله أكرم 🤲'], emo: t.d >= 27 ? ['🍪', '🧁', '🍬', '🎈', '🥮', '🍩'] : null, hang: t.d >= 27 ? ['🍪', '🧁', '🍪', '🥮'] : null, fx: 'sparkle', pal: 'ramadan', lanterns: true, skyline: true, double: true };
     if (m === 12 && d === 31) return { key: 'newyear', eve: true, sign: `أهلاً ${y + 1} 🎆`, fx: 'sparkle', pal: 'newyear', hang: ['✨', '🎆', '✨', '🎉'] };
     if (m === 1 && d === 1) return { key: 'newyear', sign: `سنة سعيدة ${y} 🎉`, fx: 'sparkle', pal: 'newyear', hang: ['✨', '🎆', '✨', '🎉'], fireworks: true };
     if (t && t.m === 1 && t.d === 1) return { key: 'hijri', sign: `سنة هجرية سعيدة ${t.y} 🌙`, fx: 'sparkle', pal: 'mawlid', lanterns: true };
@@ -426,20 +435,24 @@
   }
   const skyline = () => `<svg class="skyline" viewBox="0 0 1200 140" preserveAspectRatio="none"><path d="M0 140V112h60v-8h20v8h40V96c0-14 14-26 30-30c16 4 30 16 30 30v16h30V40l6-12 6 12v72h40V90c0-22 22-40 48-44c26 4 48 22 48 44v22h30V30l6-14 6 14v82h50v-20c0-12 12-22 26-24c14 2 26 12 26 24v20h60V100h40v-6h30v6h40V82c0-18 18-32 38-36c20 4 38 18 38 36v30h30V44l6-12 6 12v68h60v-12h40v12h80V96c0-12 10-20 22-22c12 2 22 10 22 22v16h70v28z"/></svg>`;
 
-  let lastOccKey = '#';
+  let lastOccKey = '#', FX_EMO = null;
   function renderDecor(force) {
-    const occ = fxOn() ? getOccasion() : null, key = (occ ? occ.key + (occ.sign || '') : '') + innerWidth;
+    let occ = fxOn() ? getOccasion() : null; const key = (occ ? occ.key + (occ.sign || '') : '') + innerWidth;
     document.body.dataset.occ = occ ? occ.key : '';
     document.body.classList.remove('s-winter', 's-spring', 's-summer', 's-autumn'); document.body.classList.add('s-' + SEASON());
     const chip = $('occChip');
     if (occ && occ.key !== 'ramadan') { chip.hidden = false; chip.innerHTML = (occ.flag ? FLAG + ' ' : '') + esc(occ.sign); } else chip.hidden = true;
+    FX_EMO = occ && occ.emo || null; if (occ && occ.emo && occ.fx === 'sparkle') { occ = { ...occ, fx: 'flowers' }; }
     setFx(occ ? occ.fx : fxOn() ? seasonFx() : null);
     if (!force && key === lastOccKey) return; lastOccKey = key;
     const el = $('decor');
     if (!occ) { el.innerHTML = ''; return; }
     el.innerHTML = garland(PAL[occ.pal], 0) + (occ.double ? garland(PAL.ramadan.slice().reverse(), 1) : '') +
       (occ.lanterns ? lanterns() : occ.hang ? hangEmoji(occ.hang) : '') +
-      `<div class="sign"><i></i><i></i><span>${occ.flag ? FLAG + ' ' : ''}${occ.sign}</span></div>` + (occ.skyline ? skyline() : '');
+      (occ.lanterns && occ.hang ? hangEmoji(occ.hang) : '') +
+      `<div class="sign"><i></i><i></i><span id="signTxt">${occ.flag ? FLAG + ' ' : ''}${occ.sign}</span></div>` + (occ.skyline ? skyline() : '');
+    clearInterval(window.__sp);
+    if (occ.phrases) { let i = 0; window.__sp = setInterval(() => { const sp = $('signTxt'); if (!sp) return; i = (i + 1) % occ.phrases.length; sp.classList.add('sw'); setTimeout(() => { sp.textContent = occ.phrases[i]; sp.classList.remove('sw'); }, 350); }, 7000); }
     if (occ.fireworks && !store.get('fw-' + dayKey(new Date()))) { store.set('fw-' + dayKey(new Date()), '1'); setTimeout(() => launchFireworks(9000), 1500); }
   }
   addEventListener('resize', () => { clearTimeout(window.__dr); window.__dr = setTimeout(() => renderDecor(), 250); });
@@ -462,7 +475,7 @@
     else if (type === 'motes') { if (!init) p.y = H + 10; p.r = 1 + Math.random() * 2.4; p.vy = -(.15 + Math.random() * .35); }
     else if (type === 'sparkle') { p.r = 1.6 + Math.random() * 3.2; p.vy = .08 + Math.random() * .22; }
     else if (type === 'confetti' || type === 'egypt') { p.r = 4 + Math.random() * 4; p.vy = .6 + Math.random() * .9; p.c = type === 'egypt' ? ['#ce1126', '#ffffff', '#111111'][Math.random() * 3 | 0] : CONF[Math.random() * 6 | 0]; }
-    else if (type === 'flowers') { p.r = 14 + Math.random() * 8; p.vy = .4 + Math.random() * .6; p.e = ['🌸', '🌼', '🦋', '🥚', '🌷'][Math.random() * 5 | 0]; }
+    else if (type === 'flowers') { p.r = 14 + Math.random() * 8; p.vy = .4 + Math.random() * .6; const L = FX_EMO || ['🌸', '🌼', '🦋', '🥚', '🌷']; p.e = L[Math.random() * L.length | 0]; }
     return p;
   }
   function setFx(type) {
@@ -580,10 +593,108 @@
   renderDecor(true);
 
 
-  renderNotes();
+  renderNotes(); renderTasks(); setPlaceholder();
   setInterval(checkReminders, 1000);
   setInterval(renderNotes, 60000);
   if (!store.get('nick')) setTimeout(() => openSettings(true), 700);
+
+  /* ========= ملخص الصبح ========= */
+  function openMorning(force) {
+    const now = new Date(), h = now.getHours();
+    $('mnGreet').textContent = greetFor(h, NICK);
+    $('mnDate').textContent = now.toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' }) + (hijriFmt ? ' • ' + hijriFmt.format(hShift(now)) : '');
+    // الطقس
+    let wx = '<small>بيحمّل…</small>';
+    if (fcDays[0] && wxData) {
+      const x = fcDays[0], w = wmo(x.code), a = assess(x);
+      wx = `<div class="mn-big">${w.icon} ${Math.round(x.max)}°<small> / ${Math.round(x.min)}°</small></div><small>${w.text} • ${a.verdict}</small>${x.rainP >= 40 ? `<small class="mn-warn">☔ احتمال مطر ${x.rainP}% خد شمسية</small>` : ''}`;
+    }
+    $('mnWx').innerHTML = wx;
+    // الصلاة
+    let pr = '<small>بيحمّل…</small>';
+    if (prayers.length) {
+      const nx = prayers.filter(p => p.k !== 'Sunrise').find(p => p.time > now);
+      pr = (nx ? `<div class="mn-big">${nx.icon} ${nx.name}<small> ${fmt12(nx.time)}</small></div>` : '') + `<small>${prayers.filter(p => ['Dhuhr', 'Asr', 'Maghrib', 'Isha'].includes(p.k)).map(p => `${p.name} ${fmt12(p.time)}`).join(' • ')}</small>`;
+    }
+    $('mnPr').innerHTML = pr;
+    // المهام
+    const g = taskGroups(tasks.filter(t => !t.done)), today = g.late.concat(g.today);
+    $('mnTk').innerHTML = today.length ? `<div class="mn-big">${today.length}<small> ${today.length === 1 ? 'مهمة' : today.length === 2 ? 'مهمتين' : 'مهام'} النهارده</small></div>` + today.slice(0, 4).map(t => `<small>• ${esc(t.title)}${t.when ? ' — ' + fmt12(new Date(nextTime(t) === Infinity ? t.when : nextTime(t))) : ''}</small>`).join('')
+      : '<div class="mn-big">🎉<small> مفيش مهام النهارده</small></div><small>يوم رايق… استمتع</small>';
+    // المناسبات
+    const occ = [];
+    const R = ramadanInfo && ramadanInfo(); if (R) occ.push(R.inRam ? `🌙 النهارده ${R.day} رمضان` : `🌙 فاضل ${daysAr(R.days)} على رمضان`);
+    const hol = getHolidays().filter(x => !x.past)[0]; if (hol) occ.push(`${hol.days <= 0 ? '🏖️ النهارده إجازة' : '🏖️ ' + hol.n + ' بعد ' + daysAr(hol.days)}`.replace(/<svg.*<\/svg>/, ''));
+    const b = bdayInfo(); if (b && b.days <= 30) occ.push(b.isToday ? '🎂 النهارده عيد ميلادك!' : `🎂 عيد ميلادك بعد ${daysAr(b.days)}`);
+    if (now.getDay() === 5) occ.push('📖 النهارده الجمعة: سورة الكهف');
+    $('mnOcc').innerHTML = occ.map(x => `<small>${x}</small>`).join('') || '<small>مفيش مناسبات قريبة</small>';
+    $('mornModal').hidden = false;
+    store.set('morning-' + dayKey(now), '1');
+  }
+  $('mnGo').addEventListener('click', () => { $('mornModal').hidden = true; confetti(20); });
+  $('mnX').addEventListener('click', () => { $('mornModal').hidden = true; });
+  // بيظهر أول مرة تفتح الصفحة بعد الفجر كل يوم
+  function maybeMorning() {
+    const now = new Date(); if (now.getHours() < 4 || now.getHours() >= 13 || store.get('morning-' + dayKey(now)) || !store.get('nick') || !$('setModal').hidden) return;
+    let tries = 0; const iv = setInterval(() => { if ((wxData && prayers.length) || ++tries > 10) { clearInterval(iv); openMorning(); } }, 800);
+  }
+
+  /* ========= جلسة تركيز (Pomodoro) ========= */
+  let pmCfg = { focus: 25, short: 5, long: 15, awake: true };
+  try { pmCfg = { ...pmCfg, ...JSON.parse(store.get('pomoCfg') || '{}') }; } catch (e) {}
+  let pm = { mode: 'focus', running: false, endAt: 0, left: pmCfg.focus * 60, cycle: 0 };
+  try { const s = JSON.parse(store.get('pomoState') || 'null'); if (s) pm = { ...pm, ...s }; } catch (e) {}
+  const PM_LBL = { focus: '🎯 تركيز', short: '☕ بريك', long: '🌴 بريك طويل' };
+  const pmDur = m => pmCfg[m] * 60;
+  const pmSave = () => store.set('pomoState', JSON.stringify(pm));
+  const pmTodayKey = () => 'pomoN-' + dayKey(new Date());
+  function pmLeft() { return pm.running ? Math.max(0, Math.round((pm.endAt - Date.now()) / 1000)) : pm.left; }
+  function renderPomo() {
+    const left = pmLeft(), total = pmDur(pm.mode), pct = 1 - left / total;
+    $('pmTime').textContent = `${pad(Math.floor(left / 60))}:${pad(left % 60)}`;
+    $('pmMode').textContent = PM_LBL[pm.mode];
+    $('pmRing').style.strokeDashoffset = 565 * (1 - pct);
+    $('s-pomo').dataset.mode = pm.mode; $('s-pomo').classList.toggle('run', pm.running);
+    $('pmStart').innerHTML = pm.running ? '⏸ وقّف' : left < total ? '▶ كمّل' : '▶ ابدأ';
+    $('pmDots').innerHTML = [0, 1, 2, 3].map(i => `<i class="${i < pm.cycle % 4 ? 'on' : ''}"></i>`).join('');
+    $('pmToday').textContent = `${+(store.get(pmTodayKey()) || 0)} جلسة النهارده`;
+    ['focus', 'short', 'long'].forEach(k => $('pmCfg').querySelectorAll(`[data-k="${k}"] button`).forEach(b => b.classList.toggle('sel', +b.dataset.v === pmCfg[k])));
+    $('pmAwake').checked = !!pmCfg.awake;
+  }
+  function pmStart() {
+    const l = pmLeft() || pmDur(pm.mode); pm.running = true; pm.endAt = Date.now() + l * 1000; pmSave();
+    if (pm.mode === 'focus' && pmCfg.awake && !active) start();
+    renderPomo();
+  }
+  function pmPause() { pm.left = pmLeft(); pm.running = false; pmSave(); renderPomo(); }
+  function pmSwitch(next, auto) {
+    pm.mode = next; pm.left = pmDur(next); pm.running = false; pmSave();
+    if (auto) pmStart(); else renderPomo();
+  }
+  function pmFinish() {
+    if (pm.mode === 'focus') {
+      pm.cycle++; store.set(pmTodayKey(), +(store.get(pmTodayKey()) || 0) + 1);
+      const long = pm.cycle % 4 === 0;
+      notify('pomo', long ? '🌴 خلصت 4 جلسات! خد بريك طويل' : '☕ جلسة خلصت… خد بريك', `عاش يا ${NICK} 💪 ${long ? pmCfg.long : pmCfg.short} دقيقة راحة`, { toast: true });
+      confetti(30); pmSwitch(long ? 'long' : 'short', true);
+    } else {
+      notify('pomo', '🎯 البريك خلص', `يلا نرجع نركّز يا ${NICK}`, { toast: true });
+      pmSwitch('focus', false);
+    }
+  }
+  function tickPomo() { if (pm.running && pmLeft() <= 0) pmFinish(); renderPomo(); if (pm.running) document.title = `🍅 ${$('pmTime').textContent} • ${PM_LBL[pm.mode].split(' ').slice(1).join(' ')}`; }
+  $('pmStart').addEventListener('click', () => pm.running ? pmPause() : pmStart());
+  $('pmSkip').addEventListener('click', () => { if (pm.mode === 'focus') pmFinish(); else pmSwitch('focus', false); });
+  $('pmReset').addEventListener('click', () => { pm.left = pmDur(pm.mode); pm.running = false; pmSave(); renderPomo(); });
+  $('pmCfg').addEventListener('click', e => {
+    const b = e.target.closest('button[data-v]'); if (!b) return;
+    const k = b.closest('[data-k]').dataset.k; pmCfg[k] = +b.dataset.v; store.set('pomoCfg', JSON.stringify(pmCfg)); settingsChanged();
+    if (pm.mode === k && !pm.running) pm.left = pmDur(k);
+    pmSave(); renderPomo();
+  });
+  $('pmAwake').addEventListener('change', () => { pmCfg.awake = $('pmAwake').checked; store.set('pomoCfg', JSON.stringify(pmCfg)); settingsChanged(); });
+  renderPomo();
+  setInterval(tickPomo, 1000);
 
   /* ========= مزامنة الإعدادات + أول ما الصفحة تفتح ========= */
   function settingsChanged() { store.set('setUpd', String(Date.now())); try { markDirty(); } catch (e) {} }
@@ -601,15 +712,15 @@
     try {
       const j = await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json();
       if (j.v && j.v !== APP_VERSION) {
-        if (curId || !$('setModal').hidden) { if (manual) toast('فيه تحديث… هيتحمّل أول ما تقفل اللي فاتحه'); setTimeout(() => checkUpdate(false), 30000); return; }
+        if (curId || tEdit || !$('setModal').hidden) { if (manual) toast('فيه تحديث… هيتحمّل أول ما تقفل اللي فاتحه'); setTimeout(() => checkUpdate(false), 30000); return; }
         if (active) sessionStorage.setItem('resumeAwake', '1');
         toast('✨ فيه نسخة جديدة… بتتحدّث', 2500);
         setTimeout(() => location.reload(), 1500);
       } else if (manual) toast('👌 إنت على آخر نسخة');
     } catch (e) { if (manual) toast('😕 مش قادر أشوف التحديثات دلوقتي'); }
   }
-  setInterval(() => checkUpdate(false), 15 * 60 * 1000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(false); });
+  setInterval(() => checkUpdate(false), 24 * 3600 * 1000);
+  setTimeout(() => checkUpdate(false), 20000);
   if (sessionStorage.getItem('resumeAwake')) { sessionStorage.removeItem('resumeAwake'); setTimeout(() => { if (!active) start(); }, 800); }
 
   /* ========= اختصارات الكيبورد ========= */
