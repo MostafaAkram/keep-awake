@@ -633,7 +633,7 @@
   document.addEventListener('click', () => { $('remPop').hidden = true; });
 
   /* ---- مركز الإشعارات ---- */
-  const NCAT = { rem: '🔔 المهام والتذكيرات', adhan: '🕌 الأذان', kahf: '📖 سورة الكهف (ليلة الجمعة)', ramadan: '🍽️ الفطار والسحور في رمضان', occ: '🎉 المناسبات والإجازات وعيد الميلاد', weather: '🌧️ المطر', pomo: '🍅 جلسات التركيز' };
+  const NCAT = { rem: '🔔 المهام والتذكيرات', adhan: '🕌 الأذان', kahf: '📖 سورة الكهف (ليلة الجمعة)', ramadan: '🍽️ الفطار والسحور في رمضان', occ: '🎉 المناسبات والإجازات وعيد الميلاد', weather: '🌧️ المطر' };
   const notifOn = c => c === 'adhan' ? bellOn : store.get('nf-' + c) !== 'off';
   function softBeep() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.12, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + .6); o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + .6); } catch (e) {} }
   async function notify(cat, title, body, o = {}) {
@@ -692,7 +692,7 @@
     return { app: 'keep-awake', v: 4, savedAt: Date.now(), name: UNAME, nick: NICK, bday: BDAY, profUpd: +store.get('profUpd') || 0,
              notes: notes.filter(n => !n._draft), tasks: tasks.map(({ _st, ...t }) => t), deleted: notesDel, lockMeta: lockMeta(), setUpd: +store.get('setUpd') || 0,
              settings: { theme: root.dataset.theme, hoff: hOff, bell: bellOn, imsOpen, fx: store.get('fx') || 'on', gEvery: store.get('gEvery') || '6',
-                         nf: Object.fromEntries(Object.keys(NCAT).map(k => [k, store.get('nf-' + k) || 'on'])), pomo: store.get('pomoCfg') || '', cal: store.get('calSync') || '' } };
+                         nf: Object.fromEntries(Object.keys(NCAT).map(k => [k, store.get('nf-' + k) || 'on'])), cal: store.get('calSync') || '' } };
   }
   function mergeList(local, remote) {
     const map = new Map(local.map(x => [x.id, x])); let ch = 0;
@@ -722,7 +722,6 @@
       if (st.fx) { store.set('fx', st.fx); try { renderFxSeg(); renderDecor(true); } catch (e) {} }
       if (st.gEvery) store.set('gEvery', st.gEvery);
       if (st.nf) Object.entries(st.nf).forEach(([k, v]) => store.set('nf-' + k, v));
-      if (st.pomo) store.set('pomoCfg', st.pomo);
       if (st.cal !== undefined) store.set('calSync', st.cal);
       store.set('setUpd', String(b.setUpd));
     }

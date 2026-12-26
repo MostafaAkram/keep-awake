@@ -8,7 +8,7 @@
   const DAYMS = 864e5, HOUR = 3600e3;
   // ⚙️ حط هنا الـ Client ID بتاع جوجل بعد ما تعمله (شوف الخطوات)، وساعتها مش هتحتاج تكتبه في أي جهاز
   const GOOGLE_CLIENT_ID = '454502816103-ld2bfqv3vmmem8oj02bmo3j6nl5m1cq0.apps.googleusercontent.com';
-  const APP_VERSION = '2026.12.26-2259';
+  const APP_VERSION = '2026.12.26-2325';
   let NICK = store.get('nick') || 'صاحبي', UNAME = store.get('uname') || '';
   const FLAG = '<svg class="flag" viewBox="0 0 30 20" aria-label="علم مصر"><rect width="30" height="20" fill="#000"/><rect width="30" height="13.34" fill="#fff"/><rect width="30" height="6.67" fill="#ce1126"/><circle cx="15" cy="10" r="2.3" fill="#c09300"/></svg>';
   // كاش: بيحفظ الرد في المتصفح وميطلبش من النت تاني غير لما المدة تخلص
@@ -714,7 +714,7 @@
   function update() {
     const s = Math.floor((Date.now() - startTime) / 1000), t = hms(s);
     $('awSub').textContent = `شغال بقاله ${t}`;
-    if (!(typeof pm !== 'undefined' && pm.running)) document.title = `👁 صاحي ${t}`;
+    document.title = `👁 صاحي ${t}`;
     if (s % 10 === 0 && !wakeLock && 'wakeLock' in navigator && document.visibilityState === 'visible') requestLock();
     if (s > 0 && s % 3600 === 0 && s % 86400 !== 0) toast(`💧 بقالك ساعة قاعد… قوم اتمشى شوية واشرب مية يا ${NICK}`, 6000);
     if (s > 0 && s % 86400 === 0) toast('🔄 بقالك 24 ساعة شغال… اعمل ريفرش ممكن يكون فيه جديد', 60000, { label: 'ريفرش', fn: () => { sessionStorage.setItem('resumeAwake', '1'); location.reload(); } });
@@ -750,7 +750,7 @@
     [1, 7, 'عيد الميلاد المجيد', '🎄'], [1, 25, 'عيد الشرطة وثورة 25 يناير', FLAG], [4, 25, 'عيد تحرير سيناء', '🏜️'],
     [5, 1, 'عيد العمال', '🛠️'], [6, 30, 'ذكرى ثورة 30 يونيو', FLAG], [7, 23, 'ذكرى ثورة 23 يوليو', FLAG], [10, 6, 'عيد القوات المسلحة', '🎖️']
   ];
-  const HIJRI_HOL = [[10, 1, 'عيد الفطر المبارك', '🎉', 3], [12, 9, 'وقفة عرفات وعيد الأضحى', '🐑', 4], [1, 1, 'رأس السنة الهجرية', '📿', 1], [3, 12, 'المولد النبوي الشريف', '🕌', 1]];
+  const HIJRI_HOL = [[10, 1, 'عيد الفطر المبارك', '🎉', 3], [12, 9, 'وقفة عرفات وعيد الأضحى', '🐑', 5], [1, 1, 'رأس السنة الهجرية', '📿', 1], [3, 12, 'المولد النبوي الشريف', '🕌', 1]];
   const durAr = n => n === 1 ? 'يوم واحد' : n === 2 ? 'يومين' : `${n} أيام`;
   const fullDate = d => d.toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' });
 

@@ -375,20 +375,20 @@
       return { key: adha ? 'adha' : 'fitr', sign: es.eve ? (adha ? 'وقفة عرفات 🕋 وبكرة العيد' : 'بكرة العيد 🎉') : (adha ? 'عيد أضحى مبارك 🐑' : 'عيد فطر سعيد 🌙'), fx: 'flowers', emo: adha ? ['🐑', '🐃', '🐄', '🥩', '🍖', '🎈'] : ['🍪', '🧁', '🍬', '🎈', '🥮', '🍩'], pal: 'eid', hang: adha ? ['🐑', '🎈', '🐃', '🥩'] : ['🍪', '🎈', '🧁', '🌙'],
         phrases: adha ? ['عيد أضحى مبارك 🐑', 'الخروف في البلكونة 🐑 متقربش', 'فتة ورقاق وكوارع 🍖', 'الجاموسة شايفاك 🐃', 'كل سنة وانت طيب 🎉'] : ['عيد فطر سعيد 🌙', 'الكحك اتعمل؟ 🍪', 'العيدية فين يا جماعة 💸', 'بسكويت بالسمسم 🥮', 'كل سنة وانت طيب 🎉'] };
     }
-    const b = bdayInfo(); if (b && b.isToday) return { key: 'birthday', sign: `عيد ميلاد سعيد يا ${NICK} 🎂`, fx: 'confetti', pal: 'eid', hang: ['🎈', '🎁', '🎈', '🎂'] };
+    const b = bdayInfo(); if (b && b.isToday) return { key: 'birthday', sign: `عيد ميلاد سعيد يا ${NICK} 🎂`, fx: 'confetti', pal: 'eid', hang: ['🎈', '🎁', '🎈', '🎂'], emo: ['🎈', '🎁', '🎂', '🥳', '🎉'], mix: .35 };
     if (t) { const rr = findHijri(9, 1); if (rr && rr.days === 1) return { key: 'ramadan', sign: 'بكرة رمضان 🌙 كل سنة وانت طيب', fx: 'sparkle', pal: 'ramadan', lanterns: true, skyline: true, double: true }; }
-    if (t && t.m === 9) return { key: 'ramadan', sign: t.d >= 21 ? 'العشر الأواخر ✨' : 'رمضان كريم 🌙', phrases: t.d >= 27 ? ['العشر الأواخر ✨', 'الكحك اتعمل ولا لسه؟ 🍪', 'البسكويت بالعجوة 🍪', 'لو الفول خلص أنا مش مسئول 🫘', 'اللهم إنك عفو تحب العفو ✨'] : t.d >= 21 ? ['العشر الأواخر ✨', 'اللهم إنك عفو تحب العفو فاعف عنا 🤲', 'لو الفول خلص أنا مش مسئول 🫘', 'متنساش زكاة الفطر 💚'] : ['رمضان كريم 🌙', 'لو الفول خلص أنا مش مسئول 🫘', 'الكنافة ولا القطايف؟ 🥮', 'اللهم إني صائم 😤', 'فين قمر الدين؟ 🧃', 'الزبادي في السحور مهم 🥛', 'متنساش تشرب مية 💧', 'الله أكرم 🤲'], emo: t.d >= 27 ? ['🍪', '🧁', '🍬', '🎈', '🥮', '🍩'] : null, hang: t.d >= 27 ? ['🍪', '🧁', '🍪', '🥮'] : null, fx: 'sparkle', pal: 'ramadan', lanterns: true, skyline: true, double: true };
-    if (m === 12 && d === 31) return { key: 'newyear', eve: true, sign: `أهلاً ${y + 1} 🎆`, fx: 'sparkle', pal: 'newyear', hang: ['✨', '🎆', '✨', '🎉'] };
-    if (m === 1 && d === 1) return { key: 'newyear', sign: `سنة سعيدة ${y} 🎉`, fx: 'sparkle', pal: 'newyear', hang: ['✨', '🎆', '✨', '🎉'], fireworks: true };
+    if (t && t.m === 9) return { key: 'ramadan', sign: t.d >= 21 ? 'العشر الأواخر ✨' : 'رمضان كريم 🌙', phrases: t.d >= 27 ? ['العشر الأواخر ✨', 'الكحك اتعمل ولا لسه؟ 🍪', 'البسكويت بالعجوة 🍪', 'لو الفول خلص أنا مش مسئول 🫘', 'اللهم إنك عفو تحب العفو ✨'] : t.d >= 21 ? ['العشر الأواخر ✨', 'اللهم إنك عفو تحب العفو فاعف عنا 🤲', 'لو الفول خلص أنا مش مسئول 🫘', 'متنساش زكاة الفطر 💚'] : ['رمضان كريم 🌙', 'لو الفول خلص أنا مش مسئول 🫘', 'الكنافة ولا القطايف؟ 🥮', 'اللهم إني صائم 😤', 'فين قمر الدين؟ 🧃', 'الزبادي في السحور مهم 🥛', 'متنساش تشرب مية 💧', 'الله أكرم 🤲'], emo: t.d >= 27 ? ['🍪', '🧁', '🍬', '🎈', '🥮', '🍩'] : ['🌙', '🏮', '⭐'], mix: t.d >= 27 ? .3 : .12, hang: t.d >= 27 ? ['🍪', '🧁', '🍪', '🥮'] : null, fx: 'sparkle', pal: 'ramadan', lanterns: true, skyline: true, double: true };
+    if (m === 12 && d === 31) return { key: 'newyear', eve: true, sign: `أهلاً ${y + 1} 🎆`, fx: 'sparkle', pal: 'newyear', hang: ['✨', '🎆', '✨', '🎉'], emo: ['🎉', '🥳', '🎊', '✨', '🍾'], mix: .2 };
+    if (m === 1 && d === 1) return { key: 'newyear', sign: `سنة سعيدة ${y} 🎉`, fx: 'sparkle', pal: 'newyear', hang: ['✨', '🎆', '✨', '🎉'], fireworks: true, emo: ['🎉', '🥳', '🎊', '✨', '🍾'], mix: .2 };
     if (t && t.m === 1 && t.d === 1) return { key: 'hijri', sign: `سنة هجرية سعيدة ${t.y} 🌙`, fx: 'sparkle', pal: 'mawlid', lanterns: true };
     if (t) { const r = findHijri(1, 1); if (r && r.days === 1) return { key: 'hijri', sign: 'بكرة رأس السنة الهجرية 🌙', fx: 'sparkle', pal: 'mawlid', lanterns: true }; }
-    if (t && t.m === 3 && (t.d === 12 || t.d === 11)) return { key: 'mawlid', sign: t.d === 11 ? 'بكرة المولد النبوي ﷺ' : 'المولد النبوي الشريف ﷺ', fx: 'confetti', pal: 'mawlid', hang: ['🍬', '⭐', '🍭', '🌙'] };
+    if (t && t.m === 3 && (t.d === 12 || t.d === 11)) return { key: 'mawlid', sign: t.d === 11 ? 'بكرة المولد النبوي ﷺ' : 'المولد النبوي الشريف ﷺ', fx: 'confetti', pal: 'mawlid', hang: ['🍬', '⭐', '🍭', '🌙'], emo: ['🍬', '🍭', '🐴', '🪆', '🌙'], mix: .3 };
     const sham = orthodoxEaster(y); sham.setDate(sham.getDate() + 1);
     const shamEve = new Date(sham); shamEve.setDate(shamEve.getDate() - 1);
-    if (shamEve.toDateString() === now.toDateString()) return { key: 'sham', sign: 'بكرة شم النسيم 🌸', fx: 'flowers', pal: 'spring', hang: ['🌸', '🥚', '🦋', '🌼'] };
-    if (sham.toDateString() === now.toDateString()) return { key: 'sham', sign: 'شم نسيم سعيد 🌸', fx: 'flowers', pal: 'spring', hang: ['🌸', '🥚', '🦋', '🌼'] };
+    if (shamEve.toDateString() === now.toDateString()) return { key: 'sham', sign: 'بكرة شم النسيم 🌸', fx: 'flowers', pal: 'spring', hang: ['🌸', '🐣', '🌷', '🐰'], emo: ['EGG', 'EGG', 'EGG', '🌸', '🌷', '🌼', '🦋', '🐣', '🐰', '🐟', '🧅'], phrases: ['شم نسيم سعيد 🌸', 'الفسيخ ولا الرنجة؟ 🐟', 'متنساش البصل 🧅', 'لوّنت البيض؟ 🥚🎨', 'يلا على الجنينة 🌳'] };
+    if (sham.toDateString() === now.toDateString()) return { key: 'sham', sign: 'شم نسيم سعيد 🌸', fx: 'flowers', pal: 'spring', hang: ['🌸', '🐣', '🌷', '🐰'], emo: ['EGG', 'EGG', 'EGG', '🌸', '🌷', '🌼', '🦋', '🐣', '🐰', '🐟', '🧅'], phrases: ['شم نسيم سعيد 🌸', 'الفسيخ ولا الرنجة؟ 🐟', 'متنساش البصل 🧅', 'لوّنت البيض؟ 🥚🎨', 'يلا على الجنينة 🌳'] };
     if ([[1, 25], [4, 25], [6, 30], [7, 23], [10, 6]].some(([a, c]) => a === m && c === d)) return { key: 'egypt', sign: 'كل سنة ومصر بخير ❤️', fx: 'egypt', pal: 'egypt', flag: true };
-    if (m === 1 && d === 7) return { key: 'xmas', sign: 'عيد ميلاد مجيد 🎄', fx: 'snow', pal: 'xmas', hang: ['⭐', '🎄', '⭐', '🔔'] };
+    if (m === 12 && (d === 24 || d === 25)) return { key: 'xmas', sign: 'Merry Christmas 🎄', fx: 'snow', pal: 'xmas', hang: ['⭐', '🎄', '🎁', '🔔'], emo: ['🎄', '🎁', '⭐', '⛄', '🔔', '🦌', '❄️'], mix: .18, phrases: ['عيد ميلاد مجيد 🎄', 'كل سنة وانت طيب ✨', 'التلج نزل ❄️ (في الصفحة بس 😅)', 'Merry Christmas 🎅'] };
     return null;
   }
   function seasonFx() {
@@ -435,14 +435,14 @@
   }
   const skyline = () => `<svg class="skyline" viewBox="0 0 1200 140" preserveAspectRatio="none"><path d="M0 140V112h60v-8h20v8h40V96c0-14 14-26 30-30c16 4 30 16 30 30v16h30V40l6-12 6 12v72h40V90c0-22 22-40 48-44c26 4 48 22 48 44v22h30V30l6-14 6 14v82h50v-20c0-12 12-22 26-24c14 2 26 12 26 24v20h60V100h40v-6h30v6h40V82c0-18 18-32 38-36c20 4 38 18 38 36v30h30V44l6-12 6 12v68h60v-12h40v12h80V96c0-12 10-20 22-22c12 2 22 10 22 22v16h70v28z"/></svg>`;
 
-  let lastOccKey = '#', FX_EMO = null;
+  let lastOccKey = '#', FX_EMO = null, FX_MIX = 0;
   function renderDecor(force) {
     let occ = fxOn() ? getOccasion() : null; const key = (occ ? occ.key + (occ.sign || '') : '') + innerWidth;
     document.body.dataset.occ = occ ? occ.key : '';
     document.body.classList.remove('s-winter', 's-spring', 's-summer', 's-autumn'); document.body.classList.add('s-' + SEASON());
     const chip = $('occChip');
     if (occ && occ.key !== 'ramadan') { chip.hidden = false; chip.innerHTML = (occ.flag ? FLAG + ' ' : '') + esc(occ.sign); } else chip.hidden = true;
-    FX_EMO = occ && occ.emo || null; if (occ && occ.emo && occ.fx === 'sparkle') { occ = { ...occ, fx: 'flowers' }; }
+    FX_EMO = occ && occ.emo || null; FX_MIX = occ ? (occ.mix ?? .25) : 0;
     setFx(occ ? occ.fx : fxOn() ? seasonFx() : null);
     if (!force && key === lastOccKey) return; lastOccKey = key;
     const el = $('decor');
@@ -468,7 +468,7 @@
   function newPart(type, init) {
     const W = innerWidth, H = innerHeight;
     const p = { x: Math.random() * W, y: init ? Math.random() * H : -20, rot: Math.random() * 6.28, vr: (Math.random() - .5) * .04, ph: Math.random() * 6.28, vx: 0 };
-    if (type === 'snow') { p.r = 1 + Math.random() * 2.6; p.vy = .3 + Math.random() * .7; }
+    if (type === 'snow') { p.r = 1.5 + Math.random() * 3; p.vy = .3 + Math.random() * .7; }
     else if (type === 'rain') { p.r = 10 + Math.random() * 12; p.vy = 8 + Math.random() * 5; p.vx = -1.6; }
     else if (type === 'petals') { p.r = 4 + Math.random() * 4; p.vy = .4 + Math.random() * .6; p.vx = .35; }
     else if (type === 'leaves') { p.r = 7 + Math.random() * 6; p.vy = .5 + Math.random() * .8; p.c = ['#e67e22', '#d35400', '#c0392b', '#b9770e', '#ca6f1e'][Math.random() * 5 | 0]; }
@@ -476,19 +476,33 @@
     else if (type === 'sparkle') { p.r = 1.6 + Math.random() * 3.2; p.vy = .08 + Math.random() * .22; }
     else if (type === 'confetti' || type === 'egypt') { p.r = 4 + Math.random() * 4; p.vy = .6 + Math.random() * .9; p.c = type === 'egypt' ? ['#ce1126', '#ffffff', '#111111'][Math.random() * 3 | 0] : CONF[Math.random() * 6 | 0]; }
     else if (type === 'flowers') { p.r = 14 + Math.random() * 8; p.vy = .4 + Math.random() * .6; const L = FX_EMO || ['🌸', '🌼', '🦋', '🥚', '🌷']; p.e = L[Math.random() * L.length | 0]; }
+    if (FX_EMO && type !== 'flowers' && Math.random() < FX_MIX) { p.e = FX_EMO[Math.random() * FX_EMO.length | 0]; p.r = 15 + Math.random() * 9; p.vy = .45 + Math.random() * .55; p.vx = 0; if (type === 'motes' || type === 'sparkle') p.y = init ? Math.random() * H : -20; }
+    if (p.e === 'EGG') { p.r = 11 + Math.random() * 6; p.c = EGG_C[Math.random() * EGG_C.length | 0]; p.c2 = EGG_C[Math.random() * EGG_C.length | 0]; p.pat = Math.random() * 3 | 0; }
     return p;
   }
+  const EGG_C = ['#ff8fb1', '#ffd166', '#06d6a0', '#74c0fc', '#b197fc', '#ff9f68', '#63e6be'];
+  function drawEgg(p) {
+    const r = p.r; cx.beginPath(); cx.ellipse(0, 0, r * .75, r, 0, 0, 6.28); cx.fillStyle = p.c; cx.fill();
+    cx.save(); cx.clip(); cx.fillStyle = p.c2; cx.strokeStyle = '#ffffff'; cx.lineWidth = 2;
+    if (p.pat === 0) { cx.fillRect(-r, -r * .2, r * 2, r * .4); }
+    else if (p.pat === 1) { for (let k = -1; k <= 1; k++) { cx.beginPath(); for (let x = -r; x <= r; x += 3) cx.lineTo(x, k * r * .45 + Math.sin(x * .6) * 2.5); cx.stroke(); } }
+    else { cx.fillStyle = '#ffffff'; [[-.3, -.4], [.3, -.1], [-.2, .35], [.35, .5], [0, -.75]].forEach(([a, b]) => { cx.beginPath(); cx.arc(a * r, b * r, r * .13, 0, 6.28); cx.fill(); }); }
+    cx.restore(); cx.globalAlpha = .35; cx.fillStyle = '#fff'; cx.beginPath(); cx.ellipse(-r * .28, -r * .45, r * .14, r * .26, -.4, 0, 6.28); cx.fill();
+  }
+  let fxKey = '';
   function setFx(type) {
-    if (type === fxType) return;
-    fxType = type;
+    const k = type + '|' + (FX_EMO || []).join('') + FX_MIX;
+    if (k === fxKey) return;
+    fxKey = k; fxType = type;
     const n = type ? Math.round(COUNT[type] * Math.min(1.4, Math.max(.5, innerWidth * innerHeight / (1400 * 900)))) : 0;
     parts = Array.from({ length: n }, () => newPart(type, true));
     loopFx();
   }
   function drawPart(p, t, dark) {
     cx.save(); cx.translate(p.x, p.y);
+    if (p.e) { cx.rotate(Math.sin(t * .001 + p.ph) * .5); cx.globalAlpha = .9; if (p.e === 'EGG') drawEgg(p); else { cx.font = `${p.r}px serif`; cx.textAlign = 'center'; cx.fillText(p.e, 0, 0); } cx.restore(); return; }
     switch (fxType) {
-      case 'snow': cx.globalAlpha = .85; cx.fillStyle = dark ? '#ffffff' : '#a9bdf0'; cx.beginPath(); cx.arc(0, 0, p.r, 0, 6.28); cx.fill(); break;
+      case 'snow': cx.globalAlpha = .85; cx.fillStyle = dark ? '#ffffff' : '#8fa9e8'; cx.beginPath(); cx.arc(0, 0, p.r, 0, 6.28); cx.fill(); break;
       case 'rain': cx.strokeStyle = dark ? 'rgba(160,190,255,.45)' : 'rgba(80,120,200,.35)'; cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(p.vx * 2, p.r); cx.stroke(); break;
       case 'petals': cx.rotate(p.rot); cx.globalAlpha = .8; cx.fillStyle = '#ffb3cf'; cx.beginPath(); cx.ellipse(0, 0, p.r, p.r * .55, 0, 0, 6.28); cx.fill(); cx.fillStyle = '#ffd6e6'; cx.beginPath(); cx.ellipse(-p.r * .3, 0, p.r * .4, p.r * .25, 0, 0, 6.28); cx.fill(); break;
       case 'leaves': cx.rotate(p.rot); cx.globalAlpha = .85; cx.fillStyle = p.c; cx.beginPath(); cx.moveTo(0, -p.r); cx.quadraticCurveTo(p.r * .85, 0, 0, p.r); cx.quadraticCurveTo(-p.r * .85, 0, 0, -p.r); cx.fill();
@@ -639,62 +653,6 @@
     let tries = 0; const iv = setInterval(() => { if ((wxData && prayers.length) || ++tries > 10) { clearInterval(iv); openMorning(); } }, 800);
   }
 
-  /* ========= جلسة تركيز (Pomodoro) ========= */
-  let pmCfg = { focus: 25, short: 5, long: 15, awake: true };
-  try { pmCfg = { ...pmCfg, ...JSON.parse(store.get('pomoCfg') || '{}') }; } catch (e) {}
-  let pm = { mode: 'focus', running: false, endAt: 0, left: pmCfg.focus * 60, cycle: 0 };
-  try { const s = JSON.parse(store.get('pomoState') || 'null'); if (s) pm = { ...pm, ...s }; } catch (e) {}
-  const PM_LBL = { focus: '🎯 تركيز', short: '☕ بريك', long: '🌴 بريك طويل' };
-  const pmDur = m => pmCfg[m] * 60;
-  const pmSave = () => store.set('pomoState', JSON.stringify(pm));
-  const pmTodayKey = () => 'pomoN-' + dayKey(new Date());
-  function pmLeft() { return pm.running ? Math.max(0, Math.round((pm.endAt - Date.now()) / 1000)) : pm.left; }
-  function renderPomo() {
-    const left = pmLeft(), total = pmDur(pm.mode), pct = 1 - left / total;
-    $('pmTime').textContent = `${pad(Math.floor(left / 60))}:${pad(left % 60)}`;
-    $('pmMode').textContent = PM_LBL[pm.mode];
-    $('pmRing').style.strokeDashoffset = 565 * (1 - pct);
-    $('s-pomo').dataset.mode = pm.mode; $('s-pomo').classList.toggle('run', pm.running);
-    $('pmStart').innerHTML = pm.running ? '⏸ وقّف' : left < total ? '▶ كمّل' : '▶ ابدأ';
-    $('pmDots').innerHTML = [0, 1, 2, 3].map(i => `<i class="${i < pm.cycle % 4 ? 'on' : ''}"></i>`).join('');
-    $('pmToday').textContent = `${+(store.get(pmTodayKey()) || 0)} جلسة النهارده`;
-    ['focus', 'short', 'long'].forEach(k => $('pmCfg').querySelectorAll(`[data-k="${k}"] button`).forEach(b => b.classList.toggle('sel', +b.dataset.v === pmCfg[k])));
-    $('pmAwake').checked = !!pmCfg.awake;
-  }
-  function pmStart() {
-    const l = pmLeft() || pmDur(pm.mode); pm.running = true; pm.endAt = Date.now() + l * 1000; pmSave();
-    if (pm.mode === 'focus' && pmCfg.awake && !active) start();
-    renderPomo();
-  }
-  function pmPause() { pm.left = pmLeft(); pm.running = false; pmSave(); renderPomo(); }
-  function pmSwitch(next, auto) {
-    pm.mode = next; pm.left = pmDur(next); pm.running = false; pmSave();
-    if (auto) pmStart(); else renderPomo();
-  }
-  function pmFinish() {
-    if (pm.mode === 'focus') {
-      pm.cycle++; store.set(pmTodayKey(), +(store.get(pmTodayKey()) || 0) + 1);
-      const long = pm.cycle % 4 === 0;
-      notify('pomo', long ? '🌴 خلصت 4 جلسات! خد بريك طويل' : '☕ جلسة خلصت… خد بريك', `عاش يا ${NICK} 💪 ${long ? pmCfg.long : pmCfg.short} دقيقة راحة`, { toast: true });
-      confetti(30); pmSwitch(long ? 'long' : 'short', true);
-    } else {
-      notify('pomo', '🎯 البريك خلص', `يلا نرجع نركّز يا ${NICK}`, { toast: true });
-      pmSwitch('focus', false);
-    }
-  }
-  function tickPomo() { if (pm.running && pmLeft() <= 0) pmFinish(); renderPomo(); if (pm.running) document.title = `🍅 ${$('pmTime').textContent} • ${PM_LBL[pm.mode].split(' ').slice(1).join(' ')}`; }
-  $('pmStart').addEventListener('click', () => pm.running ? pmPause() : pmStart());
-  $('pmSkip').addEventListener('click', () => { if (pm.mode === 'focus') pmFinish(); else pmSwitch('focus', false); });
-  $('pmReset').addEventListener('click', () => { pm.left = pmDur(pm.mode); pm.running = false; pmSave(); renderPomo(); });
-  $('pmCfg').addEventListener('click', e => {
-    const b = e.target.closest('button[data-v]'); if (!b) return;
-    const k = b.closest('[data-k]').dataset.k; pmCfg[k] = +b.dataset.v; store.set('pomoCfg', JSON.stringify(pmCfg)); settingsChanged();
-    if (pm.mode === k && !pm.running) pm.left = pmDur(k);
-    pmSave(); renderPomo();
-  });
-  $('pmAwake').addEventListener('change', () => { pmCfg.awake = $('pmAwake').checked; store.set('pomoCfg', JSON.stringify(pmCfg)); settingsChanged(); });
-  renderPomo();
-  setInterval(tickPomo, 1000);
 
   /* ========= مزامنة الإعدادات + أول ما الصفحة تفتح ========= */
   function settingsChanged() { store.set('setUpd', String(Date.now())); try { markDirty(); } catch (e) {} }

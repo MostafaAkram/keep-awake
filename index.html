@@ -57,7 +57,6 @@
   <button class="nav-i" data-t="s-fc"><span>📅</span><span class="lbl">الـ 14 يوم الجايين</span></button>
   <button class="nav-i" data-t="s-tasks"><span>✅</span><span class="lbl">المهام والتذكيرات</span></button>
   <button class="nav-i" data-t="s-notes"><span>📝</span><span class="lbl">النوت</span></button>
-  <button class="nav-i" data-t="s-pomo"><span>🍅</span><span class="lbl">جلسة تركيز</span></button>
   <div class="nav-sep"></div>
   <button class="nav-i" data-t="s-hol"><span>🏖️</span><span class="lbl">الإجازات الرسمية</span></button>
   <button class="nav-i" data-t="s-day"><span>✨</span><span class="lbl">يومك والمناسبات</span></button>
@@ -163,21 +162,6 @@
   </div>
 
   <div class="col-side">
-  <!-- جلسة تركيز -->
-  <section class="glass widget pomo-w" id="s-pomo" data-mode="focus">
-    <div class="w-head"><span>🍅 جلسة تركيز</span><span class="w-sub" id="pmToday"></span></div>
-    <div class="pm-ring"><svg viewBox="0 0 200 200"><circle class="pm-track" cx="100" cy="100" r="90"/><circle class="pm-prog" id="pmRing" cx="100" cy="100" r="90"/></svg>
-      <div class="pm-center"><b id="pmTime">25:00</b><small id="pmMode">🎯 تركيز</small><div class="pm-dots" id="pmDots"></div></div></div>
-    <div class="pm-acts"><button class="pm-side" id="pmReset" title="من الأول">↺</button><button class="pm-main" id="pmStart">▶ ابدأ</button><button class="pm-side" id="pmSkip" title="اللي بعده">⏭</button></div>
-    <details class="pm-more"><summary>⚙️ المدة</summary>
-      <div id="pmCfg">
-        <div class="nd-row" data-k="focus"><span>🎯 تركيز</span><div class="nd-seg"><button data-v="15">15</button><button data-v="25">25</button><button data-v="45">45</button><button data-v="50">50</button></div></div>
-        <div class="nd-row" data-k="short"><span>☕ بريك</span><div class="nd-seg"><button data-v="5">5</button><button data-v="10">10</button></div></div>
-        <div class="nd-row" data-k="long"><span>🌴 بريك طويل</span><div class="nd-seg"><button data-v="15">15</button><button data-v="20">20</button><button data-v="30">30</button></div></div>
-      </div>
-      <label class="sw-row"><span>👁 شغّل منع القفل وأنا مركّز</span><input type="checkbox" id="pmAwake"><i></i></label>
-    </details>
-  </section>
   <!-- الإجازات الرسمية -->
   <section class="glass widget hol-w" id="s-hol">
     <div class="w-head"><span>🏖️ الإجازات الرسمية الجاية <span class="yr-badge" id="holYears"></span></span><span class="w-sub"><svg class="flag" viewBox="0 0 30 20"><rect width="30" height="20" fill="#000"/><rect width="30" height="13.34" fill="#fff"/><rect width="30" height="6.67" fill="#ce1126"/><circle cx="15" cy="10" r="2.3" fill="#c09300"/></svg> مصر</span></div>

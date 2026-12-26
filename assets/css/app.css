@@ -1043,27 +1043,6 @@
   .sw-row input:checked + i { background:linear-gradient(135deg,var(--accent1),var(--accent2)); }
   .sw-row input:checked + i::after { transform:translateX(-18px); }
   .nf-perm { margin-bottom:8px; font-size:13px; font-weight:700; } .nf-perm .ok { color:var(--ok-text); } .nf-perm .bad { color:var(--red-text); }
-  /* بومودورو */
-  .pomo-w { text-align:center; transition:background .6s; }
-  .pomo-w[data-mode="short"], .pomo-w[data-mode="long"] { --pc1:#2ecc8f; --pc2:#22c1c3; }
-  .pomo-w { --pc1:#ff7a8a; --pc2:#ff9f43; }
-  .pm-ring { position:relative; width:190px; height:190px; margin:4px auto 10px; }
-  .pm-ring svg { width:100%; height:100%; transform:rotate(-90deg); }
-  .pm-track { fill:none; stroke:var(--track); stroke-width:10; }
-  .pm-prog { fill:none; stroke:url(#grad); stroke:var(--pc1); stroke-width:10; stroke-linecap:round; stroke-dasharray:565; stroke-dashoffset:565; transition:stroke-dashoffset 1s linear, stroke .5s; }
-  .pomo-w.run .pm-prog { filter:drop-shadow(0 0 8px color-mix(in srgb, var(--pc1) 60%, transparent)); }
-  .pm-center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
-  .pm-center b { font-size:40px; font-weight:800; font-variant-numeric:tabular-nums; direction:ltr; background:linear-gradient(135deg,var(--pc1),var(--pc2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  .pm-center small { font-size:13px; color:var(--muted); font-weight:700; }
-  .pm-dots { display:flex; gap:5px; margin-top:6px; } .pm-dots i { width:8px; height:8px; border-radius:50%; background:var(--track); } .pm-dots i.on { background:var(--pc1); }
-  .pomo-w.run .pm-center b { animation:pmPulse 2s ease-in-out infinite; }
-  @keyframes pmPulse { 50% { opacity:.75; } }
-  .pm-acts { display:flex; justify-content:center; align-items:center; gap:10px; margin-bottom:10px; }
-  .pm-main { border:0; font:inherit; font-weight:800; font-size:15px; color:#fff; padding:11px 26px; border-radius:14px; cursor:pointer; background:linear-gradient(135deg,var(--pc1),var(--pc2)); box-shadow:0 10px 22px color-mix(in srgb, var(--pc1) 35%, transparent); transition:transform .2s; }
-  .pm-main:hover { transform:translateY(-2px); }
-  .pm-side { border:0; width:40px; height:40px; border-radius:12px; background:var(--soft); color:var(--text); font-size:17px; cursor:pointer; }
-  .pm-more { text-align:right; font-size:13px; } .pm-more summary { cursor:pointer; color:var(--muted); font-weight:700; text-align:center; list-style:none; }
-  .pm-more summary::-webkit-details-marker { display:none; }
 
   /* ========= Toast + Confetti ========= */
   .toast {
