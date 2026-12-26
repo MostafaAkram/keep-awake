@@ -849,6 +849,10 @@
   .cannon.go span { animation:boom 2.4s ease-out both; }
   @keyframes boom { 0% { opacity:0; transform:scale(.2); } 15% { opacity:1; transform:scale(1.25); } 30% { transform:scale(1); } 80% { opacity:1; } 100% { opacity:0; transform:scale(1.6); filter:blur(8px); } }
 
+  .foot-links { grid-column:1/-1; text-align:center; font-size:12px; color:var(--muted); padding:6px 0 4px; }
+  .foot-links a { color:var(--muted); text-decoration:none; margin:0 6px; }
+  .foot-links a:hover { color:var(--accent1); }
+
   /* ========= Toast + Confetti ========= */
   .toast {
     position:fixed; bottom:24px; left:50%; z-index:20; transform:translate(-50%,120px); opacity:0;
@@ -1116,6 +1120,7 @@
     </div>
   </section>
   </div>
+  <footer class="foot-links"><a href="privacy.html">سياسة الخصوصية</a> • <a href="terms.html">شروط الاستخدام</a></footer>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -2612,6 +2617,7 @@
   $('gConnect').addEventListener('click', async () => {
     const cid = GOOGLE_CLIENT_ID || $('fCid').value.trim();
     if (!cid) { toast('🔑 حط الـ Client ID الأول'); $('fCid').focus(); return; }
+    if (!/^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(cid)) { toast('⚠️ الـ Client ID شكله غلط… لازم يكون أرقام وبعدين شَرطة وآخره .apps.googleusercontent.com', 7000); $('fCid').focus(); return; }
     if (location.protocol === 'file:') { toast('⚠️ جوجل مش بيسمح بالدخول من ملف على الجهاز، افتحها من الرابط'); return; }
     if (!GOOGLE_CLIENT_ID) store.set('gcid', cid);
     gTok = null;
