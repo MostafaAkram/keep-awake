@@ -1,0 +1,549 @@
+/* Keep Awake — الإعدادات، ذو الحجة، العيد، عيد الميلاد، الزينة والمؤثرات */
+  /* ========= الاسم واللقب + الإعدادات ========= */
+  function setNick(name, nick) {
+    UNAME = name; NICK = nick || name || 'صاحبي';
+    store.set('uname', UNAME); store.set('nick', NICK); store.set('profUpd', String(Date.now()));
+    setPlaceholder(); tickClock(); renderHolidays(); renderImsakiya(); renderDhj();
+  }
+  function updatePreview() {
+    const n = $('fNick').value.trim() || $('fName').value.trim() || '…';
+    $('fPrev').innerHTML = `صباح الفل يا <span>${esc(n)}</span> ☕`;
+  }
+  $('fNick').addEventListener('input', updatePreview); $('fName').addEventListener('input', updatePreview);
+  function openSettings(welcome) {
+    const m = $('setModal'); m.hidden = false; m.dataset.welcome = welcome ? '1' : '';
+    $('fName').value = UNAME; $('fNick').value = store.get('nick') || '';
+    $('fCid').value = store.get('gcid') || '';
+    tmpBday = BDAY; $('fBday').textContent = bdayLabel(tmpBday);
+    $('mTitle').textContent = welcome ? 'أهلاً بيك! 👋' : 'الإعدادات';
+    $('mSub').textContent = welcome ? 'قبل ما نبدأ… تحب أناديك بإيه؟' : 'غيّر اسمك ولقبك، واربط النسخة الاحتياطي';
+    $('driveSec').hidden = !!welcome; $('setX').hidden = !!welcome;
+    $('setSave').textContent = welcome ? 'يلا بينا 🚀' : 'حفظ ✓';
+    $('gFileWarn').hidden = location.protocol !== 'file:';
+    updatePreview(); renderGState();
+    setTimeout(() => (welcome ? $('fName') : $('fNick')).focus(), 350);
+  }
+  function closeSettings() { $('setModal').hidden = true; }
+  $('setBtn').addEventListener('click', () => openSettings(false));
+  $('setX').addEventListener('click', closeSettings);
+  $('setModal').addEventListener('click', e => { if (e.target.id === 'setModal' && !$('setModal').dataset.welcome) closeSettings(); });
+  $('setSave').addEventListener('click', () => {
+    const name = $('fName').value.trim(), nick = $('fNick').value.trim();
+    if (!name && !nick) { toast('✍️ اكتب اسمك أو لقبك الأول'); $('fName').focus(); return; }
+    const first = !!$('setModal').dataset.welcome;
+    const cid = $('fCid').value.trim(); if (cid) store.set('gcid', cid);
+    if (tmpBday !== BDAY) { BDAY = tmpBday; store.set('bday', BDAY); }
+    setNick(name, nick); renderBday(); markDirty(); closeSettings();
+    if (first) { confetti(50); toast(`🎉 أهلاً بيك يا ${NICK}، نورت!`, 5000); } else toast('✓ اتحفظ');
+  });
+  [$('fName'), $('fNick')].forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') $('setSave').click(); }));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('setModal').hidden && !$('setModal').dataset.welcome) closeSettings(); });
+
+  /* ========= العشر الأوائل من ذي الحجة + يوم عرفة ========= */
+  const TAKBEER = 'الله أكبر الله أكبر، لا إله إلا الله، والله أكبر الله أكبر، ولله الحمد';
+  const hToday = () => (hNum && hTable.length) ? hTable[0] : null;
+  const dhjActive = () => { const t = hToday(); return !!t && t.m === 12 && t.d <= 13; };
+  function dhjAzkar() {
+    const t = hToday(); if (!t || t.m !== 12 || t.d > 13) return [];
+    const out = [{ t: TAKBEER, f: 'التكبير في العشر وأيام التشريق: «فأكثروا فيهن من التهليل والتكبير والتحميد» — رواه أحمد', c: 33 }];
+    if (t.d === 9) out.unshift({ t: 'لا إله إلا الله وحده لا شريك له، له الملك وله الحمد، وهو على كل شيء قدير', f: 'خير الدعاء دعاء يوم عرفة — رواه الترمذي', c: 100 });
+    return out;
+  }
+  const DHJ_TODO = {
+    ten: ['🍽️ صمت النهارده', '📿 كبّرت وهللت وحمدت', '📖 قريت وردي من القرآن', '💝 اتصدقت ولو بحاجة بسيطة', '🤲 دعيت لنفسي ولأهلي'],
+    arafah: ['🍽️ صايم يوم عرفة', '🤲 دعيت كتير قبل المغرب', '📿 قلت: لا إله إلا الله وحده لا شريك له…', '📖 قريت قرآن'],
+    eid: ['🕌 صليت العيد', '📿 كبّرت في طريقي للصلاة', '🐑 الأضحية (لو ناوي)', '👨‍👩‍👧 زرت أهلي وهنّيتهم'],
+    tash: ['📿 كبّرت بعد الصلوات', '🍖 فرّحت أهلي وأكلت من الأضحية', '🤲 فضلت ذاكر ربنا']
+  };
+  function dhjPhase(d) {
+    if (d <= 8) return { key: 'ten', title: 'العشر الأوائل من ذي الحجة', sub: `اليوم ${d} من العشر • أحب الأيام إلى الله`, badge: `${d} ذو الحجة`,
+      hadith: '«ما من أيامٍ العملُ الصالحُ فيهن أحبُّ إلى الله من هذه الأيام العشر»', src: 'رواه البخاري',
+      tip: (d === 8 ? '🕋 بكرة يوم عرفة… انوي الصيام من دلوقتي 🤲<br>' : '') + '✂️ لو ناوي تضحّي: متاخدش من شعرك وضوافرك لحد ما تدبح (رواه مسلم)' };
+    if (d === 9) return { key: 'arafah', title: 'يوم عرفة 🕋', sub: 'خير يوم طلعت فيه الشمس • صيامه يكفّر سنتين', badge: '9 ذو الحجة',
+      hadith: '«صيام يوم عرفة أحتسب على الله أن يكفّر السنة التي قبله والسنة التي بعده»', src: 'رواه مسلم',
+      tip: '🤲 أكتر الدعاء النهارده، وخصوصاً قبل المغرب. والتكبير بعد الصلوات بيبدأ من فجر النهارده' };
+    if (d === 10) return { key: 'eid', title: 'عيد الأضحى المبارك 🎉', sub: `يوم النحر • تقبّل الله منا ومنك يا ${NICK}`, badge: 'العيد 🐑',
+      hadith: '«إن أعظم الأيام عند الله تبارك وتعالى يوم النحر، ثم يوم القَرّ»', src: 'رواه أبو داود',
+      tip: '🕌 من سنن العيد: الغسل، ولبس أحسن هدوم، والتكبير في الطريق، وتأكل بعد الصلاة من أضحيتك' };
+    return { key: 'tash', title: 'أيام التشريق', sub: `اليوم ${d - 10} من أيام التشريق • مفيش صيام فيها`, badge: `${d} ذو الحجة`,
+      hadith: '«أيام التشريق أيام أكل وشرب وذكر لله»', src: 'رواه مسلم',
+      tip: '📿 التكبير بعد كل صلاة مستمر لحد عصر آخر يوم (13 ذو الحجة)' };
+  }
+  function renderDhj() {
+    const el = $('s-dhj'), t = hToday();
+    let mode = null, teaser = null;
+    if (t && t.m === 12 && t.d <= 13) mode = 'on';
+    else if (t) { const r = findHijri(12, 1); if (r && r.days <= 5 && r.days >= 1) { mode = 'soon'; teaser = r; } }
+    el.hidden = !mode; $('navDhj').hidden = !mode;
+    renderArafah();
+    if (!mode) return;
+    if (mode === 'soon') {
+      $('dhjTitle').textContent = 'العشر الأوائل من ذي الحجة جاية 🕋';
+      $('dhjSub').textContent = `بتبدأ ${teaser.days === 1 ? 'بكرة' : 'بعد ' + daysAr(teaser.days)} (${longDate(teaser.date)}) • جهّز نيتك`;
+      $('dhjBadge').textContent = teaser.days === 1 ? 'بكرة' : `بعد ${daysAr(teaser.days)}`;
+      $('dhjDays').innerHTML = ''; $('dhjTak').hidden = true; $('dhjTodo').hidden = true;
+      $('dhjMain').innerHTML = `<h4>✨ فضلها</h4><div class="dhj-hadith">«ما من أيامٍ العملُ الصالحُ فيهن أحبُّ إلى الله من هذه الأيام العشر»<small>رواه البخاري</small></div>
+        <div class="dhj-tip">✂️ لو ناوي تضحّي: من أول ذي الحجة متاخدش من شعرك وضوافرك لحد ما تدبح (رواه مسلم)</div>`;
+      return;
+    }
+    const d = t.d, ph = dhjPhase(d);
+    $('dhjTak').hidden = false; $('dhjTodo').hidden = false;
+    $('dhjTitle').textContent = ph.title; $('dhjSub').textContent = ph.sub; $('dhjBadge').textContent = ph.badge;
+    let dots = '';
+    for (let i = 1; i <= 13; i++) {
+      if (i === 11) dots += '<span class="dhj-sep"></span>';
+      const cls = (i < d ? ' past' : '') + (i === d ? ' now' : '') + (i === 9 ? ' arafah' : '') + (i === 10 ? ' eid' : '') + (i > 10 ? ' tash' : '');
+      const lbl = i === 9 ? 'عرفة 🕋' : i === 10 ? 'العيد 🐑' : i > 10 ? 'تشريق' : 'العشر';
+      dots += `<span class="dhj-dot${cls}">${i}<small>${lbl}</small></span>`;
+    }
+    $('dhjDays').innerHTML = dots;
+    $('dhjMain').innerHTML = `<h4>✨ فضل اليوم</h4><div class="dhj-hadith">${ph.hadith}<small>${ph.src}</small></div><div class="dhj-tip">${ph.tip}</div>${d <= 10 ? '<div class="dhj-tip" id="dhjEid">🕌 بحسب ميعاد صلاة العيد…</div>' : ''}`;
+    if (d <= 10) { const ed = noon(new Date(Date.now() + (10 - d) * DAYMS)); eidPrayerTime(ed).then(t => { const el = $('dhjEid'); if (el) el.innerHTML = `🕌 صلاة عيد الأضحى ${d === 10 ? 'النهارده' : d === 9 ? 'بكرة' : 'يوم ' + fullDate(ed)} الساعة <b>${fmt12(t)}</b> تقريباً (والأوقاف بتعلن الرسمي)`; }).catch(() => { const el = $('dhjEid'); if (el) el.remove(); }); }
+    const tk = 'dhjtak-' + dayKey(new Date()), cnt = +(store.get(tk) || 0);
+    $('dhjTak').innerHTML = `<h4>📿 التكبير</h4><div class="t">${TAKBEER}</div><div class="c" id="dhjTakC">${cnt}</div><small>دوس هنا مع كل تكبيرة • ${d <= 8 ? 'التكبير المطلق في أي وقت' : 'ومقيّد بعد كل صلاة لحد عصر 13 ذو الحجة'}</small>`;
+    const todoKey = 'dhjtodo-' + dayKey(new Date()); let done = [];
+    try { done = JSON.parse(store.get(todoKey) || '[]'); } catch (e) {}
+    const list = DHJ_TODO[ph.key];
+    $('dhjTodo').innerHTML = `<h4>✅ أعمال النهارده</h4><div class="dhj-prog"><span>${done.length} من ${list.length}</span><span>${done.length === list.length ? 'ما شاء الله 🌟' : 'كمّل يا ' + esc(NICK)}</span></div>
+      <ul>${list.map((x, i) => `<li data-i="${i}" class="${done.includes(i) ? 'on' : ''}"><i>${done.includes(i) ? '✓' : ''}</i><span>${x}</span></li>`).join('')}</ul>`;
+  }
+  $('dhjTak').addEventListener('click', () => {
+    const tk = 'dhjtak-' + dayKey(new Date()), c = +(store.get(tk) || 0) + 1; store.set(tk, c);
+    const el = $('dhjTakC'); if (!el) return; el.textContent = c; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+    if (c % 33 === 0) { const r = el.getBoundingClientRect(); confetti(16, r.left + r.width / 2, r.top); toast(`✨ ${c} تكبيرة، الله أكبر`); }
+  });
+  $('dhjTodo').addEventListener('click', e => {
+    const li = e.target.closest('li'); if (!li) return;
+    const k = 'dhjtodo-' + dayKey(new Date()); let done = [];
+    try { done = JSON.parse(store.get(k) || '[]'); } catch (er) {}
+    const i = +li.dataset.i; done = done.includes(i) ? done.filter(x => x !== i) : [...done, i];
+    store.set(k, JSON.stringify(done));
+    const total = $('dhjTodo').querySelectorAll('li').length;
+    if (done.length === total) { const r = li.getBoundingClientRect(); confetti(30, r.left + r.width / 2, r.top); toast('🌟 خلصت كل أعمال النهارده، ربنا يتقبل'); }
+    renderDhj();
+  });
+
+  // بوب أب يوم عرفة: يظهر ليلة عرفة ويوم عرفة، ولو قفلته يفضل زرار صغير لحد آخر اليوم
+  let arTimer = null;
+  function renderArafah() {
+    const t = hToday(), eve = !!t && t.m === 12 && t.d === 8, day = !!t && t.m === 12 && t.d === 9;
+    $('arPill').hidden = !(eve || day);
+    if (!(eve || day)) { $('arModal').hidden = true; clearInterval(arTimer); return; }
+    $('arPill').textContent = eve ? '🕋 بكرة يوم عرفة' : '🕋 النهارده يوم عرفة';
+    $('arTitle').textContent = eve ? `بكرة يوم عرفة يا ${NICK} 🤲` : `النهارده يوم عرفة يا ${NICK} 🤲`;
+    $('arSub').textContent = eve ? 'انوي الصيام من دلوقتي، ومتنساش السحور' : 'خير يوم طلعت فيه الشمس… صيامه يكفّر سنتين';
+    const k = 'arSeen-' + dayKey(new Date());
+    if (!store.get(k) && $('arModal').hidden) setTimeout(() => openArafah(), 1800);
+  }
+  function openArafah() {
+    $('arModal').hidden = false;
+    clearInterval(arTimer);
+    const t = hToday(), tick = () => {
+      const m = prayers.find(p => p.k === 'Maghrib'), c = $('arCount');
+      if (t && t.d === 9 && m && m.time > new Date()) { c.hidden = false; c.textContent = `🍽️ فاضل على الفطار ${hms(Math.floor((m.time - new Date()) / 1000))}`; }
+      else c.hidden = true;
+    };
+    tick(); arTimer = setInterval(tick, 1000);
+    const ae = $('arEid'); ae.hidden = true;
+    if (t && t.d === 9) eidPrayerTime(noon(new Date(Date.now() + DAYMS))).then(x => { ae.hidden = false; ae.innerHTML = `🎉 وبكرة عيد الأضحى! صلاة العيد الساعة <b>${fmt12(x)}</b> تقريباً<small>بعد الشروق بحوالي 25 دقيقة، والأوقاف بتعلن الميعاد الرسمي</small>`; }).catch(() => {});
+  }
+  function closeArafah() { $('arModal').hidden = true; clearInterval(arTimer); store.set('arSeen-' + dayKey(new Date()), '1'); }
+  $('arOk').addEventListener('click', () => { closeArafah(); toast('🤲 ربنا يتقبل منك'); });
+  $('arX').addEventListener('click', closeArafah);
+  $('arPill').addEventListener('click', openArafah);
+
+  /* ========= العيد: صلاة العيد + التكبيرات + دلع ========= */
+  const TAKBEERAT = [
+    'الله أكبر، الله أكبر، الله أكبر',
+    'لا إله إلا الله',
+    'الله أكبر، الله أكبر، ولله الحمد',
+    'الله أكبر كبيرًا، والحمد لله كثيرًا',
+    'وسبحان الله بكرةً وأصيلًا',
+    'لا إله إلا الله وحده، صدق وعده، ونصر عبده',
+    'وأعزّ جنده، وهزم الأحزاب وحده',
+    'اللهم صلِّ على سيدنا محمد، وعلى آل سيدنا محمد'
+  ];
+  const FITR_TIPS = ['🍽️ كُل تمرات (وتر) قبل ما تنزل الصلاة', '💰 طلّع زكاة الفطر قبل صلاة العيد', '🚿 اغتسل والبس أحسن هدومك', '🔁 روح من طريق وارجع من طريق تاني'];
+  const ADHA_TIPS = ['🕌 متاكلش قبل الصلاة، وكُل من أضحيتك بعدها', '🐑 الدبح بعد صلاة العيد لحد آخر أيام التشريق', '📿 كبّر بعد كل صلاة لحد عصر 13 ذو الحجة', '🔁 روح من طريق وارجع من طريق تاني'];
+  const GIFTS = ['💸 عيدية 100 جنيه… افتراضية بس من القلب 😂', '🍪 طبق كحك بالعجمية وبسكويت', '🎈 بلونة حمرا كبيرة', '🤲 دعوة حلوة: ربنا يفرّح قلبك ويرزقك من حيث لا تحتسب',
+    '🍬 كيس ملبّس وبنبوني', '😎 يوم إجازة زيادة… في الحلم', '🎠 لفة مراجيح في الملاهي', '❤️ حضن كبير من أهلك', '📸 صورة عيد حلوة مع العيلة', '🍫 شيكولاتة كبيرة محدش يشاركك فيها'];
+  let festiveEid = false, eidPrayerAt = null, tkI = 0, tkTimer = null;
+  const addMin = (s, mins) => { const [h, m] = t5(s).split(':').map(Number); if (isNaN(h)) return '--'; const t = h * 60 + m + mins; return `${Math.floor(t / 60) % 12 || 12}:${pad(t % 60)} ص`; };
+  // ميعاد صلاة العيد تقريبي: بعد الشروق بحوالي 25 دقيقة (والرسمي بيتعلن من الأوقاف)
+  async function eidPrayerTime(date) {
+    const ds = `${pad(date.getDate())}-${pad(date.getMonth() + 1)}-${date.getFullYear()}`;
+    const c = await cachedJSON(`ept-${ds}-${lk()}`, `https://api.aladhan.com/v1/timings/${ds}?latitude=${loc.lat}&longitude=${loc.lon}&method=5`, 60 * 24 * HOUR);
+    const [h, m] = t5(c.data.data.timings.Sunrise).split(':').map(Number);
+    const d = new Date(date); d.setHours(h, m + 25, 0, 0); return d;
+  }
+  function eidState() {
+    const t = hToday(); if (!t) return null;
+    const asr = (prayers.find(p => p.k === 'Asr') || {}).time || (() => { const x = new Date(); x.setHours(15, 0, 0, 0); return x; })();
+    const afterAsr = new Date() >= asr;
+    if (t.m === 10 && t.d <= 3) return { type: 'fitr', day: t.d, name: 'عيد الفطر', last: t.d === 3, ended: t.d === 3 && afterAsr };
+    if (t.m === 12 && t.d >= 10 && t.d <= 13) return { type: 'adha', day: t.d - 9, name: 'عيد الأضحى', last: t.d === 13, ended: t.d === 13 && afterAsr };
+    if (t.m === 12 && t.d === 9) return { type: 'adha', eve: true, name: 'عيد الأضحى' };
+    const f = findHijri(10, 1); if (f && f.days === 1) return { type: 'fitr', eve: true, name: 'عيد الفطر' };
+    return null;
+  }
+  async function renderEid() {
+    const st = eidState(), el = $('s-eid');
+    el.hidden = !st; $('navEid').hidden = !st;
+    festiveEid = !!st && !st.ended;
+    if (!st) { clearInterval(tkTimer); tkTimer = null; return; }
+    if (st.ended) {
+      clearInterval(tkTimer); tkTimer = null;
+      $('eidEmoji').textContent = '🥲';
+      $('eidTitle').textContent = `العيد خلص يا ${NICK}… كل سنة وانت طيب`;
+      $('eidSub').textContent = 'عقبال السنة الجاية واحنا في أحسن حال 🤲';
+      $('eidTak').innerHTML = '<span>تقبّل الله منا ومنكم 🤲</span>';
+      $('eidTakWhen').textContent = 'التكبيرات خلصت مع عصر آخر يوم العيد';
+      $('eidPrayer').innerHTML = '<small>🕌 صلاة العيد</small><b class="eid-cd">تقبّل الله ✓</b>';
+      return;
+    }
+    const adha = st.type === 'adha';
+    el.classList.toggle('adha', adha);
+    $('eidEmoji').textContent = adha ? '🐑' : '🌙';
+    $('eidTitle').textContent = st.eve ? `بكرة ${st.name} يا ${NICK}! 🎉` : `${st.name} مبارك يا ${NICK} 🎉`;
+    $('eidSub').textContent = st.eve ? 'كل سنة وانت طيب… جهّز هدوم العيد 😄' : `${['', 'أول', 'تاني', 'تالت', 'رابع'][st.day]} يوم العيد • تقبّل الله منا ومنك`;
+    $('eidTips').innerHTML = (adha ? ADHA_TIPS : FITR_TIPS).map(x => `<li>${x}</li>`).join('');
+    $('eidTakWhen').textContent = adha ? 'شغالة من فجر يوم عرفة لحد عصر رابع يوم العيد 📿' : 'شغالة من ليلة العيد لحد عصر تالت يوم العيد 📿';
+    if (!tkTimer) { showTak(); tkTimer = setInterval(showTak, 4200); }
+    const day1 = st.eve ? noon(new Date(Date.now() + DAYMS)) : noon(new Date(Date.now() - (st.day - 1) * DAYMS));
+    try { eidPrayerAt = await eidPrayerTime(day1); } catch (e) { eidPrayerAt = null; }
+    tickEid();
+    if (festiveEid && !store.get('eidSeen-' + dayKey(new Date()))) {
+      store.set('eidSeen-' + dayKey(new Date()), '1');
+      setTimeout(() => { confetti(60); for (let i = 0; i < 6; i++) setTimeout(spawnBalloon, i * 400); toast(st.eve ? `🎉 بكرة العيد يا ${NICK}! كل سنة وانت طيب` : `🎉 كل سنة وانت طيب يا ${NICK}، عيد سعيد!`, 6000); }, 1200);
+    }
+  }
+  function tickEid() {
+    const el = $('eidPrayer'); if ($('s-eid').hidden) return;
+    { const st0 = eidState(); if (st0 && st0.ended) { if (festiveEid) { renderEid(); renderDecor(true); } return; } }
+    const now = new Date();
+    if (!eidPrayerAt) { el.innerHTML = '<small>🕌 صلاة العيد</small><b>بعد الشروق بحوالي 20 لـ 25 دقيقة</b>'; return; }
+    const left = Math.floor((eidPrayerAt - now) / 1000), today = noon(eidPrayerAt).getTime() === noon(now).getTime();
+    if (left > 0) el.innerHTML = `<small>🕌 صلاة العيد ${today ? 'النهارده' : 'بكرة'} الساعة ${fmt12(eidPrayerAt)} (تقريبي)</small><b class="eid-cd">${hms(left)}</b>`;
+    else if (left > -3600 && today) el.innerHTML = '<small>🕌 صلاة العيد</small><b class="eid-cd">يلا على المصلّى 🏃</b>';
+    else el.innerHTML = '<small>🕌 صلاة العيد</small><b class="eid-cd">تقبّل الله ✓</b>';
+  }
+  function showTak() {
+    const el = $('eidTak'); if (!el || $('s-eid').hidden) return;
+    const st = eidState(); if (st && st.ended) return;
+    const words = TAKBEERAT[tkI++ % TAKBEERAT.length].split(' ');
+    el.classList.add('out');
+    setTimeout(() => { el.innerHTML = words.map((w, i) => `<span style="animation-delay:${i * 110}ms">${w}</span>`).join(' '); el.classList.remove('out'); }, 350);
+  }
+  $('eidGift').addEventListener('click', () => {
+    const b = $('eidGift'), r = b.getBoundingClientRect();
+    b.classList.remove('open'); void b.offsetWidth; b.classList.add('open');
+    setTimeout(() => { confetti(30, r.left + r.width / 2, r.top); spawnBalloon(); toast(`🎁 عيديتك يا ${NICK}: ${GIFTS[Math.random() * GIFTS.length | 0]}`, 6000); }, 550);
+  });
+
+  /* ========= بالونات الفرحة (العيد وعيد الميلاد) ========= */
+  function spawnBalloon() {
+    if (document.querySelectorAll('.balloon').length > 6) return;
+    const b = document.createElement('div'); b.className = 'balloon'; b.title = 'فرقعها 🎈';
+    b.style.setProperty('--bc', ['#ff6b8b', '#6c63ff', '#22c1c3', '#ffb020', '#2ecc8f', '#ff7ab6', '#a06cff'][Math.random() * 7 | 0]);
+    b.style.left = (4 + Math.random() * 88) + 'vw';
+    const dur = 9 + Math.random() * 6; b.style.animationDuration = `${dur}s, ${2.5 + Math.random()}s`;
+    document.body.append(b);
+    b.addEventListener('click', () => { const r = b.getBoundingClientRect(); confetti(14, r.left + r.width / 2, r.top + r.height / 2); b.remove(); });
+    setTimeout(() => b.remove(), dur * 1000);
+  }
+  const isFestive = () => festiveEid || !!(bdayInfo() && bdayInfo().isToday);
+  setInterval(() => { if (isFestive() && document.visibilityState === 'visible') spawnBalloon(); }, 9000);
+
+  /* ========= عيد الميلاد ========= */
+  let BDAY = store.get('bday') || '', tmpBday = '';
+  function bdayInfo() {
+    if (!BDAY) return null;
+    const [y, m, d] = BDAY.split('-').map(Number), today = noon(new Date());
+    let next = noon(new Date(today.getFullYear(), m - 1, d));
+    if (next < today) next = noon(new Date(today.getFullYear() + 1, m - 1, d));
+    const days = Math.round((next - today) / DAYMS);
+    return { days, age: next.getFullYear() - y, next, born: noon(new Date(y, m - 1, d)), isToday: days === 0 };
+  }
+  const bdayLabel = s => { if (!s) return '📅 اختار تاريخ ميلادك'; const [y, m, d] = s.split('-').map(Number); return '🎂 ' + new Date(y, m - 1, d).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }); };
+  function renderBday() {
+    const b = bdayInfo(), ban = $('bdBanner');
+    if (!b) { $('iBday').innerHTML = '<small>حطه من ⚙️ الإعدادات</small>'; ban.hidden = true; return; }
+    $('iBday').innerHTML = b.isToday ? '🎉 النهارده! كل سنة وانت طيب' : `بعد ${daysAr(b.days)} <small>• ${longDate(b.next)}</small>`;
+    if (b.days <= 7) {
+      ban.hidden = false; ban.classList.toggle('urgent', b.days <= 1);
+      $('bdEmoji').textContent = b.isToday ? '🎂' : b.days === 1 ? '🥳' : '🎈';
+      $('bdTitle2').textContent = b.isToday ? `كل سنة وانت طيب يا ${NICK}! 🎉` : b.days === 1 ? `بكرة عيد ميلادك يا ${NICK}! 🥳` : `عيد ميلادك قرّب يا ${NICK} 🎂`;
+      $('bdSub2').textContent = b.isToday ? `النهارده تمّيت ${b.age} سنة • دوس هنا 🎁` : `${fullDate(b.next)} • هتتم ${b.age} سنة`;
+      $('bdCount').innerHTML = b.isToday ? '<b>🎂</b>' : `<b>${b.days}</b><small>${b.days === 1 ? 'يوم' : b.days === 2 ? 'يومين' : 'أيام'}</small>`;
+    } else ban.hidden = true;
+    if (b.isToday && !store.get('bdSeen-' + dayKey(new Date()))) setTimeout(openBday, 1500);
+  }
+  function openBday() {
+    const b = bdayInfo(); if (!b) return;
+    $('bdModal').hidden = false; $('bdCake').classList.remove('out');
+    $('bdBlow').disabled = false; $('bdBlow').textContent = 'اطفي الشمع واتمنى أمنية 🕯️';
+    $('bdTitle').textContent = `كل سنة وانت طيب يا ${NICK} 🎂`;
+    $('bdSub').textContent = b.isToday ? `النهارده تمّيت ${b.age} سنة… ربنا يسعدك ويحقق كل اللي نفسك فيه` : `عيد ميلادك بعد ${daysAr(b.days)} (${fullDate(b.next)})`;
+    const lived = Math.round((noon(new Date()) - b.born) / DAYMS);
+    $('bdStats').innerHTML = `<div><b>${lived.toLocaleString('en')}</b><small>يوم عشتهم</small></div><div><b>${Math.floor(lived / 7).toLocaleString('en')}</b><small>أسبوع</small></div><div><b>${(lived * 24).toLocaleString('en')}</b><small>ساعة</small></div>`;
+    if (b.isToday) confetti(40);
+  }
+  function closeBday() { $('bdModal').hidden = true; store.set('bdSeen-' + dayKey(new Date()), '1'); }
+  $('bdBlow').addEventListener('click', () => {
+    $('bdCake').classList.add('out'); $('bdBlow').disabled = true; $('bdBlow').textContent = '🎉 أمنيتك هتتحقق إن شاء الله';
+    confetti(90); for (let i = 0; i < 8; i++) setTimeout(spawnBalloon, i * 300);
+    store.set('bdSeen-' + dayKey(new Date()), '1');
+  });
+  $('bdX').addEventListener('click', closeBday);
+  $('bdBanner').addEventListener('click', openBday);
+  $('fBday').addEventListener('click', () => {
+    const init = tmpBday ? (() => { const [y, m, d] = tmpBday.split('-').map(Number); return new Date(y, m - 1, d, 12).getTime(); })() : new Date(new Date().getFullYear() - 25, 0, 1, 12).getTime();
+    openPicker($('fBday'), init, ms => { tmpBday = dayKey(new Date(ms)); $('fBday').textContent = bdayLabel(tmpBday); }, { dateOnly: true, past: true, noFuture: true, years: true });
+  });
+
+  /* ========= أوفلاين + تنزيلها كبرنامج ========= */
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+  window.addEventListener('offline', () => toast('📴 النت فصل… الشاشة لسه صاحية والصفحة شغالة عادي', 5000));
+  window.addEventListener('online', () => toast('📶 النت رجع', 2500));
+  let deferredInstall = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; $('installBtn').hidden = false; });
+  $('installBtn').addEventListener('click', async () => { if (!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; $('installBtn').hidden = true; });
+
+  renderBday();
+  setInterval(tickEid, 1000);
+  /* ========= الجو العام: زينة المناسبات + مؤثرات الفصول ========= */
+  const fxOn = () => store.get('fx') !== 'off' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const PAL = {
+    ramadan: ['#c0392b', '#f1c40f', '#2471a3', '#16a085', '#e67e22', '#8e44ad'],
+    eid: ['#ff6b8b', '#ffb020', '#6c63ff', '#22c1c3', '#2ecc8f', '#ff7ab6'],
+    newyear: ['#f5c04a', '#c0c7d6', '#2b2f45', '#f5c04a', '#e8e8f0', '#8a6cff'],
+    mawlid: ['#1e8449', '#f5c04a', '#ffffff', '#1e8449', '#f5c04a', '#27ae60'],
+    spring: ['#ff9ec4', '#ffe066', '#8ee3a1', '#a0c4ff', '#ffb38a', '#c8a2ff'],
+    egypt: ['#ce1126', '#ffffff', '#000000'],
+    xmas: ['#c0392b', '#1e8449', '#f5c04a', '#c0392b', '#ffffff', '#1e8449']
+  };
+  function getOccasion() {
+    const now = new Date(), m = now.getMonth() + 1, d = now.getDate(), t = hToday(), y = now.getFullYear();
+    let es = null; try { es = eidState(); } catch (e) {}
+    if (es && !es.ended) {
+      const adha = es.type === 'adha';
+      return { key: adha ? 'adha' : 'fitr', sign: es.eve ? (adha ? 'وقفة عرفات 🕋 وبكرة العيد' : 'بكرة العيد 🎉') : (adha ? 'عيد أضحى مبارك 🐑' : 'عيد فطر سعيد 🌙'), fx: 'confetti', pal: 'eid', hang: ['🎈', '⭐', '🎈', '🌙'] };
+    }
+    const b = bdayInfo(); if (b && b.isToday) return { key: 'birthday', sign: `عيد ميلاد سعيد يا ${NICK} 🎂`, fx: 'confetti', pal: 'eid', hang: ['🎈', '🎁', '🎈', '🎂'] };
+    if (t && t.m === 9) return { key: 'ramadan', sign: t.d >= 21 ? 'العشر الأواخر ✨' : 'رمضان كريم 🌙', fx: 'sparkle', pal: 'ramadan', lanterns: true, skyline: true, double: true };
+    if (m === 12 && d === 31) return { key: 'newyear', eve: true, sign: `أهلاً ${y + 1} 🎆`, fx: 'sparkle', pal: 'newyear', hang: ['✨', '🎆', '✨', '🎉'] };
+    if (m === 1 && d === 1) return { key: 'newyear', sign: `سنة سعيدة ${y} 🎉`, fx: 'sparkle', pal: 'newyear', hang: ['✨', '🎆', '✨', '🎉'], fireworks: true };
+    if (t && t.m === 1 && t.d === 1) return { key: 'hijri', sign: `سنة هجرية سعيدة ${t.y} 🌙`, fx: 'sparkle', pal: 'mawlid', lanterns: true };
+    if (t) { const r = findHijri(1, 1); if (r && r.days === 1) return { key: 'hijri', sign: 'بكرة رأس السنة الهجرية 🌙', fx: 'sparkle', pal: 'mawlid', lanterns: true }; }
+    if (t && t.m === 3 && (t.d === 12 || t.d === 11)) return { key: 'mawlid', sign: t.d === 11 ? 'بكرة المولد النبوي ﷺ' : 'المولد النبوي الشريف ﷺ', fx: 'confetti', pal: 'mawlid', hang: ['🍬', '⭐', '🍭', '🌙'] };
+    const sham = orthodoxEaster(y); sham.setDate(sham.getDate() + 1);
+    if (sham.toDateString() === now.toDateString()) return { key: 'sham', sign: 'شم نسيم سعيد 🌸', fx: 'flowers', pal: 'spring', hang: ['🌸', '🥚', '🦋', '🌼'] };
+    if ([[1, 25], [4, 25], [6, 30], [7, 23], [10, 6]].some(([a, c]) => a === m && c === d)) return { key: 'egypt', sign: 'كل سنة ومصر بخير ❤️', fx: 'egypt', pal: 'egypt', flag: true };
+    if (m === 1 && d === 7) return { key: 'xmas', sign: 'عيد ميلاد مجيد 🎄', fx: 'snow', pal: 'xmas', hang: ['⭐', '🎄', '⭐', '🔔'] };
+    return null;
+  }
+  function seasonFx() {
+    const m = new Date().getMonth() + 1;
+    let code = null; try { const h = wxData && wxData.hourly; if (h) { const k = `${dayKey(new Date())}T${pad(new Date().getHours())}`; const i = h.time.findIndex(x => x.slice(0, 13) >= k); code = h.weather_code[Math.max(0, i)]; } } catch (e) {}
+    if (code != null && isRainy(code)) return 'rain';
+    return m === 12 || m <= 2 ? 'snow' : m <= 5 ? 'petals' : m <= 8 ? 'motes' : 'leaves';
+  }
+  const SEASON = () => { const m = new Date().getMonth() + 1; return m === 12 || m <= 2 ? 'winter' : m <= 5 ? 'spring' : m <= 8 ? 'summer' : 'autumn'; };
+
+  // ---- الزينة المتعلقة فوق ----
+  function garland(colors, row) {
+    const w = innerWidth, sag = row ? 36 : 22, top = row ? 6 : 0, h = top + sag + 40, n = Math.ceil(w / 36) + 1;
+    let flags = '';
+    for (let i = 0; i <= n; i++) {
+      const tt = i / n, x = w * tt, y = top + 4 * sag * tt * (1 - tt), c = colors[i % colors.length];
+      const inner = row === 0 && colors === PAL.ramadan ? `<polygon points="${x - 7},${y + 3} ${x + 7},${y + 3} ${x},${y + 16}" fill="#fff" opacity=".28"/><circle cx="${x}" cy="${y + 8}" r="2" fill="#fff" opacity=".7"/>` : '';
+      flags += `<g class="pen" style="animation-delay:${(i % 7) * -.35}s"><polygon points="${x - 14},${y} ${x + 14},${y} ${x},${y + 26}" fill="${c}" stroke="rgba(0,0,0,.08)"/>${inner}</g>`;
+    }
+    return `<svg class="garland" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><path d="M0 ${top} Q ${w / 2} ${top + 2 * sag} ${w} ${top}" fill="none" stroke="rgba(120,100,70,.55)" stroke-width="1.5"/>${flags}</svg>`;
+  }
+  const GLASS = ['#e74c3c', '#2e86de', '#27ae60', '#9b59b6', '#f39c12'];
+  function fanous(c) {
+    return `<svg viewBox="0 0 60 120" class="fanous"><defs><radialGradient id="fg${c.slice(1)}" cx="50%" cy="55%" r="60%"><stop offset="0" stop-color="#fff6c2"/><stop offset=".45" stop-color="${c}" stop-opacity=".95"/><stop offset="1" stop-color="${c}" stop-opacity=".75"/></radialGradient></defs>
+      <circle cx="30" cy="8" r="5" fill="none" stroke="#d4a53c" stroke-width="2.5"/>
+      <path d="M22 20 L38 20 L33 13 L27 13 Z" fill="#d4a53c"/><path d="M13 29 L47 29 L40 20 L20 20 Z" fill="#b8862b"/>
+      <path d="M13 29 L47 29 L41 84 L19 84 Z" fill="url(#fg${c.slice(1)})" stroke="#d4a53c" stroke-width="2"/>
+      <path d="M30 29 L30 84 M21.5 29 L24.5 84 M38.5 29 L35.5 84 M15 46 L45 46 M17 66 L43 66" stroke="#d4a53c" stroke-width="1.6" fill="none"/>
+      <ellipse class="flame" cx="30" cy="58" rx="6" ry="11" fill="#fffbe0"/>
+      <path d="M19 84 L41 84 L35 96 L25 96 Z" fill="#b8862b"/><path d="M25 96 L35 96 L30 104 Z" fill="#d4a53c"/><circle cx="30" cy="108" r="3.5" fill="#d4a53c"/></svg>`;
+  }
+  const crescent = () => `<svg viewBox="0 0 60 70" class="cres"><path d="M38 8a26 26 0 1 0 0 52a21 21 0 1 1 0-52z" fill="#f5c04a"/><path d="M46 24l2.2 5 5.4.4-4.1 3.5 1.3 5.3-4.8-2.9-4.6 2.9 1.2-5.3-4.1-3.5 5.4-.4z" fill="#fff3b0"/></svg>`;
+  function lanterns() {
+    const items = [
+      { side: 'left', x: 26, len: 70, html: fanous(GLASS[0]) }, { side: 'left', x: 92, len: 150, html: crescent() },
+      { side: 'right', x: 96, len: 120, html: fanous(GLASS[1]) }, { side: 'right', x: 34, len: 60, html: fanous(GLASS[2]) },
+      { side: 'left', x: 160, len: 40, html: fanous(GLASS[3]), wide: true }, { side: 'right', x: 165, len: 90, html: crescent(), wide: true }
+    ];
+    return items.map((it, i) => `<div class="hang${it.wide ? ' wide' : ''}" style="${it.side}:${it.x}px;animation-delay:${-i * .7}s"><i style="height:${it.len}px"></i>${it.html}</div>`).join('');
+  }
+  function hangEmoji(list) {
+    const pos = [[26, 60, 'left'], [96, 110, 'left'], [34, 70, 'right'], [100, 120, 'right']];
+    return list.slice(0, 4).map((e, i) => `<div class="hang emo" style="${pos[i][2]}:${pos[i][0]}px;animation-delay:${-i * .8}s"><i style="height:${pos[i][1]}px"></i><span>${e}</span></div>`).join('');
+  }
+  const skyline = () => `<svg class="skyline" viewBox="0 0 1200 140" preserveAspectRatio="none"><path d="M0 140V112h60v-8h20v8h40V96c0-14 14-26 30-30c16 4 30 16 30 30v16h30V40l6-12 6 12v72h40V90c0-22 22-40 48-44c26 4 48 22 48 44v22h30V30l6-14 6 14v82h50v-20c0-12 12-22 26-24c14 2 26 12 26 24v20h60V100h40v-6h30v6h40V82c0-18 18-32 38-36c20 4 38 18 38 36v30h30V44l6-12 6 12v68h60v-12h40v12h80V96c0-12 10-20 22-22c12 2 22 10 22 22v16h70v28z"/></svg>`;
+
+  let lastOccKey = '#';
+  function renderDecor(force) {
+    const occ = fxOn() ? getOccasion() : null, key = (occ ? occ.key + (occ.sign || '') : '') + innerWidth;
+    document.body.dataset.occ = occ ? occ.key : '';
+    document.body.classList.remove('s-winter', 's-spring', 's-summer', 's-autumn'); document.body.classList.add('s-' + SEASON());
+    const chip = $('occChip');
+    if (occ && occ.key !== 'ramadan') { chip.hidden = false; chip.innerHTML = (occ.flag ? FLAG + ' ' : '') + esc(occ.sign); } else chip.hidden = true;
+    setFx(occ ? occ.fx : fxOn() ? seasonFx() : null);
+    if (!force && key === lastOccKey) return; lastOccKey = key;
+    const el = $('decor');
+    if (!occ) { el.innerHTML = ''; return; }
+    el.innerHTML = garland(PAL[occ.pal], 0) + (occ.double ? garland(PAL.ramadan.slice().reverse(), 1) : '') +
+      (occ.lanterns ? lanterns() : occ.hang ? hangEmoji(occ.hang) : '') +
+      `<div class="sign"><i></i><i></i><span>${occ.flag ? FLAG + ' ' : ''}${occ.sign}</span></div>` + (occ.skyline ? skyline() : '');
+    if (occ.fireworks && !store.get('fw-' + dayKey(new Date()))) { store.set('fw-' + dayKey(new Date()), '1'); setTimeout(() => launchFireworks(9000), 1500); }
+  }
+  addEventListener('resize', () => { clearTimeout(window.__dr); window.__dr = setTimeout(() => renderDecor(), 250); });
+
+  // ---- مؤثرات الخلفية (Canvas) ----
+  const cv = $('fxCanvas'), cx = cv.getContext('2d');
+  let fxType = null, parts = [], fxRaf = null, DPR = 1;
+  const fw = { until: 0, rockets: [], sparks: [] };
+  const CONF = ['#ff6b8b', '#ffb020', '#6c63ff', '#22c1c3', '#2ecc8f', '#ff7ab6'];
+  function sizeCv() { DPR = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * DPR; cv.height = innerHeight * DPR; cx.setTransform(DPR, 0, 0, DPR, 0, 0); }
+  addEventListener('resize', sizeCv); sizeCv();
+  const COUNT = { snow: 70, rain: 110, petals: 34, leaves: 26, motes: 46, sparkle: 60, confetti: 46, flowers: 16, egypt: 46 };
+  function newPart(type, init) {
+    const W = innerWidth, H = innerHeight;
+    const p = { x: Math.random() * W, y: init ? Math.random() * H : -20, rot: Math.random() * 6.28, vr: (Math.random() - .5) * .04, ph: Math.random() * 6.28, vx: 0 };
+    if (type === 'snow') { p.r = 1 + Math.random() * 2.6; p.vy = .3 + Math.random() * .7; }
+    else if (type === 'rain') { p.r = 10 + Math.random() * 12; p.vy = 8 + Math.random() * 5; p.vx = -1.6; }
+    else if (type === 'petals') { p.r = 4 + Math.random() * 4; p.vy = .4 + Math.random() * .6; p.vx = .35; }
+    else if (type === 'leaves') { p.r = 7 + Math.random() * 6; p.vy = .5 + Math.random() * .8; p.c = ['#e67e22', '#d35400', '#c0392b', '#b9770e', '#ca6f1e'][Math.random() * 5 | 0]; }
+    else if (type === 'motes') { if (!init) p.y = H + 10; p.r = 1 + Math.random() * 2.4; p.vy = -(.15 + Math.random() * .35); }
+    else if (type === 'sparkle') { p.r = 1.6 + Math.random() * 3.2; p.vy = .08 + Math.random() * .22; }
+    else if (type === 'confetti' || type === 'egypt') { p.r = 4 + Math.random() * 4; p.vy = .6 + Math.random() * .9; p.c = type === 'egypt' ? ['#ce1126', '#ffffff', '#111111'][Math.random() * 3 | 0] : CONF[Math.random() * 6 | 0]; }
+    else if (type === 'flowers') { p.r = 14 + Math.random() * 8; p.vy = .4 + Math.random() * .6; p.e = ['🌸', '🌼', '🦋', '🥚', '🌷'][Math.random() * 5 | 0]; }
+    return p;
+  }
+  function setFx(type) {
+    if (type === fxType) return;
+    fxType = type;
+    const n = type ? Math.round(COUNT[type] * Math.min(1.4, Math.max(.5, innerWidth * innerHeight / (1400 * 900)))) : 0;
+    parts = Array.from({ length: n }, () => newPart(type, true));
+    loopFx();
+  }
+  function drawPart(p, t, dark) {
+    cx.save(); cx.translate(p.x, p.y);
+    switch (fxType) {
+      case 'snow': cx.globalAlpha = .85; cx.fillStyle = dark ? '#ffffff' : '#a9bdf0'; cx.beginPath(); cx.arc(0, 0, p.r, 0, 6.28); cx.fill(); break;
+      case 'rain': cx.strokeStyle = dark ? 'rgba(160,190,255,.45)' : 'rgba(80,120,200,.35)'; cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(p.vx * 2, p.r); cx.stroke(); break;
+      case 'petals': cx.rotate(p.rot); cx.globalAlpha = .8; cx.fillStyle = '#ffb3cf'; cx.beginPath(); cx.ellipse(0, 0, p.r, p.r * .55, 0, 0, 6.28); cx.fill(); cx.fillStyle = '#ffd6e6'; cx.beginPath(); cx.ellipse(-p.r * .3, 0, p.r * .4, p.r * .25, 0, 0, 6.28); cx.fill(); break;
+      case 'leaves': cx.rotate(p.rot); cx.globalAlpha = .85; cx.fillStyle = p.c; cx.beginPath(); cx.moveTo(0, -p.r); cx.quadraticCurveTo(p.r * .85, 0, 0, p.r); cx.quadraticCurveTo(-p.r * .85, 0, 0, -p.r); cx.fill();
+        cx.strokeStyle = 'rgba(0,0,0,.18)'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(0, -p.r); cx.lineTo(0, p.r); cx.stroke(); break;
+      case 'motes': cx.globalAlpha = .35 + .35 * Math.sin(t * .002 + p.ph); cx.fillStyle = '#ffc861'; cx.beginPath(); cx.arc(0, 0, p.r * 2.2, 0, 6.28); cx.fill(); cx.globalAlpha = .9; cx.fillStyle = '#fff3c4'; cx.beginPath(); cx.arc(0, 0, p.r * .8, 0, 6.28); cx.fill(); break;
+      case 'sparkle': { const a = .35 + .65 * Math.abs(Math.sin(t * .0018 + p.ph)), r = p.r; cx.globalAlpha = a; cx.fillStyle = '#f5c04a';
+        cx.beginPath(); cx.moveTo(0, -r * 2); cx.quadraticCurveTo(0, 0, r * 2, 0); cx.quadraticCurveTo(0, 0, 0, r * 2); cx.quadraticCurveTo(0, 0, -r * 2, 0); cx.quadraticCurveTo(0, 0, 0, -r * 2); cx.fill(); break; }
+      case 'confetti': case 'egypt': cx.rotate(p.rot); cx.scale(1, Math.cos(p.rot * 2)); cx.globalAlpha = .85; cx.fillStyle = p.c; cx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2);
+        if (p.c === '#ffffff') { cx.strokeStyle = 'rgba(0,0,0,.15)'; cx.strokeRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); } break;
+      case 'flowers': cx.rotate(Math.sin(t * .001 + p.ph) * .5); cx.globalAlpha = .85; cx.font = `${p.r}px serif`; cx.textAlign = 'center'; cx.fillText(p.e, 0, 0); break;
+    }
+    cx.restore();
+  }
+  function launchFireworks(ms) { fw.until = Date.now() + ms; cv.classList.add('top'); loopFx(); }
+  function stepFireworks() {
+    const W = innerWidth, H = innerHeight;
+    if (Date.now() < fw.until && Math.random() < .06) fw.rockets.push({ x: W * (.15 + Math.random() * .7), y: H, vx: (Math.random() - .5) * 1.5, vy: -(8 + Math.random() * 3.5), hue: Math.random() * 360 });
+    cx.globalCompositeOperation = 'lighter';
+    fw.rockets = fw.rockets.filter(r => {
+      r.x += r.vx; r.y += r.vy; r.vy += .12;
+      cx.fillStyle = `hsl(${r.hue},100%,70%)`; cx.beginPath(); cx.arc(r.x, r.y, 2.2, 0, 6.28); cx.fill();
+      if (r.vy > -1.2) { for (let i = 0; i < 70; i++) { const a = Math.random() * 6.28, s = 1 + Math.random() * 4.5; fw.sparks.push({ x: r.x, y: r.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, a: 1, hue: r.hue + (Math.random() * 40 - 20) }); } return false; }
+      return true;
+    });
+    fw.sparks = fw.sparks.filter(s => {
+      s.x += s.vx; s.y += s.vy; s.vy += .05; s.vx *= .985; s.vy *= .985; s.a -= .011;
+      cx.globalAlpha = Math.max(0, s.a); cx.fillStyle = `hsl(${s.hue},100%,65%)`; cx.beginPath(); cx.arc(s.x, s.y, 1.8, 0, 6.28); cx.fill();
+      return s.a > 0;
+    });
+    cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over';
+    if (Date.now() >= fw.until && !fw.rockets.length && !fw.sparks.length) cv.classList.remove('top');
+  }
+  function loopFx() {
+    if (fxRaf) return;
+    const frame = t => {
+      fxRaf = null;
+      const fwOn = Date.now() < fw.until || fw.rockets.length || fw.sparks.length;
+      if (!fxType && !fwOn) { cx.clearRect(0, 0, innerWidth, innerHeight); return; }
+      if (!document.hidden) {
+        cx.clearRect(0, 0, innerWidth, innerHeight);
+        const W = innerWidth, H = innerHeight, dark = root.dataset.theme === 'dark';
+        parts.forEach((p, i) => {
+          p.y += p.vy; p.x += p.vx + Math.sin(t * .001 + p.ph) * (fxType === 'rain' ? 0 : .45); p.rot += p.vr;
+          if (p.y > H + 30 || p.y < -40 || p.x < -40 || p.x > W + 40) parts[i] = newPart(fxType, false);
+          drawPart(p, t, dark);
+        });
+        if (fwOn) stepFireworks();
+      }
+      fxRaf = requestAnimationFrame(frame);
+    };
+    fxRaf = requestAnimationFrame(frame);
+  }
+
+  // ---- رمضان: مدفع الإفطار وتنبيه السحور ----
+  function boom() {
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const len = actx.sampleRate * .8, buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+      const src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+      f.type = 'lowpass'; f.frequency.value = 180; g.gain.value = .9; src.buffer = buf; src.connect(f).connect(g).connect(actx.destination); src.start();
+    } catch (e) {}
+  }
+  function ramadanMoments() {
+    const t = hToday(); if (!t || t.m !== 9 || !prayers.length) return;
+    const now = Date.now(), m = prayers.find(p => p.k === 'Maghrib').time.getTime(), f = prayers.find(p => p.k === 'Fajr').time.getTime(), dk = dayKey(new Date());
+    if (now >= m && now - m < 90000 && !store.get('iftar-' + dk)) {
+      store.set('iftar-' + dk, '1'); if (bellOn) boom();
+      const c = $('cannon'); c.hidden = false; c.classList.remove('go'); void c.offsetWidth; c.classList.add('go'); setTimeout(() => c.hidden = true, 2600);
+      confetti(50); toast(`🍽️ يلا على الفطار يا ${NICK}! ذهب الظمأ وابتلّت العروق وثبت الأجر إن شاء الله`, 9000);
+    }
+    if (f - now > 0 && f - now <= 45 * 60000 && !store.get('suhoor-' + dk)) {
+      store.set('suhoor-' + dk, '1'); chime(); toast(`🌙 السحور قرّب يا ${NICK}… فاضل ${Math.round((f - now) / 60000)} دقيقة على الفجر`, 8000);
+    }
+  }
+
+  // ---- رأس السنة: عداد لنص الليل + صواريخ ----
+  let nyFired = false;
+  function tickOccasion() {
+    const now = new Date();
+    if (now.getMonth() === 11 && now.getDate() === 31 && fxOn()) {
+      const mid = new Date(now.getFullYear() + 1, 0, 1), left = Math.floor((mid - now) / 1000), chip = $('occChip');
+      chip.hidden = false; chip.textContent = `🎆 فاضل ${hms(left)} على ${now.getFullYear() + 1}`;
+      if (now.getHours() >= 20 && Math.random() < .012) launchFireworks(2500);
+      if (left <= 10 && left > 0) toast(`🎆 ${left}…`, 1100);
+    }
+    if (now.getMonth() === 0 && now.getDate() === 1 && now.getHours() === 0 && now.getMinutes() === 0 && !nyFired) {
+      nyFired = true; store.set('fw-' + dayKey(now), '1');
+      launchFireworks(60000); confetti(80); toast(`🎉 سنة سعيدة ${now.getFullYear()} يا ${NICK}! ربنا يجعلها أحلى سنة`, 10000);
+      renderDecor(true);
+    }
+    ramadanMoments();
+  }
+
+  // ---- زرار الزينة في الإعدادات ----
+  function renderFxSeg() { const on = store.get('fx') !== 'off'; $('fxSeg').querySelectorAll('button').forEach(b => b.classList.toggle('sel', (b.dataset.fx === 'on') === on)); }
+  $('fxSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; store.set('fx', b.dataset.fx); renderFxSeg(); renderDecor(true); toast(b.dataset.fx === 'on' ? '✨ الزينة والمؤثرات اشتغلت' : 'تمام، قفلت المؤثرات'); });
+  renderFxSeg();
+  setInterval(tickOccasion, 1000);
+  setInterval(() => { renderDecor(); try { renderEid(); } catch (e) {} }, 60000);
+
+  renderDecor(true);
+
+
+  renderNotes();
+  setInterval(checkReminders, 1000);
+  setInterval(renderNotes, 60000);
+  if (!store.get('nick')) setTimeout(() => openSettings(true), 700);
+
