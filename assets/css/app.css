@@ -1044,6 +1044,56 @@
   .sw-row input:checked + i::after { transform:translateX(-18px); }
   .nf-perm { margin-bottom:8px; font-size:13px; font-weight:700; } .nf-perm .ok { color:var(--ok-text); } .nf-perm .bad { color:var(--red-text); }
 
+  /* ========= مناسباتك ========= */
+  .fm-list { display:flex; flex-direction:column; gap:6px; }
+  .fm-row { display:flex; align-items:center; gap:10px; padding:9px 11px; border-radius:14px; background:var(--soft); transition:transform .2s; }
+  .fm-row:hover { transform:translateX(-3px); }
+  .fm-ico { width:38px; height:38px; flex-shrink:0; border-radius:12px; display:grid; place-items:center; font-size:20px; background:color-mix(in srgb, #ff7ab6 14%, var(--card)); }
+  .fm-main { flex:1; min-width:0; display:flex; flex-direction:column; line-height:1.5; }
+  .fm-main b { font-size:13.5px; } .fm-main small { font-size:11.5px; color:var(--muted); }
+  .fm-pill { font-size:11.5px; font-weight:800; padding:4px 10px; border-radius:999px; background:var(--card); color:var(--muted); white-space:nowrap; }
+  .fm-row.soon { background:linear-gradient(135deg, color-mix(in srgb,#ff7ab6 16%, var(--soft)), color-mix(in srgb,#ffb020 12%, var(--soft))); box-shadow:inset 0 0 0 1.5px color-mix(in srgb,#ff7ab6 45%, transparent); }
+  .fm-row.soon .fm-pill { background:linear-gradient(135deg,#ff7ab6,#ff9f43); color:#fff; }
+  .fm-row.soon .fm-ico { animation:fmBeat 1.6s ease-in-out infinite; }
+  .fm-row.today { background:linear-gradient(135deg,#ff7ab6,#ffb020); color:#fff; box-shadow:0 10px 24px rgba(255,122,182,.35); }
+  .fm-row.today small { color:rgba(255,255,255,.9); } .fm-row.today .fm-pill { background:#fff; color:#e8508f; }
+  @keyframes fmBeat { 0%,100% { transform:scale(1); } 15% { transform:scale(1.15); } 30% { transform:scale(1); } 45% { transform:scale(1.1); } }
+  .fam-up { margin-bottom:10px; display:flex; flex-direction:column; gap:6px; }
+  .fu-h { font-size:12.5px; font-weight:800; color:#e8508f; }
+  .fm-row.big b { font-size:14.5px; }
+  .w-btn { border:0; font:inherit; font-size:12px; font-weight:700; padding:5px 11px; border-radius:999px; background:var(--soft); color:var(--text); cursor:pointer; }
+  /* فورم العيلة */
+  .fam-box { background:var(--card); border-radius:14px; padding:10px; margin-top:10px; display:flex; flex-direction:column; gap:8px; }
+  .fam-sp { display:flex; gap:8px; align-items:center; }
+  .fam-dates { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .fam-h { font-size:13px; font-weight:800; margin:14px 0 6px; } .fam-h small { font-weight:600; color:var(--muted); font-size:11.5px; margin-inline-start:4px; }
+  .fam-row { display:flex; gap:6px; align-items:center; margin-bottom:6px; animation:paneIn .25s ease both; }
+  .fam-in { flex:1; min-width:0; border:0; border-radius:10px; background:var(--card); color:var(--text); font:inherit; font-size:13.5px; padding:9px 11px; outline:none; }
+  .fam-box .fam-in { background:var(--soft); }
+  .fam-in:focus { box-shadow:0 0 0 2px var(--accent1); }
+  .m-date.sm { font-size:12px; padding:8px 10px; white-space:nowrap; }
+  .m-date.set { color:var(--text); font-weight:700; }
+  .mini-seg { display:flex; background:var(--soft); border-radius:10px; padding:2px; flex-shrink:0; }
+  .fam-box .mini-seg { background:var(--bg); }
+  .mini-seg button { border:0; background:transparent; font-size:16px; width:32px; height:32px; border-radius:8px; cursor:pointer; opacity:.45; transition:all .2s; }
+  .mini-seg button.sel { background:var(--card); opacity:1; box-shadow:0 2px 6px rgba(0,0,0,.08); }
+  .fam-emo { border:0; width:38px; height:38px; flex-shrink:0; border-radius:10px; background:var(--card); font-size:18px; cursor:pointer; }
+  .fam-x { border:0; width:30px; height:30px; flex-shrink:0; border-radius:50%; background:transparent; color:var(--red-text); font-size:18px; cursor:pointer; }
+  .fam-x:hover { background:color-mix(in srgb, var(--red-text) 12%, transparent); }
+  .fam-add { width:100%; border:1.5px dashed var(--track); background:transparent; color:var(--muted); font:inherit; font-weight:700; font-size:13px; padding:9px; border-radius:12px; cursor:pointer; transition:all .2s; }
+  .fam-add:hover { border-color:var(--accent1); color:var(--accent1); }
+  @media (max-width:520px) { .fam-row { flex-wrap:wrap; } .fam-dates { grid-template-columns:1fr; } }
+  /* التذكرة المهمة */
+  #famPop { z-index:58; }
+  .fp-card { width:min(400px,100%); text-align:center; overflow:hidden; position:relative; padding-top:44px; background:linear-gradient(170deg, color-mix(in srgb,#ff7ab6 16%, var(--bg)), var(--bg) 55%); }
+  .fp-ribbon { position:absolute; top:0; left:0; right:0; padding:8px; font-size:12.5px; font-weight:800; color:#fff; background:linear-gradient(135deg,#ff7ab6,#ff9f43); letter-spacing:.3px; }
+  .fp-ico { font-size:62px; line-height:1.2; animation:fmBeat 1.6s ease-in-out infinite; display:inline-block; }
+  .fp-card h2 { font-size:21px; margin:4px 0; } .fp-card > p { color:var(--muted); font-size:13px; }
+  .fp-count { display:inline-flex; flex-direction:column; align-items:center; margin:12px auto 4px; min-width:84px; padding:8px 16px; border-radius:18px; background:var(--soft); }
+  .fp-count b { font-size:34px; line-height:1.1; background:linear-gradient(135deg,#ff7ab6,#ff9f43); -webkit-background-clip:text; background-clip:text; color:transparent; } .fp-count small { font-size:12px; color:var(--muted); font-weight:700; }
+  .fp-sub { font-weight:700; font-size:13.5px; min-height:4px; }
+  .fp-tip { margin:10px 0 16px; padding:10px 12px; border-radius:12px; background:color-mix(in srgb,#ffb020 12%, var(--soft)); font-size:13px; font-weight:600; }
+
   /* ========= Toast + Confetti ========= */
   .toast {
     position:fixed; bottom:24px; left:50%; z-index:20; transform:translate(-50%,120px); opacity:0;

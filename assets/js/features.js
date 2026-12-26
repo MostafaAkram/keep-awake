@@ -38,7 +38,7 @@
   function openSettings(welcome, pane) {
     const m = $('setModal'); m.hidden = false; m.dataset.welcome = welcome ? '1' : '';
     $('fName').value = UNAME; $('fNick').value = store.get('nick') || '';
-    tmpBday = BDAY; $('fBday').textContent = bdayLabel(tmpBday);
+    tmpBday = BDAY; $('fBday').textContent = bdayLabel(tmpBday); try { famFormOpen(); } catch (e) {}
     $('mTitle').textContent = welcome ? 'أهلاً بيك! 👋' : 'الإعدادات';
     $('mSub').textContent = welcome ? 'قبل ما نبدأ… تحب أناديك بإيه؟' : (UNAME || NICK) + ' • كل حاجة تخصّك في مكان واحد';
     $('mWave').textContent = welcome ? '👋' : '⚙️';
@@ -60,6 +60,7 @@
     if (!name && !nick) { showPane('me'); toast('✍️ اكتب اسمك أو لقبك الأول'); $('fName').focus(); return; }
     const first = !!$('setModal').dataset.welcome;
     if (tmpBday !== BDAY) { BDAY = tmpBday; store.set('bday', BDAY); }
+    try { famFormSave(); } catch (e) { console.warn(e); }
     setNick(name, nick); renderBday(); markDirty();
     if (first) {
       confetti(50); toast(`🎉 أهلاً بيك يا ${NICK}، نورت!`, 5000);
@@ -375,6 +376,9 @@
       return { key: adha ? 'adha' : 'fitr', sign: es.eve ? (adha ? 'وقفة عرفات 🕋 وبكرة العيد' : 'بكرة العيد 🎉') : (adha ? 'عيد أضحى مبارك 🐑' : 'عيد فطر سعيد 🌙'), fx: 'flowers', emo: adha ? ['🐑', '🐃', '🐄', '🥩', '🍖', '🎈'] : ['🍪', '🧁', '🍬', '🎈', '🥮', '🍩'], pal: 'eid', hang: adha ? ['🐑', '🎈', '🐃', '🥩'] : ['🍪', '🎈', '🧁', '🌙'],
         phrases: adha ? ['عيد أضحى مبارك 🐑', 'الخروف في البلكونة 🐑 متقربش', 'فتة ورقاق وكوارع 🍖', 'الجاموسة شايفاك 🐃', 'كل سنة وانت طيب 🎉'] : ['عيد فطر سعيد 🌙', 'الكحك اتعمل؟ 🍪', 'العيدية فين يا جماعة 💸', 'بسكويت بالسمسم 🥮', 'كل سنة وانت طيب 🎉'] };
     }
+    try { const fe = famEvents().find(e => e.days === 0); if (fe) { const ann = fe.kind === 'ann';
+      return { key: 'birthday', sign: fe.wish, fx: 'confetti', pal: 'eid', hang: ann ? ['💕', '🌹', '💕', '💍'] : ['🎈', '🎁', '🎈', '🎂'], emo: ann ? ['❤️', '💕', '🌹', '💍', '💐'] : ['🎈', '🎁', '🎂', '🥳', '🎉'], mix: .35,
+        phrases: ann ? [fe.wish, 'كل سنة وانتوا مع بعض ❤️', 'متنساش الورد 🌹'] : [fe.wish, 'التورتة فين؟ 🎂', 'هابي بيرث داي 🎉'] }; } } catch (e) {}
     const b = bdayInfo(); if (b && b.isToday) return { key: 'birthday', sign: `عيد ميلاد سعيد يا ${NICK} 🎂`, fx: 'confetti', pal: 'eid', hang: ['🎈', '🎁', '🎈', '🎂'], emo: ['🎈', '🎁', '🎂', '🥳', '🎉'], mix: .35 };
     if (t) { const rr = findHijri(9, 1); if (rr && rr.days === 1) return { key: 'ramadan', sign: 'بكرة رمضان 🌙 كل سنة وانت طيب', fx: 'sparkle', pal: 'ramadan', lanterns: true, skyline: true, double: true }; }
     if (t && t.m === 9) return { key: 'ramadan', sign: t.d >= 21 ? 'العشر الأواخر ✨' : 'رمضان كريم 🌙', phrases: t.d >= 27 ? ['العشر الأواخر ✨', 'الكحك اتعمل ولا لسه؟ 🍪', 'البسكويت بالعجوة 🍪', 'لو الفول خلص أنا مش مسئول 🫘', 'اللهم إنك عفو تحب العفو ✨'] : t.d >= 21 ? ['العشر الأواخر ✨', 'اللهم إنك عفو تحب العفو فاعف عنا 🤲', 'لو الفول خلص أنا مش مسئول 🫘', 'متنساش زكاة الفطر 💚'] : ['رمضان كريم 🌙', 'لو الفول خلص أنا مش مسئول 🫘', 'الكنافة ولا القطايف؟ 🥮', 'اللهم إني صائم 😤', 'فين قمر الدين؟ 🧃', 'الزبادي في السحور مهم 🥛', 'متنساش تشرب مية 💧', 'الله أكرم 🤲'], emo: t.d >= 27 ? ['🍪', '🧁', '🍬', '🎈', '🥮', '🍩'] : ['🌙', '🏮', '⭐'], mix: t.d >= 27 ? .3 : .12, hang: t.d >= 27 ? ['🍪', '🧁', '🍪', '🥮'] : null, fx: 'sparkle', pal: 'ramadan', lanterns: true, skyline: true, double: true };
@@ -640,6 +644,7 @@
     const R = ramadanInfo && ramadanInfo(); if (R) occ.push(R.inRam ? `🌙 النهارده ${R.day} رمضان` : `🌙 فاضل ${daysAr(R.days)} على رمضان`);
     const hol = getHolidays().filter(x => !x.past)[0]; if (hol) occ.push(`${hol.days <= 0 ? '🏖️ النهارده إجازة' : '🏖️ ' + hol.n + ' بعد ' + daysAr(hol.days)}`.replace(/<svg.*<\/svg>/, ''));
     const b = bdayInfo(); if (b && b.days <= 30) occ.push(b.isToday ? '🎂 النهارده عيد ميلادك!' : `🎂 عيد ميلادك بعد ${daysAr(b.days)}`);
+    famEvents().filter(e => e.days <= Math.max(FAM.lead, 3)).forEach(e => occ.unshift(`${e.ico} ${e.days === 0 ? e.wish : e.title + ' ' + famWhen(e.days)}`));
     if (now.getDay() === 5) occ.push('📖 النهارده الجمعة: سورة الكهف');
     $('mnOcc').innerHTML = occ.map(x => `<small>${x}</small>`).join('') || '<small>مفيش مناسبات قريبة</small>';
     $('mornModal').hidden = false;
@@ -654,15 +659,161 @@
   }
 
 
+  /* ========= العيلة والمناسبات ========= */
+  const FAM_DEF = { married: false, spouse: { name: '', g: 'f', bday: '', engage: '', fatha: '', wedding: '' }, kids: [], custom: [], lead: 3 };
+  let FAM = FAM_DEF;
+  try { FAM = { ...FAM_DEF, ...JSON.parse(store.get('family') || '{}') }; FAM.spouse = { ...FAM_DEF.spouse, ...(FAM.spouse || {}) }; } catch (e) {}
+  const saveFam = () => store.set('family', JSON.stringify(FAM));
+  const yearsAr = n => n === 1 ? 'سنة' : n === 2 ? 'سنتين' : n <= 10 ? `${n} سنين` : `${n} سنة`;
+  const famDateLbl = (s, ph) => { if (!s) return ph; const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }); };
+  function nextYearly(s) {
+    const [y, m, d] = s.split('-').map(Number), today = noon(new Date());
+    let nx = noon(new Date(today.getFullYear(), m - 1, d));
+    if (nx < today) nx = noon(new Date(today.getFullYear() + 1, m - 1, d));
+    return { next: nx, days: Math.round((nx - today) / DAYMS), n: nx.getFullYear() - y, y };
+  }
+  // كل المناسبات مترتبة بالأقرب
+  function famEvents(f = FAM) {
+    const out = [], add = (id, date, o) => { if (!date) return; const x = nextYearly(date); out.push({ id, date, ...x, ...o }); };
+    const sp = f.spouse || {}, spN = sp.name || (sp.g === 'm' ? 'جوزك' : 'مراتك'), spT = sp.g === 'm' ? 'طيب' : 'طيبة';
+    if (f.married) {
+      add('sp-bday', sp.bday, { ico: '🎂', kind: 'bday', name: spN, title: `عيد ميلاد ${spN}`, wish: `كل سنة و${spN} ${spT} 🎂`, tip: 'متنساش الهدية والورد 💐 وتورتة حلوة 🎂' });
+      add('sp-engage', sp.engage, { ico: '💍', kind: 'ann', title: 'ذكرى خطوبتكم', wish: 'ذكرى خطوبة سعيدة 💍', tip: 'افتكروا اليوم ده سوا… خروجة حلوة أو هدية صغيرة 💕' });
+      add('sp-fatha', sp.fatha, { ico: '🤲', kind: 'ann', title: 'ذكرى قراية الفاتحة', wish: 'ذكرى قراية فاتحة سعيدة 🤲', tip: 'كلمة حلوة أو مفاجأة صغيرة بتفرق كتير 🌹' });
+      add('sp-wedding', sp.wedding, { ico: '💒', kind: 'ann', title: 'عيد جوازكم', wish: 'عيد جواز سعيد 💒 كل سنة وانتوا مع بعض', tip: 'احجز عشا حلو 🍽️ وجهّز الهدية من بدري 🎁' });
+      (f.kids || []).forEach(k => { const nm = k.name || (k.g === 'g' ? 'بنتك' : 'ابنك'), boy = k.g !== 'g';
+        add('kid-' + k.id, k.bday, { ico: boy ? '👦' : '👧', kind: 'kid', boy, name: nm, title: `عيد ميلاد ${nm}`, wish: `كل سنة و${nm} ${boy ? 'طيب' : 'طيبة'} 🎈`, tip: 'بالونات وتورتة وهدية 🎈🎁' }); });
+    }
+    (f.custom || []).forEach(c => add('c-' + c.id, c.date, { ico: c.emo || '⭐', kind: 'custom', title: c.name || 'مناسبة', wish: `${c.emo || '⭐'} النهارده ${c.name || 'مناسبتك'}`, tip: 'متنساش 😉' }));
+    return out.sort((a, b) => a.days - b.days);
+  }
+  const famSub = e => e.kind === 'kid' ? `${e.name} ${e.boy ? 'هيكمّل' : 'هتكمّل'} ${yearsAr(e.n)}` : e.kind === 'bday' ? `${e.name} ${e.n > 0 ? 'بتكمّل ' + yearsAr(e.n) : ''}` : e.kind === 'ann' && e.n > 0 ? `${yearsAr(e.n)} 💕` : '';
+  const famWhen = d => d === 0 ? 'النهارده 🎉' : d === 1 ? 'بكرة' : d === 2 ? 'بعد بكرة' : `بعد ${daysAr(d)}`;
+  function famRow(e, big) {
+    const soon = e.days <= FAM.lead, dt = e.next.toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' });
+    return `<div class="fm-row${soon ? ' soon' : ''}${e.days === 0 ? ' today' : ''}${big ? ' big' : ''}"><span class="fm-ico">${e.ico}</span>
+      <span class="fm-main"><b>${esc(e.title)}</b><small>${dt}${famSub(e) ? ' • ' + esc(famSub(e)) : ''}</small></span>
+      <span class="fm-pill">${famWhen(e.days)}</span></div>`;
+  }
+  function renderFam() {
+    const ev = famEvents();
+    $('s-fam').hidden = !ev.length; $('navFam').hidden = !ev.length;
+    $('fmList').innerHTML = ev.map(e => famRow(e)).join('');
+    const near = ev.filter(e => e.days <= FAM.lead);
+    $('famUp').hidden = !near.length;
+    $('famUp').innerHTML = near.length ? `<div class="fu-h">💝 مناسبات قريبة متنساهاش</div>` + near.map(e => famRow(e, true)).join('') : '';
+  }
+  $('fmEdit').addEventListener('click', () => { openSettings(false, 'me'); setTimeout(() => $('famSec').scrollIntoView({ behavior: 'smooth', block: 'start' }), 250); });
+
+  // التذكرة المهمة (بتظهر قدامك مرة في كل مرحلة)
+  let famQ = [];
+  function famPop(e, stage) {
+    $('fpIco').textContent = e.ico; $('fpTitle').textContent = e.days === 0 ? e.wish : e.title;
+    $('fpWhen').textContent = e.days === 0 ? 'النهارده! 🎉' : famWhen(e.days) + ' • ' + e.next.toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' });
+    $('fpSub').textContent = famSub(e); $('fpTip').textContent = e.tip;
+    $('fpCount').innerHTML = e.days > 0 ? `<b>${e.days}</b><small>${e.days === 1 ? 'يوم' : e.days === 2 ? 'يومين' : 'أيام'}</small>` : '<b>🎉</b>';
+    $('famPop').hidden = false; $('famPop').dataset.k = stage;
+    if (e.days === 0) confetti(60);
+  }
+  function famNext() { if ($('famPop').hidden && famQ.length && $('setModal').hidden && $('mornModal').hidden) { const [e, k] = famQ.shift(); store.set(k, '1'); famPop(e, k); } }
+  $('fpOk').addEventListener('click', () => { $('famPop').hidden = true; setTimeout(famNext, 600); });
+  $('fpLater').addEventListener('click', () => { store.set($('famPop').dataset.k, ''); store.set('famSnooze-' + $('famPop').dataset.k, dayKey(new Date())); $('famPop').hidden = true; toast('تمام 👌 هفكرك تاني بكرة'); setTimeout(famNext, 600); });
+  function famChecks() {
+    const d = new Date(); if (d.getHours() < 8) return;
+    famEvents().forEach(e => {
+      const stage = e.days === 0 ? 0 : e.days === 1 ? 1 : e.days <= FAM.lead ? 'L' : null;
+      if (stage === null) return;
+      const k = `famN-${e.id}-${e.next.getFullYear()}-${stage}`;
+      if (store.get(k) || store.get('famSnooze-' + k) === dayKey(d) || famQ.some(q => q[1] === k)) return;
+      if (stage === 'L' && store.get(`famN-${e.id}-${e.next.getFullYear()}-1`)) return;
+      notify('fam', e.days === 0 ? e.wish : `${e.ico} ${famWhen(e.days)}: ${e.title}`, e.tip, { tag: k });
+      famQ.push([e, k]);
+    });
+    famNext();
+  }
+  setInterval(famChecks, 60000); setTimeout(famChecks, 4000);
+
+  // فورم الإعدادات
+  let tmpFam = null;
+  const famClone = () => JSON.parse(JSON.stringify(FAM));
+  const C_EMO = ['⭐', '🎂', '💍', '❤️', '🎉', '🕊️', '👵', '👴', '🏠', '🎓'];
+  function renderFamForm() {
+    const f = tmpFam, sp = f.spouse;
+    $('famMar').querySelectorAll('button').forEach(b => b.classList.toggle('sel', (b.dataset.v === '1') === !!f.married));
+    $('famMarried').hidden = !f.married;
+    $('famSpG').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.v === (sp.g || 'f')));
+    $('famSpName').value = sp.name || ''; $('famSpName').placeholder = sp.g === 'm' ? 'اسم جوزك' : 'اسم مراتك';
+    $('famSpDates').querySelectorAll('[data-k]').forEach(b => { b.textContent = (b.dataset.ico) + ' ' + famDateLbl(sp[b.dataset.k], b.dataset.ph); b.classList.toggle('set', !!sp[b.dataset.k]); });
+    $('famKids').innerHTML = f.kids.map(k => `<div class="fam-row" data-id="${k.id}">
+        <div class="mini-seg"><button data-g="b" class="${k.g !== 'g' ? 'sel' : ''}" title="ولد">👦</button><button data-g="g" class="${k.g === 'g' ? 'sel' : ''}" title="بنت">👧</button></div>
+        <input class="fam-in" data-f="name" value="${esc(k.name || '')}" placeholder="الاسم" maxlength="30">
+        <button type="button" class="m-date sm${k.bday ? ' set' : ''}" data-d="bday">${k.bday ? '🎂 ' + famDateLbl(k.bday) : '📅 تاريخ الميلاد'}</button>
+        <button type="button" class="fam-x" title="امسح">×</button></div>`).join('');
+    $('famCustom').innerHTML = f.custom.map(c => `<div class="fam-row" data-id="${c.id}" data-c="1">
+        <button type="button" class="fam-emo" title="غيّر الإيموجي">${c.emo || '⭐'}</button>
+        <input class="fam-in" data-f="name" value="${esc(c.name || '')}" placeholder="مثلاً: عيد ميلاد ماما" maxlength="40">
+        <button type="button" class="m-date sm${c.date ? ' set' : ''}" data-d="date">${c.date ? '📅 ' + famDateLbl(c.date) : '📅 التاريخ'}</button>
+        <button type="button" class="fam-x" title="امسح">×</button></div>`).join('');
+    $('famLead').querySelectorAll('button').forEach(b => b.classList.toggle('sel', +b.dataset.v === f.lead));
+  }
+  const famItem = row => row && (row.dataset.c ? tmpFam.custom : tmpFam.kids).find(x => x.id === row.dataset.id);
+  $('famSec').addEventListener('input', e => {
+    if (e.target.id === 'famSpName') tmpFam.spouse.name = e.target.value.trim();
+    else if (e.target.dataset.f) { const it = famItem(e.target.closest('.fam-row')); if (it) it.name = e.target.value.trim(); }
+  });
+  $('famSec').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.closest('#famMar')) { tmpFam.married = b.dataset.v === '1'; renderFamForm(); return; }
+    if (b.closest('#famSpG')) { tmpFam.spouse.g = b.dataset.v; renderFamForm(); return; }
+    if (b.closest('#famLead')) { tmpFam.lead = +b.dataset.v; renderFamForm(); return; }
+    if (b.id === 'famAddKid') { tmpFam.kids.push({ id: uid(), name: '', g: 'b', bday: '' }); renderFamForm(); $('famKids').lastElementChild.querySelector('input').focus(); return; }
+    if (b.id === 'famAddC') { tmpFam.custom.push({ id: uid(), name: '', emo: '⭐', date: '' }); renderFamForm(); $('famCustom').lastElementChild.querySelector('input').focus(); return; }
+    const sk = b.closest('#famSpDates') && b.dataset.k;
+    if (sk) { const v = tmpFam.spouse[sk]; openPicker(b, v ? noon(new Date(v + 'T12:00')).getTime() : null, ms => { tmpFam.spouse[sk] = dayKey(new Date(ms)); renderFamForm(); }, { dateOnly: true, past: true, years: true, noFuture: sk === 'bday' }); return; }
+    const row = b.closest('.fam-row'), it = famItem(row); if (!it) return;
+    if (b.classList.contains('fam-x')) { const arr = row.dataset.c ? tmpFam.custom : tmpFam.kids; arr.splice(arr.indexOf(it), 1); renderFamForm(); return; }
+    if (b.dataset.g) { it.g = b.dataset.g; renderFamForm(); return; }
+    if (b.classList.contains('fam-emo')) { it.emo = C_EMO[(C_EMO.indexOf(it.emo) + 1) % C_EMO.length]; renderFamForm(); return; }
+    if (b.dataset.d) { const key = b.dataset.d, v = it[key]; openPicker(b, v ? new Date(v + 'T12:00').getTime() : null, ms => { it[key] = dayKey(new Date(ms)); renderFamForm(); }, { dateOnly: true, past: true, years: true, noFuture: !row.dataset.c }); }
+  });
+  function famFormOpen() { tmpFam = famClone(); renderFamForm(); }
+  function famFormSave() {
+    tmpFam.kids = tmpFam.kids.filter(k => k.name || k.bday); tmpFam.custom = tmpFam.custom.filter(c => c.name || c.date);
+    if (JSON.stringify(tmpFam) === JSON.stringify(FAM)) return false;
+    FAM = tmpFam; saveFam(); renderFam(); try { calQueue(); } catch (e) {} famChecks(); return true;
+  }
+
+  // مزامنة مناسبات العيلة مع Google Calendar (حدث سنوي طول اليوم + تذكير قبلها)
+  async function calSyncFam(base) {
+    const map = JSON.parse(store.get('famCal') || '{}'), want = {};
+    for (const e of famEvents()) {
+      const nx = e.next, end = new Date(nx.getTime() + DAYMS), lead = FAM.lead;
+      const ev = { summary: `${e.ico} ${e.title}`, description: (famSub(e) ? famSub(e) + '\n' : '') + e.tip + '\n\n— من Keep Awake',
+        start: { date: dayKey(nx) }, end: { date: dayKey(end) }, recurrence: ['RRULE:FREQ=YEARLY'], transparency: 'transparent',
+        reminders: { useDefault: false, overrides: [{ method: 'email', minutes: lead * 1440 - 540 }, { method: 'popup', minutes: lead * 1440 - 540 }, { method: 'popup', minutes: 900 }, { method: 'email', minutes: 900 }] } };
+      const sig = JSON.stringify([ev.summary, e.date, lead]);
+      want[e.id] = 1;
+      const cur = map[e.id];
+      if (cur && cur.sig === sig) continue;
+      try {
+        if (cur && cur.id) { try { await gJSON(`${base}/${cur.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ev) }); map[e.id] = { id: cur.id, sig }; continue; } catch (er) { if (er.status !== 404 && er.status !== 410) throw er; } }
+        map[e.id] = { id: (await gJSON(base, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ev) })).id, sig };
+      } catch (er) { console.warn('famcal', er); }
+    }
+    for (const id in map) if (!want[id]) { try { await gJSON(`${base}/${map[id].id}`, { method: 'DELETE' }); } catch (er) {} delete map[id]; }
+    store.set('famCal', JSON.stringify(map));
+  }
+  renderFam();
+
   /* ========= مزامنة الإعدادات + أول ما الصفحة تفتح ========= */
   function settingsChanged() { store.set('setUpd', String(Date.now())); try { markDirty(); } catch (e) {} }
   // لو مسجّل: أول ضغطة في الصفحة بتجيب آخر نسخة من Drive (جوجل محتاج ضغطة منك)
-  let gStartup = !!store.get('gConnected') && location.protocol !== 'file:';
-  document.addEventListener('pointerdown', () => {
-    if (!gStartup) return; gStartup = false;
-    if (Date.now() - (+store.get('gLastSync') || 0) < 3 * 60000) return;
-    syncUp('').then(() => { const el = $('nFoot'); if (el) renderNotesFoot(); }).catch(() => {});
-  }, true);
+  // أول ما الصفحة تفتح: الصورة والاسم بيظهروا فوراً، ولو التوكن لسه صالح بنزامن من غير ما نطلب منك حاجة
+  try { renderGState(); } catch (e) {}
+  if (store.get('gConnected') && location.protocol !== 'file:' && Date.now() - (+store.get('gLastSync') || 0) > 3 * 60000) {
+    if (tokenValid()) setTimeout(() => syncUp('').then(() => renderNotesFoot()).catch(() => {}), 1500);
+    else askSyncTap();
+  }
 
   /* ========= التحديث التلقائي للأبليكيشن ========= */
   async function checkUpdate(manual) {
@@ -679,7 +830,13 @@
   }
   setInterval(() => checkUpdate(false), 24 * 3600 * 1000);
   setTimeout(() => checkUpdate(false), 20000);
-  if (sessionStorage.getItem('resumeAwake')) { sessionStorage.removeItem('resumeAwake'); setTimeout(() => { if (!active) start(); }, 800); }
+  // لو كانت شغالة قبل الريفرش: ترجع تشتغل لوحدها، ولو كانت مقفولة تفضل مقفولة
+  if (sessionStorage.getItem('resumeAwake') || store.get('awakeOn')) {
+    sessionStorage.removeItem('resumeAwake');
+    const resume = () => { if (!active) start(true); };
+    if (document.hidden) document.addEventListener('visibilitychange', function f() { if (!document.hidden) { document.removeEventListener('visibilitychange', f); setTimeout(resume, 300); } });
+    else setTimeout(resume, 600);
+  }
 
   /* ========= اختصارات الكيبورد ========= */
   document.addEventListener('keydown', e => {

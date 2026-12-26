@@ -8,7 +8,7 @@
   const DAYMS = 864e5, HOUR = 3600e3;
   // ⚙️ حط هنا الـ Client ID بتاع جوجل بعد ما تعمله (شوف الخطوات)، وساعتها مش هتحتاج تكتبه في أي جهاز
   const GOOGLE_CLIENT_ID = '454502816103-ld2bfqv3vmmem8oj02bmo3j6nl5m1cq0.apps.googleusercontent.com';
-  const APP_VERSION = '2026.12.26-2325';
+  const APP_VERSION = '2026.12.26-2341';
   let NICK = store.get('nick') || 'صاحبي', UNAME = store.get('uname') || '';
   const FLAG = '<svg class="flag" viewBox="0 0 30 20" aria-label="علم مصر"><rect width="30" height="20" fill="#000"/><rect width="30" height="13.34" fill="#fff"/><rect width="30" height="6.67" fill="#ce1126"/><circle cx="15" cy="10" r="2.3" fill="#c09300"/></svg>';
   // كاش: بيحفظ الرد في المتصفح وميطلبش من النت تاني غير لما المدة تخلص
@@ -691,18 +691,18 @@
       return true;
     } catch (e) { return false; }
   }
-  async function start() {
+  async function start(quiet) {
     if (!(await requestLock())) { $('awSub').textContent = 'المتصفح ده مش بيدعمها 😕'; return; }
-    active = true; startTime = Date.now();
+    active = true; startTime = quiet && +store.get('awakeSince') || Date.now();
+    store.set('awakeOn', '1'); store.set('awakeSince', String(startTime));
     aw.classList.add('on'); aw.setAttribute('aria-pressed', 'true');
     $('awTitle').textContent = 'الشاشة صاحية 👀';
     const r = aw.getBoundingClientRect();
-    confetti(30, r.left + r.width / 2, r.top + r.height / 2);
-    toast(`👁 تمام يا ${NICK}، الشاشة مش هتقفل`);
+    if (!quiet) { confetti(30, r.left + r.width / 2, r.top + r.height / 2); toast(`👁 تمام يا ${NICK}، الشاشة مش هتقفل`); }
     tick = setInterval(update, 1000); update();
   }
   async function stop() {
-    active = false;
+    active = false; store.set('awakeOn', '');
     if (wakeLock) { await wakeLock.release(); wakeLock = null; }
     if (fallbackVideo) { fallbackVideo.remove(); fallbackVideo = null; }
     clearInterval(tick);
@@ -717,7 +717,7 @@
     document.title = `👁 صاحي ${t}`;
     if (s % 10 === 0 && !wakeLock && 'wakeLock' in navigator && document.visibilityState === 'visible') requestLock();
     if (s > 0 && s % 3600 === 0 && s % 86400 !== 0) toast(`💧 بقالك ساعة قاعد… قوم اتمشى شوية واشرب مية يا ${NICK}`, 6000);
-    if (s > 0 && s % 86400 === 0) toast('🔄 بقالك 24 ساعة شغال… اعمل ريفرش ممكن يكون فيه جديد', 60000, { label: 'ريفرش', fn: () => { sessionStorage.setItem('resumeAwake', '1'); location.reload(); } });
+    if (s > 0 && s % 86400 === 0) toast('🔄 بقالك 24 ساعة شغال… اعمل ريفرش ممكن يكون فيه جديد', 60000, { label: 'ريفرش', fn: () => { store.set('awakeSince', String(Date.now())); location.reload(); } });
   }
   document.addEventListener('visibilitychange', () => {
     if (active && document.visibilityState === 'visible' && !wakeLock) requestLock();

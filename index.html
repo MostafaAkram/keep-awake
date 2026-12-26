@@ -59,6 +59,7 @@
   <button class="nav-i" data-t="s-notes"><span>📝</span><span class="lbl">النوت</span></button>
   <div class="nav-sep"></div>
   <button class="nav-i" data-t="s-hol"><span>🏖️</span><span class="lbl">الإجازات الرسمية</span></button>
+  <button class="nav-i" data-t="s-fam" id="navFam" hidden><span>💝</span><span class="lbl">مناسباتك</span></button>
   <button class="nav-i" data-t="s-day"><span>✨</span><span class="lbl">يومك والمناسبات</span></button>
 </nav>
 
@@ -169,6 +170,12 @@
     <div class="w-foot">الأعياد الهجرية تقريبية وبتتحدد بالرؤية، والحكومة ممكن ترحّل إجازات نص الأسبوع ليوم الخميس</div>
   </section>
 
+  <!-- مناسباتك -->
+  <section class="glass widget fam-w" id="s-fam" hidden>
+    <div class="w-head"><span>💝 مناسباتك</span><button class="w-btn" id="fmEdit" title="عدّل المناسبات">✏️ عدّل</button></div>
+    <div class="fm-list" id="fmList"></div>
+  </section>
+
   <!-- يومك -->
   <section class="glass widget day-w" id="s-day">
     <div class="w-head"><span>✨ يومك</span><span class="h-acts"><span class="w-sub" id="dayName"></span><button class="rf" id="rfDay" title="حدّث دلوقتي" aria-label="تحديث"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button></span></div>
@@ -215,6 +222,7 @@
     </div>
     <div class="nt-quick"><input id="tQuick"><button class="nt-quick-btn" id="tPick" title="اختار ميعاد">📅</button></div>
     <div class="nt-parse" id="tParse" hidden></div>
+    <div class="fam-up" id="famUp" hidden></div>
     <div class="tk-list" id="tList"></div>
   </section>
 
@@ -296,6 +304,20 @@
   </div>
 </div>
 
+<!-- تذكرة مهمة -->
+<div class="modal" id="famPop" hidden>
+  <div class="m-card fp-card">
+    <div class="fp-ribbon">🔔 تذكرة مهمة</div>
+    <div class="fp-ico" id="fpIco"></div>
+    <h2 id="fpTitle"></h2>
+    <p id="fpWhen"></p>
+    <div class="fp-count" id="fpCount"></div>
+    <div class="fp-sub" id="fpSub"></div>
+    <div class="fp-tip" id="fpTip"></div>
+    <div class="m-acts" style="justify-content:center"><button class="m-btn ghost" id="fpLater">فكّرني بكرة</button><button class="m-btn pri" id="fpOk">تمام، مش هنسى 👍</button></div>
+  </div>
+</div>
+
 <!-- ملخص الصبح -->
 <div class="modal" id="mornModal" hidden>
   <div class="m-card morn-card">
@@ -325,6 +347,29 @@
         <label class="m-field"><span>اللقب اللي يظهرلك في الصفحة ✨</span><input id="fNick" placeholder="مثلاً: درشو" maxlength="20"></label>
         <div class="m-field"><span>🎂 تاريخ ميلادك (اختياري، عشان نحتفل بيك 🎉)</span><button type="button" class="m-date" id="fBday">📅 اختار تاريخ ميلادك</button></div>
         <div class="m-preview" id="fPrev"></div>
+      </div>
+      <div class="m-sec" id="famSec">
+        <div class="m-sec-h">💝 العيلة والمناسبات</div>
+        <div class="m-note">المناسبات المهمة بتظهرلك في الصفحة، وبفكّرك بيها قبلها بكام يوم بتذكرة مهمة 🔔</div>
+        <div class="nd-row"><span>💍 متجوز؟</span><div class="nd-seg" id="famMar"><button type="button" data-v="1">أيوه</button><button type="button" data-v="0">لأ</button></div></div>
+        <div id="famMarried" hidden>
+          <div class="fam-box">
+            <div class="fam-sp"><div class="mini-seg" id="famSpG"><button type="button" data-v="f" title="مراتي">👩</button><button type="button" data-v="m" title="جوزي">👨</button></div><input class="fam-in" id="famSpName" maxlength="30"></div>
+            <div class="fam-dates" id="famSpDates">
+              <button type="button" class="m-date sm" data-k="bday" data-ico="🎂" data-ph="عيد ميلادها"></button>
+              <button type="button" class="m-date sm" data-k="engage" data-ico="💍" data-ph="الخطوبة"></button>
+              <button type="button" class="m-date sm" data-k="fatha" data-ico="🤲" data-ph="قراية الفاتحة"></button>
+              <button type="button" class="m-date sm" data-k="wedding" data-ico="💒" data-ph="الفرح / كتب الكتاب"></button>
+            </div>
+          </div>
+          <div class="fam-h">👶 الأولاد</div>
+          <div id="famKids"></div>
+          <button type="button" class="fam-add" id="famAddKid">＋ ضيف ابن أو بنت</button>
+        </div>
+        <div class="fam-h">⭐ مناسبات تانية تهمك <small>زي عيد ميلاد ماما أو أي ذكرى مهمة</small></div>
+        <div id="famCustom"></div>
+        <button type="button" class="fam-add" id="famAddC">＋ ضيف مناسبة</button>
+        <div class="nd-row"><span>🔔 فكّرني قبلها بـ</span><div class="nd-seg" id="famLead"><button type="button" data-v="1">يوم</button><button type="button" data-v="2">يومين</button><button type="button" data-v="3">3 أيام</button><button type="button" data-v="7">أسبوع</button></div></div>
       </div>
     </div>
 

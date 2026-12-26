@@ -619,6 +619,8 @@
     const ev = upcoming(24), late = tasks.filter(isLate);
     let html = '';
     if (late.length) html += '<div class="rp-h">فات ميعادها</div>' + late.map(t => `<button class="rp-item late" data-id="${t.id}"><span class="rp-t">⏰</span><span class="rp-m"><b>${esc(t.title)}</b><small>${whenAr(t.when)}</small></span></button>`).join('');
+    const fn = famEvents().filter(e => e.days <= Math.max(FAM.lead, 1));
+    if (fn.length) html += '<div class="rp-h">💝 مناسبات قريبة</div>' + fn.map(e => `<button class="rp-item fam"><span class="rp-t">${e.ico} ${famWhen(e.days)}</span><span class="rp-m"><b>${esc(e.title)}</b><small>${esc(famSub(e) || e.tip)}</small></span></button>`).join('');
     if (ev.length) html += '<div class="rp-h">جاي في الـ 24 ساعة الجاية</div>' + ev.map(x => `<button class="rp-item" ${x.id ? `data-id="${x.id}"` : ''}><span class="rp-t">${x.ico} ${fmt12(new Date(x.t))}</span><span class="rp-m"><b>${esc(x.title)}</b><small>${dayLbl(x.t)} • ${esc(x.sub)}</small></span></button>`).join('');
     $('remPopList').innerHTML = html || '<div class="rp-empty">🎉 مفيش حاجة جاية<br><small>ضيف مهمة بميعاد وأنا أفكرك</small></div>';
   }
@@ -633,7 +635,7 @@
   document.addEventListener('click', () => { $('remPop').hidden = true; });
 
   /* ---- مركز الإشعارات ---- */
-  const NCAT = { rem: '🔔 المهام والتذكيرات', adhan: '🕌 الأذان', kahf: '📖 سورة الكهف (ليلة الجمعة)', ramadan: '🍽️ الفطار والسحور في رمضان', occ: '🎉 المناسبات والإجازات وعيد الميلاد', weather: '🌧️ المطر' };
+  const NCAT = { rem: '🔔 المهام والتذكيرات', adhan: '🕌 الأذان', kahf: '📖 سورة الكهف (ليلة الجمعة)', ramadan: '🍽️ الفطار والسحور في رمضان', occ: '🎉 المناسبات والإجازات وعيد الميلاد', weather: '🌧️ المطر', fam: '💝 مناسبات العيلة' };
   const notifOn = c => c === 'adhan' ? bellOn : store.get('nf-' + c) !== 'off';
   function softBeep() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.12, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + .6); o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + .6); } catch (e) {} }
   async function notify(cat, title, body, o = {}) {
@@ -689,7 +691,7 @@
 
   /* ---- النسخة الاحتياطية + الدمج بين الأجهزة ---- */
   function backupPayload() {
-    return { app: 'keep-awake', v: 4, savedAt: Date.now(), name: UNAME, nick: NICK, bday: BDAY, profUpd: +store.get('profUpd') || 0,
+    return { app: 'keep-awake', v: 4, savedAt: Date.now(), name: UNAME, nick: NICK, bday: BDAY, family: FAM, profUpd: +store.get('profUpd') || 0,
              notes: notes.filter(n => !n._draft), tasks: tasks.map(({ _st, ...t }) => t), deleted: notesDel, lockMeta: lockMeta(), setUpd: +store.get('setUpd') || 0,
              settings: { theme: root.dataset.theme, hoff: hOff, bell: bellOn, imsOpen, fx: store.get('fx') || 'on', gEvery: store.get('gEvery') || '6',
                          nf: Object.fromEntries(Object.keys(NCAT).map(k => [k, store.get('nf-' + k) || 'on'])), cal: store.get('calSync') || '' } };
@@ -712,6 +714,7 @@
     if (!Array.isArray(b) && ((b.profUpd || 0) > (+store.get('profUpd') || 0) || !store.get('nick'))) {
       if (b.nick) { UNAME = b.name || ''; NICK = b.nick; store.set('uname', UNAME); store.set('nick', NICK); }
       if (b.bday !== undefined) { BDAY = b.bday || ''; store.set('bday', BDAY); }
+      if (b.family) { try { FAM = { ...FAM_DEF, ...b.family }; saveFam(); renderFam(); } catch (e) {} }
       store.set('profUpd', String(b.profUpd || Date.now()));
     }
     if (!Array.isArray(b) && b.settings && (b.setUpd || 0) > (+store.get('setUpd') || 0)) {
@@ -757,7 +760,7 @@
   }
   async function calSync(interactive) {
     if (!calOn() || calRunning || !store.get('gConnected')) return;
-    if (!tokenValid() || !(gTokScope || '').includes('calendar')) { if (!interactive) { gPendingGesture = true; return; } }
+    if (!tokenValid() || !(gTokScope || '').includes('calendar')) { if (!interactive) { askSyncTap(); return; } }
     calRunning = true;
     try {
       await getToken('');
@@ -773,6 +776,7 @@
           } else if (!want && t.calId) { try { await gJSON(`${base}/${t.calId}`, { method: 'DELETE' }); } catch (e) {} t.calId = null; t.calSig = null; }
         } catch (e) { console.warn('cal', e); }
       }
+      try { await calSyncFam(base); } catch (e) { console.warn(e); }
       const gone = JSON.parse(store.get('calDel') || '[]');
       for (const id of gone) { try { await gJSON(`${base}/${id}`, { method: 'DELETE' }); } catch (e) {} }
       store.set('calDel', '[]'); store.set('tasks', JSON.stringify(tasks)); renderTasks();
@@ -785,6 +789,13 @@
   const DRIVE_FILE = 'Keep Awake Backup.json';
   let gTokScope = '';
   let gTok = null, gTokExp = 0, gSyncing = false, gPendingGesture = false, gDeb = null;
+  // التوكن بيتحفظ (ساعة) عشان الريفرش ميطلبش منك تسجّل تاني
+  try { const c = JSON.parse(store.get('gTokC') || 'null'); if (c && c.e > Date.now() + 60000 && store.get('gConnected')) { gTok = c.t; gTokExp = c.e; gTokScope = c.s || ''; } } catch (e) {}
+  let gTapAsked = false;
+  function askSyncTap() {
+    if (gTapAsked || !store.get('gConnected')) return; gTapAsked = true;
+    setTimeout(() => toast('☁️ عشان أجيب آخر بياناتك من Drive', 12000, { label: 'زامن دلوقتي', fn: () => syncUp('').then(() => toast('✓ اتزامن')).catch(() => {}) }), 2500);
+  }
   const tokenValid = () => gTok && Date.now() < gTokExp - 60000;
   function loadGIS() {
     if (window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
@@ -797,7 +808,8 @@
       try { await loadGIS(); } catch (e) { return rej(e); }
       const client = google.accounts.oauth2.initTokenClient({
         client_id: cid, scope: 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email' + (calOn() ? ' ' + CAL_SCOPE : ''), include_granted_scopes: true,
-        callback: r => { if (r.error) return rej(r); gTok = r.access_token; gTokScope = r.scope || ''; gTokExp = Date.now() + r.expires_in * 1000; res(gTok); },
+        callback: r => { if (r.error) return rej(r); gTok = r.access_token; gTokScope = r.scope || ''; gTokExp = Date.now() + r.expires_in * 1000; store.set('gTokC', JSON.stringify({ t: gTok, e: gTokExp, s: gTokScope })); res(gTok); },
+        hint: store.get('gEmail') || undefined,
         error_callback: e => rej(e)
       });
       client.requestAccessToken({ prompt });
@@ -855,11 +867,10 @@
     const every = (+store.get('gEvery') || 6) * HOUR, last = +store.get('gLastSync') || 0;
     const due = Date.now() - last >= every || (store.get('gDirty') && tokenValid());
     if (!due) return;
-    if (!tokenValid() && !fromGesture) { gPendingGesture = true; return; } // جوجل محتاج ضغطة منك عشان يجدد الدخول
+    if (!tokenValid() && !fromGesture) { askSyncTap(); return; } // جوجل محتاج ضغطة منك عشان يجدد الدخول
     try { await syncUp(''); } catch (e) {}
   }
   setInterval(() => autoSync(false), 10 * 60 * 1000);
-  document.addEventListener('pointerdown', () => { if (gPendingGesture) { gPendingGesture = false; autoSync(true); } }, true);
   function renderGState(err) {
     const st = $('gState'), con = !!store.get('gConnected'), last = +store.get('gLastSync') || 0;
     $('gProfile').hidden = !con; $('gConnect').hidden = con; $('cidField').hidden = con || !!GOOGLE_CLIENT_ID;
@@ -906,7 +917,7 @@
   });
   $('gOut').addEventListener('click', () => {
     try { if (gTok && window.google) google.accounts.oauth2.revoke(gTok); } catch (e) {}
-    gTok = null; ['gConnected', 'gEmail', 'gName', 'gPic', 'gFileId', 'gLastSync'].forEach(k => store.set(k, ''));
+    gTok = null; ['gConnected', 'gEmail', 'gName', 'gPic', 'gFileId', 'gLastSync', 'gTokC'].forEach(k => store.set(k, ''));
     renderGState(); toast('اتسجّل الخروج، والنوت لسه موجودة هنا على الجهاز');
   });
 
