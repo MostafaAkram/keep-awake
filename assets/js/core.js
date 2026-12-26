@@ -8,7 +8,9 @@
   const DAYMS = 864e5, HOUR = 3600e3;
   // ⚙️ حط هنا الـ Client ID بتاع جوجل بعد ما تعمله (شوف الخطوات)، وساعتها مش هتحتاج تكتبه في أي جهاز
   const GOOGLE_CLIENT_ID = '454502816103-ld2bfqv3vmmem8oj02bmo3j6nl5m1cq0.apps.googleusercontent.com';
-  const APP_VERSION = '2026.12.26-2350';
+  // ⚙️ رابط سيرفر Cloudflare اللي بيجدد دخول جوجل في الخلفية (سيبه فاضي لو لسه معملتوش)
+  const TOKEN_SERVER = '';
+  const APP_VERSION = '2026.12.26-2358';
   let NICK = store.get('nick') || 'صاحبي', UNAME = store.get('uname') || '';
   const FLAG = '<svg class="flag" viewBox="0 0 30 20" aria-label="علم مصر"><rect width="30" height="20" fill="#000"/><rect width="30" height="13.34" fill="#fff"/><rect width="30" height="6.67" fill="#ce1126"/><circle cx="15" cy="10" r="2.3" fill="#c09300"/></svg>';
   // كاش: بيحفظ الرد في المتصفح وميطلبش من النت تاني غير لما المدة تخلص
@@ -82,11 +84,85 @@
   try { hijriFmt = new Intl.DateTimeFormat('ar-EG-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) {}
   try { hNum = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { day: 'numeric', month: 'numeric', year: 'numeric' }); hNum.formatToParts(new Date()); } catch (e) { hNum = null; }
   let hOff = +(store.get('hoff') || 0);
+  // أول مرة بعد نظام مصر الجديد: نصفّر الضبط اليدوي القديم (كان معمول على تقويم السعودية)
+  if (!store.get('hEngine2')) { store.set('hEngine2', '1'); if (hOff) { hOff = 0; store.set('hoff', '0'); store.set('setUpd', String(Date.now())); store.set('gDirty', '1'); } }
   const hShift = d => new Date(d.getTime() - hOff * DAYMS);
-  function hParts(d) {
-    const p = hNum.formatToParts(hShift(d)), g = t => parseInt(p.find(x => x.type === t).value, 10);
-    return { d: g('day'), m: g('month'), y: g('year') };
+  const HM = ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'];
+  let hMode = store.get('hcal') || 'eg';           // eg = مصر (حساب فلكي + دار الإفتاء) • sa = السعودية (أم القرى)
+  let hOvr = {}; try { hOvr = JSON.parse(store.get('hOvr') || '{}'); } catch (e) {}
+  let hStarts = null;
+  const noonT = d => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12).getTime();
+  const keyT = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d, 12).getTime(); };
+  const tKey = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+  const hk = (y, m) => `${y}-${pad(m)}`;
+  function umqParts(d) { const p = hNum.formatToParts(d), g = t => parseInt(p.find(x => x.type === t).value, 10); return { d: g('day'), m: g('month'), y: g('year') }; }
+  // بداية الشهور في مصر: الهلال يتولد قبل المغرب في القاهرة، ويغرب بعد الشمس بـ 5 دقايق على الأقل
+  const EG_OBS = { lat: 30.0444, lon: 31.2357, h: 23 }, EG_LAG = 5;
+  function egCompute(from, n) {
+    const A = window.Astronomy, obs = new A.Observer(EG_OBS.lat, EG_OBS.lon, EG_OBS.h);
+    const cairo = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }), out = [];
+    let t = A.MakeTime(from);
+    for (let i = 0; i < n; i++) {
+      const nm = A.SearchMoonPhase(0, t, 40); if (!nm) break;
+      const D = cairo.format(nm.date), noonUtc = new Date(D + 'T10:00:00Z');
+      const ss = A.SearchRiseSet('Sun', obs, -1, noonUtc, 1);
+      const ms = ss && A.SearchRiseSet('Moon', obs, -1, new Date(ss.date.getTime() - 3 * 3600e3), 1);
+      const ok = ss && nm.date < ss.date && ms && (ms.date - ss.date) / 6e4 >= EG_LAG;
+      const st = keyT(D) + (ok ? 1 : 2) * DAYMS, p = umqParts(new Date(st + 14 * DAYMS));
+      out.push({ y: p.y, m: p.m, t: st, lag: ms && ss ? Math.round((ms.date - ss.date) / 6e4) : null });
+      t = A.MakeTime(new Date(nm.date.getTime() + 20 * DAYMS));
+    }
+    return out;
   }
+  function umqStarts(fromT, days) {
+    const out = [];
+    for (let i = 0; i <= days; i++) { const t = fromT + i * DAYMS, p = umqParts(new Date(t)); if (p.d === 1) out.push({ y: p.y, m: p.m, t }); }
+    return out;
+  }
+  function buildStarts() {
+    hStarts = null; if (!hNum) return;
+    const fromT = noonT(new Date()) - 420 * DAYMS;
+    let list = null;
+    if (hMode === 'eg' && window.Astronomy) {
+      try {
+        const c = JSON.parse(store.get('hEgCache') || 'null');
+        if (c && c.v === 2 && c.from <= fromT + 30 * DAYMS && c.list[c.list.length - 1].t > noonT(new Date()) + 700 * DAYMS) list = c.list;
+        else { list = egCompute(new Date(fromT), 42); store.set('hEgCache', JSON.stringify({ v: 2, from: fromT, list })); }
+      } catch (e) { console.warn('hijri', e); list = null; }
+    }
+    if (!list) list = umqStarts(fromT, 1250);
+    const ov = (hOvr[hMode === 'eg' ? 'egypt' : 'saudi']) || {};
+    list = list.map(x => ov[hk(x.y, x.m)] ? { ...x, t: keyT(ov[hk(x.y, x.m)]), ok: 1 } : x);
+    Object.entries(ov).forEach(([k, v]) => { const [y, m] = k.split('-').map(Number); if (!list.some(x => x.y === y && x.m === m)) list.push({ y, m, t: keyT(v), ok: 1 }); });
+    hStarts = list.sort((a, b) => a.t - b.t);
+  }
+  function hParts(d) {
+    const dt = hShift(d), t = noonT(dt);
+    if (hStarts && hStarts.length && t >= hStarts[0].t && t < hStarts[hStarts.length - 1].t + 29 * DAYMS) {
+      let s = hStarts[0]; for (const x of hStarts) { if (x.t <= t) s = x; else break; }
+      return { d: Math.round((t - s.t) / DAYMS) + 1, m: s.m, y: s.y };
+    }
+    return umqParts(dt);
+  }
+  const hFmt = d => { const p = hParts(d); return `${p.d} ${HM[p.m - 1]} ${p.y} هـ`; };
+  // الشهر ده اتأكد رسمي؟ (موجود في hijri.json)
+  const hConfirmed = d => { const p = hParts(d), ov = hOvr[hMode === 'eg' ? 'egypt' : 'saudi'] || {}; return !!ov[hk(p.y, p.m)]; };
+  buildStarts();
+  // التأكيد الرسمي من الريبو (بتتحدّث كل 6 ساعات)
+  async function loadHijriOverrides(force) {
+    try {
+      const c = await cachedJSON('hijri', 'hijri.json?d=' + new Date().toDateString().replace(/ /g, ''), 6 * HOUR, force);
+      const nv = JSON.stringify(c.data || {});
+      if (nv !== JSON.stringify(hOvr)) { hOvr = c.data || {}; store.set('hOvr', nv); hRefreshAll(); }
+    } catch (e) {}
+  }
+  function hRefreshAll() {
+    buildStarts();
+    try { renderHijri(); tickClock(); renderHolidays(); } catch (e) {}
+    try { zPeriod = null; buildAzkar(); } catch (e) {}
+    try { renderHOff(); renderImsakiya(); renderDhj(); renderDecor(true); } catch (e) {}
+  }
+  setTimeout(() => loadHijriOverrides(false), 2000);
   let hTable = [], inRamadan = false;
   function buildHTable() {
     const base = noon(new Date()); hTable = [];
@@ -152,7 +228,7 @@
     $('ss').textContent = pad(d.getSeconds());
     $('ampm').textContent = h < 12 ? 'ص' : 'م';
     $('gDate').textContent = d.toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-    $('hDate').textContent = hijriFmt ? hijriFmt.format(hShift(d)) : '';
+    $('hDate').textContent = hNum ? hFmt(d) : '';
     $('dayName').textContent = d.toLocaleDateString('ar-EG', { weekday: 'long' });
     greetText =
       h < 5 ? `سهران ليه يا ${NICK}؟ 🌙` :
@@ -784,7 +860,7 @@
     const cls = now ? 'h-item now' : h.days <= 3 ? 'h-item near soon' : h.days <= 10 ? 'h-item near' : 'h-item';
     const left = now ? '<b class="txt">النهارده 🎊</b>' : h.days === 1 ? '<b class="txt">بكرة</b>' : h.days === 2 ? '<b class="txt">بعد يومين</b>'
                : `<b>${h.days}</b><small>${h.days <= 10 ? 'أيام' : 'يوم'}</small>`;
-    return `<li class="${cls}"><span class="h-ico">${h.i}</span><div class="h-main"><b>${h.n}</b><small>${fullDate(h.date)} • ${durAr(h.len)}${h.hijri ? ' • تقريبي' : ''}</small>${mayMove(h) ? '<span class="h-move">↪️ جاية نص الأسبوع، ممكن تترحّل للخميس</span>' : ''}</div><div class="h-left">${left}</div></li>`;
+    return `<li class="${cls}"><span class="h-ico">${h.i}</span><div class="h-main"><b>${h.n}</b><small>${fullDate(h.date)} • ${durAr(h.len)}${h.hijri ? (hConfirmed(h.date) ? ' • ✅ رسمي' : ' • تقريبي') : ''}</small>${mayMove(h) ? '<span class="h-move">↪️ جاية نص الأسبوع، ممكن تترحّل للخميس</span>' : ''}</div><div class="h-left">${left}</div></li>`;
   }
   function renderHolidays() {
     const all = getHolidays(), list = all.filter(h => !h.past), past = all.filter(h => h.past).reverse();
@@ -804,7 +880,7 @@
       b.hidden = false; b.classList.toggle('urgent', nx.days <= 3);
       $('hbEmoji').innerHTML = on ? '🏖️' : nx.days === 1 ? '🥳' : nx.i;
       $('hbTitle').textContent = on ? `إنت في إجازة يا ${NICK} — ${nx.n}` : nx.days === 1 ? `بكرة إجازة يا ${NICK}! ${nx.n}` : `إجازة ${nx.n} قرّبت 🎉`;
-      $('hbSub').textContent = `${fullDate(nx.date)} • ${durAr(nx.len)}${nx.hijri ? ' (تقريبي)' : ''}${mayMove(nx) ? ' • ممكن تترحّل للخميس' : ''}`;
+      $('hbSub').textContent = `${fullDate(nx.date)} • ${durAr(nx.len)}${nx.hijri && !hConfirmed(nx.date) ? ' (تقريبي)' : ''}${mayMove(nx) ? ' • ممكن تترحّل للخميس' : ''}`;
       $('hbCount').innerHTML = on ? '<b>🎊</b>' : `<b>${nx.days}</b><small>${nx.days === 1 ? 'يوم' : nx.days === 2 ? 'يومين' : 'أيام'}</small>`;
       const key = new Date().toDateString() + nx.n;
       if (nx.days <= 7 && store.get('holToast') !== key) {

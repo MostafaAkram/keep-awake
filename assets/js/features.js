@@ -620,7 +620,7 @@
   function openMorning(force) {
     const now = new Date(), h = now.getHours();
     $('mnGreet').textContent = greetFor(h, NICK);
-    $('mnDate').textContent = now.toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' }) + (hijriFmt ? ' • ' + hijriFmt.format(hShift(now)) : '');
+    $('mnDate').textContent = now.toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' }) + (hNum ? ' • ' + hFmt(now) : '');
     // الطقس
     let wx = '<small>بيحمّل…</small>';
     if (fcDays[0] && wxData) {
@@ -811,7 +811,7 @@
   // أول ما الصفحة تفتح: الصورة والاسم بيظهروا فوراً، ولو التوكن لسه صالح بنزامن من غير ما نطلب منك حاجة
   try { renderGState(); } catch (e) {}
   if (store.get('gConnected') && location.protocol !== 'file:') {
-    if (!tokenValid()) askSyncTap();
+    if (!canSilent()) askSyncTap();
     else setTimeout(() => (store.get('gDirty') ? autoSync() : pullIfChanged()).then(() => renderNotesFoot()).catch(() => {}), 1200);
   }
 

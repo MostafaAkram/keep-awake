@@ -405,12 +405,14 @@
 
     <div class="set-pane" data-p="prefs" hidden>
       <div class="m-sec">
-        <div class="m-sec-h">🌙 ضبط التاريخ الهجري حسب الرؤية</div>
+        <div class="m-sec-h">🌙 التاريخ الهجري ورمضان والعيد</div>
+        <div class="m-row"><span>الحساب على</span><div class="m-seg" id="hCalSeg"><button data-v="eg">مصر</button><button data-v="sa">السعودية</button></div></div>
+        <div class="m-note" id="hCalNote"></div>
         <div class="m-row"><span id="hNow"></span><span class="adj-ctl"><button id="hMinus" title="ينقّص يوم">−</button><b id="hOffV">مظبوط</b><button id="hPlus" title="يزوّد يوم">+</button></span></div>
         <div class="adj-help">
           <b>+</b> بيزوّد التاريخ يوم (17 تبقى 18) لو الشهر بدأ <b>بدري</b> عن الحساب.<br>
           <b>−</b> بينقّص يوم (17 تبقى 16) لو الشهر بدأ <b>متأخر</b>، زي لو رمضان طلع يوم بعد الحساب.<br>
-          رمضان والعيد والإجازات والإمساكية كلهم بيتظبطوا معاه.
+          رمضان والعيد والإجازات والإمساكية كلهم بيتظبطوا معاه. (غالباً مش هتحتاجه، لأن الإعلان الرسمي بيتطبّق لوحده)
         </div>
       </div>
       <div class="m-sec">
@@ -478,6 +480,7 @@
   </div>
 </div>
 
+<script src="assets/js/astronomy.min.js"></script>
 <script src="assets/js/core.js"></script>
 <script src="assets/js/notes.js"></script>
 <script src="assets/js/features.js"></script>

@@ -693,7 +693,7 @@
   function backupPayload() {
     return { app: 'keep-awake', v: 4, savedAt: Date.now(), name: UNAME, nick: NICK, bday: BDAY, family: FAM, profUpd: +store.get('profUpd') || 0,
              notes: notes.filter(n => !n._draft), tasks: tasks.map(({ _st, ...t }) => t), deleted: notesDel, lockMeta: lockMeta(), setUpd: +store.get('setUpd') || 0,
-             settings: { theme: root.dataset.theme, hoff: hOff, bell: bellOn, imsOpen, fx: store.get('fx') || 'on', gEvery: store.get('gEvery') || '6',
+             settings: { theme: root.dataset.theme, hoff: hOff, hcal: hMode, bell: bellOn, imsOpen, fx: store.get('fx') || 'on', gEvery: store.get('gEvery') || '6',
                          nf: Object.fromEntries(Object.keys(NCAT).map(k => [k, store.get('nf-' + k) || 'on'])), cal: store.get('calSync') || '' } };
   }
   function mergeList(local, remote) {
@@ -720,7 +720,9 @@
     if (!Array.isArray(b) && b.settings && (b.setUpd || 0) > (+store.get('setUpd') || 0)) {
       const st = b.settings;
       if (st.theme) setTheme(st.theme);
-      if (typeof st.hoff === 'number') { hOff = st.hoff; store.set('hoff', hOff); renderHOff(); renderHijri(); }
+      if (typeof st.hoff === 'number') { hOff = st.hoff; store.set('hoff', hOff); }
+      if (st.hcal && st.hcal !== hMode) { hMode = st.hcal; store.set('hcal', hMode); }
+      if (typeof st.hoff === 'number' || st.hcal) hRefreshAll();
       if (typeof st.bell === 'boolean') { bellOn = st.bell; store.set('bell', bellOn ? '1' : '0'); renderBell(); }
       if (st.fx) { store.set('fx', st.fx); try { renderFxSeg(); renderDecor(true); } catch (e) {} }
       if (st.gEvery) store.set('gEvery', st.gEvery);
@@ -760,7 +762,7 @@
   }
   async function calSync(interactive) {
     if (!calOn() || calRunning || !store.get('gConnected')) return;
-    if (!tokenValid() || !(gTokScope || '').includes('calendar')) { if (!interactive) { askSyncTap(); return; } }
+    if (!interactive && !canSilent()) { askSyncTap(); return; }
     calRunning = true;
     try {
       await getToken('');
@@ -801,14 +803,46 @@
     if (window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
     return new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.onload = res; sc.onerror = rej; document.head.append(sc); });
   }
+  const needScope = () => !calOn() || (gTokScope || '').includes('calendar');
+  const SCOPES = () => 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email' + (calOn() ? ' ' + CAL_SCOPE : '');
+  function setTok(r) { gTok = r.access_token; gTokScope = r.scope || gTokScope; gTokExp = Date.now() + (r.expires_in || 3600) * 1000; store.set('gTokC', JSON.stringify({ t: gTok, e: gTokExp, s: gTokScope })); }
+  async function tokPost(path, body) {
+    const r = await fetch(TOKEN_SERVER.replace(/\/$/, '') + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({})); if (!r.ok || j.error) { const e = new Error(j.error || 'server'); e.error = j.error; throw e; } return j;
+  }
+  // نقدر نجيب مفتاح من غير ما نسألك؟ (لسه صالح، أو فيه سيرفر ومفتاح تجديد)
+  const canSilent = () => (tokenValid() && needScope()) || !!(TOKEN_SERVER && store.get('gRT') && (needScope() || (store.get('gRTScope') || '').includes('calendar')));
+  let refreshing = null;
+  async function silentRefresh() {
+    if (refreshing) return refreshing;
+    refreshing = tokPost('/refresh', { rt: store.get('gRT') }).then(r => { setTok(r); return gTok; })
+      .catch(e => { if (e.error === 'invalid_grant') { store.set('gRT', ''); } throw e; }).finally(() => { refreshing = null; });
+    return refreshing;
+  }
   function getToken(prompt) {
     return new Promise(async (res, rej) => {
-      if (tokenValid() && (!calOn() || (gTokScope || '').includes('calendar'))) return res(gTok);
+      if (tokenValid() && needScope()) return res(gTok);
+      if (TOKEN_SERVER && store.get('gRT') && (needScope() || (store.get('gRTScope') || '').includes('calendar'))) {
+        try { await silentRefresh(); if (needScope()) return res(gTok); } catch (e) {}
+      }
       const cid = GOOGLE_CLIENT_ID || store.get('gcid'); if (!cid) return rej(new Error('noid'));
       try { await loadGIS(); } catch (e) { return rej(e); }
+      if (TOKEN_SERVER) {
+        // دخول مرة واحدة: جوجل بيدي كود، والسيرفر بيبدّله بمفتاح + مفتاح تجديد متشفّر
+        const client = google.accounts.oauth2.initCodeClient({
+          client_id: cid, scope: SCOPES(), include_granted_scopes: true, ux_mode: 'popup', login_hint: store.get('gEmail') || undefined,
+          callback: async r => {
+            if (r.error) return rej(r);
+            try { const t = await tokPost('/exchange', { code: r.code }); setTok(t); if (t.rt) { store.set('gRT', t.rt); store.set('gRTScope', t.scope || ''); } res(gTok); }
+            catch (e) { rej(e); }
+          },
+          error_callback: e => rej(e)
+        });
+        return client.requestCode();
+      }
       const client = google.accounts.oauth2.initTokenClient({
-        client_id: cid, scope: 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email' + (calOn() ? ' ' + CAL_SCOPE : ''), include_granted_scopes: true,
-        callback: r => { if (r.error) return rej(r); gTok = r.access_token; gTokScope = r.scope || ''; gTokExp = Date.now() + r.expires_in * 1000; store.set('gTokC', JSON.stringify({ t: gTok, e: gTokExp, s: gTokScope })); res(gTok); },
+        client_id: cid, scope: SCOPES(), include_granted_scopes: true,
+        callback: r => { if (r.error) return rej(r); setTok(r); res(gTok); },
         hint: store.get('gEmail') || undefined,
         error_callback: e => rej(e)
       });
@@ -816,7 +850,8 @@
     });
   }
   async function gJSON(url, opt = {}) {
-    const r = await fetch(url, { ...opt, headers: { Authorization: 'Bearer ' + gTok, ...(opt.headers || {}) } });
+    let r = await fetch(url, { ...opt, headers: { Authorization: 'Bearer ' + gTok, ...(opt.headers || {}) } });
+    if (r.status === 401 && TOKEN_SERVER && store.get('gRT') && !opt._retry) { gTokExp = 0; try { await silentRefresh(); return gJSON(url, { ...opt, _retry: true }); } catch (e) {} }
     const j = r.status === 204 ? {} : await r.json().catch(() => ({}));
     if (!r.ok) { const e = new Error('drive'); e.status = r.status; e.body = j; throw e; }
     return j;
@@ -867,14 +902,15 @@
     if (!store.get('gConnected') || location.protocol === 'file:') return;
     if (gSyncing) { clearTimeout(gDeb); gDeb = setTimeout(autoSync, 3000); return; }
     if (!navigator.onLine) { renderSyncLive(); return; }
-    if (!tokenValid()) { askSyncTap(); return; }
+    if (!canSilent()) { askSyncTap(); return; }
     try { await syncUp(''); } catch (e) {} renderSyncLive();
   }
   // نشوف لو جهاز تاني غيّر حاجة (طلب صغير بيجيب تاريخ آخر تعديل بس)
   async function pullIfChanged() {
-    if (!store.get('gConnected') || gSyncing || !navigator.onLine || !tokenValid()) return;
+    if (!store.get('gConnected') || gSyncing || !navigator.onLine || !canSilent()) return;
     if (store.get('gDirty')) return autoSync();
     try {
+      await getToken('');
       const id = store.get('gFileId') || await driveFindId(); if (!id) return;
       const j = await gJSON(`https://www.googleapis.com/drive/v3/files/${id}?fields=modifiedTime`);
       const mt = Date.parse(j.modifiedTime) || 0;
@@ -934,8 +970,8 @@
     catch (e) { toast(e.message === 'nofile' ? 'مفيش نسخة على Drive لسه' : '😕 مش قادر أرجّع النسخة'); }
   });
   $('gOut').addEventListener('click', () => {
-    try { if (gTok && window.google) google.accounts.oauth2.revoke(gTok); } catch (e) {}
-    gTok = null; ['gConnected', 'gEmail', 'gName', 'gPic', 'gFileId', 'gLastSync', 'gTokC'].forEach(k => store.set(k, ''));
+    try { if (TOKEN_SERVER && store.get('gRT')) tokPost('/revoke', { rt: store.get('gRT') }).catch(() => {}); else if (gTok && window.google) google.accounts.oauth2.revoke(gTok); } catch (e) {}
+    gTok = null; ['gConnected', 'gEmail', 'gName', 'gPic', 'gFileId', 'gLastSync', 'gTokC', 'gRT', 'gRTScope'].forEach(k => store.set(k, ''));
     renderGState(); toast('اتسجّل الخروج، والنوت لسه موجودة هنا على الجهاز');
   });
 
