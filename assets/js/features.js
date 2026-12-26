@@ -810,9 +810,9 @@
   // لو مسجّل: أول ضغطة في الصفحة بتجيب آخر نسخة من Drive (جوجل محتاج ضغطة منك)
   // أول ما الصفحة تفتح: الصورة والاسم بيظهروا فوراً، ولو التوكن لسه صالح بنزامن من غير ما نطلب منك حاجة
   try { renderGState(); } catch (e) {}
-  if (store.get('gConnected') && location.protocol !== 'file:' && Date.now() - (+store.get('gLastSync') || 0) > 3 * 60000) {
-    if (tokenValid()) setTimeout(() => syncUp('').then(() => renderNotesFoot()).catch(() => {}), 1500);
-    else askSyncTap();
+  if (store.get('gConnected') && location.protocol !== 'file:') {
+    if (!tokenValid()) askSyncTap();
+    else setTimeout(() => (store.get('gDirty') ? autoSync() : pullIfChanged()).then(() => renderNotesFoot()).catch(() => {}), 1200);
   }
 
   /* ========= التحديث التلقائي للأبليكيشن ========= */

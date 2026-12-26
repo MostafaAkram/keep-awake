@@ -830,14 +830,14 @@
     const body = JSON.stringify(backupPayload());
     let id = store.get('gFileId') || await driveFindId();
     if (id) {
-      try { await gJSON(`https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=media`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body }); }
+      try { const r = await gJSON(`https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=media&fields=id,modifiedTime`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body }); store.set('gRemoteMod', String(Date.parse(r.modifiedTime) || Date.now())); }
       catch (e) { if (e.status === 404) id = null; else throw e; }
     }
     if (!id) {
       const fd = new FormData();
       fd.append('metadata', new Blob([JSON.stringify({ name: DRIVE_FILE, mimeType: 'application/json' })], { type: 'application/json' }));
       fd.append('file', new Blob([body], { type: 'application/json' }));
-      id = (await gJSON('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', body: fd })).id;
+      const r = await gJSON('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime', { method: 'POST', body: fd }); id = r.id; store.set('gRemoteMod', String(Date.parse(r.modifiedTime) || Date.now()));
     }
     store.set('gFileId', id); store.set('gLastSync', String(Date.now())); store.set('gDirty', '');
   }
@@ -850,7 +850,7 @@
   function markDirty() {
     store.set('gDirty', '1');
     if (!store.get('gConnected')) return;
-    clearTimeout(gDeb); gDeb = setTimeout(() => autoSync(false), 15000);
+    renderSyncLive(); clearTimeout(gDeb); gDeb = setTimeout(() => autoSync(false), 2500);
   }
   async function syncUp(prompt = '') {
     if (gSyncing) return; gSyncing = true;
@@ -862,15 +862,34 @@
     catch (e) { renderGState(e); throw e; }
     finally { gSyncing = false; }
   }
-  async function autoSync(fromGesture) {
-    if (!store.get('gConnected') || gSyncing) return;
-    const every = (+store.get('gEvery') || 6) * HOUR, last = +store.get('gLastSync') || 0;
-    const due = Date.now() - last >= every || (store.get('gDirty') && tokenValid());
-    if (!due) return;
-    if (!tokenValid() && !fromGesture) { askSyncTap(); return; } // جوجل محتاج ضغطة منك عشان يجدد الدخول
-    try { await syncUp(''); } catch (e) {}
+  // المزامنة: أول ما تغيّر أي حاجة بتترفع، ولو مفيش نت بتستنى لحد ما النت يرجع
+  async function autoSync() {
+    if (!store.get('gConnected') || location.protocol === 'file:') return;
+    if (gSyncing) { clearTimeout(gDeb); gDeb = setTimeout(autoSync, 3000); return; }
+    if (!navigator.onLine) { renderSyncLive(); return; }
+    if (!tokenValid()) { askSyncTap(); return; }
+    try { await syncUp(''); } catch (e) {} renderSyncLive();
   }
-  setInterval(() => autoSync(false), 10 * 60 * 1000);
+  // نشوف لو جهاز تاني غيّر حاجة (طلب صغير بيجيب تاريخ آخر تعديل بس)
+  async function pullIfChanged() {
+    if (!store.get('gConnected') || gSyncing || !navigator.onLine || !tokenValid()) return;
+    if (store.get('gDirty')) return autoSync();
+    try {
+      const id = store.get('gFileId') || await driveFindId(); if (!id) return;
+      const j = await gJSON(`https://www.googleapis.com/drive/v3/files/${id}?fields=modifiedTime`);
+      const mt = Date.parse(j.modifiedTime) || 0;
+      if (mt > (+store.get('gRemoteMod') || 0)) { mergeIn(await driveDownload()); store.set('gRemoteMod', String(mt)); store.set('gLastSync', String(Date.now())); renderGState(); }
+    } catch (e) {}
+  }
+  addEventListener('online', () => { renderSyncLive(); if (store.get('gDirty')) autoSync(); else pullIfChanged(); });
+  addEventListener('offline', renderSyncLive);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) pullIfChanged(); });
+  setInterval(pullIfChanged, 2 * 60 * 1000);
+  function renderSyncLive() {
+    const el = $('syncLive'); if (!el) return;
+    const st = !navigator.onLine ? ['off', '📴 مفيش نت… التعديلات محفوظة وهتترفع أول ما يرجع'] : store.get('gDirty') && store.get('gConnected') ? ['wait', '⏳ فيه تعديلات بتترفع…'] : ['ok', '⚡ أول ما تغيّر أي حاجة'];
+    el.className = 'sync-live ' + st[0]; el.textContent = st[1];
+  }
   function renderGState(err) {
     const st = $('gState'), con = !!store.get('gConnected'), last = +store.get('gLastSync') || 0;
     $('gProfile').hidden = !con; $('gConnect').hidden = con; $('cidField').hidden = con || !!GOOGLE_CLIENT_ID;
@@ -883,14 +902,13 @@
     if (err) { st.hidden = false; st.className = 'm-note warn'; st.textContent = '😕 حصلت مشكلة مع جوجل: ' + (err.status === 401 ? 'سجّل دخول تاني' : err.message === 'noid' ? 'حط الـ Client ID الأول' : (err.type === 'popup_closed' ? 'قفلت نافذة جوجل قبل ما تكمّل' : err.type || err.error || err.message || 'جرب تاني')); }
     else st.hidden = true;
     $('gSync').disabled = $('gRestore').disabled = $('gOut').disabled = !con;
-    const ev = String(store.get('gEvery') || 6);
-    $('gEvery').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.h === ev));
+    renderSyncLive();
     try { renderNotesFoot(); } catch (e) {}
     const sb = $('setBtn'), pic = con && store.get('gPic');
     if (pic && !sb.querySelector('img')) { sb.dataset.svg = sb.innerHTML; sb.innerHTML = `<img src="${pic}" alt="" referrerpolicy="no-referrer">`; }
     if (!pic && sb.querySelector('img') && sb.dataset.svg) sb.innerHTML = sb.dataset.svg;
   }
-  $('gEvery').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; store.set('gEvery', b.dataset.h); renderGState(); });
+
   $('gConnect').addEventListener('click', async () => {
     const cid = GOOGLE_CLIENT_ID || $('fCid').value.trim();
     if (!cid) { toast('🔑 حط الـ Client ID الأول'); $('fCid').focus(); return; }

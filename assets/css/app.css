@@ -1044,6 +1044,7 @@
   .sw-row input:checked + i::after { transform:translateX(-18px); }
   .nf-perm { margin-bottom:8px; font-size:13px; font-weight:700; } .nf-perm .ok { color:var(--ok-text); } .nf-perm .bad { color:var(--red-text); }
 
+  .sync-live { font-size:12px; font-weight:700; color:var(--ok-text); } .sync-live.off { color:var(--red-text); } .sync-live.wait { color:var(--amber-text); }
   /* ========= مناسباتك ========= */
   .fm-list { display:flex; flex-direction:column; gap:6px; }
   .fm-row { display:flex; align-items:center; gap:10px; padding:9px 11px; border-radius:14px; background:var(--soft); transition:transform .2s; }
