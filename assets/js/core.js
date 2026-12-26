@@ -8,6 +8,7 @@
   const DAYMS = 864e5, HOUR = 3600e3;
   // ⚙️ حط هنا الـ Client ID بتاع جوجل بعد ما تعمله (شوف الخطوات)، وساعتها مش هتحتاج تكتبه في أي جهاز
   const GOOGLE_CLIENT_ID = '454502816103-ld2bfqv3vmmem8oj02bmo3j6nl5m1cq0.apps.googleusercontent.com';
+  const APP_VERSION = '2026.12.26-2238';
   let NICK = store.get('nick') || 'صاحبي', UNAME = store.get('uname') || '';
   const FLAG = '<svg class="flag" viewBox="0 0 30 20" aria-label="علم مصر"><rect width="30" height="20" fill="#000"/><rect width="30" height="13.34" fill="#fff"/><rect width="30" height="6.67" fill="#ce1126"/><circle cx="15" cy="10" r="2.3" fill="#c09300"/></svg>';
   // كاش: بيحفظ الرد في المتصفح وميطلبش من النت تاني غير لما المدة تخلص
@@ -42,6 +43,7 @@
   setTheme(store.get('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
   $('themeBtn').addEventListener('click', () => {
     const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    settingsChanged();
     if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return setTheme(next);
     const r = $('themeBtn').getBoundingClientRect();
     const x = r.left + r.width / 2, y = r.top + r.height / 2;
@@ -571,7 +573,7 @@
     if (!bellOn && 'Notification' in window && Notification.permission === 'default') {
       try { await Notification.requestPermission(); } catch (e) {}
     }
-    bellOn = !bellOn; store.set('bell', bellOn ? '1' : '0'); renderBell();
+    bellOn = !bellOn; store.set('bell', bellOn ? '1' : '0'); renderBell(); settingsChanged();
     $('bell').classList.remove('on'); void $('bell').offsetWidth; if (bellOn) $('bell').classList.add('on');
     toast(bellOn ? '🔔 هنبهك وقت كل أذان' : '🔕 التنبيه اتقفل');
     if (bellOn) chime();
@@ -778,13 +780,15 @@
   }
 
   let pastOpen = false;
+  const NO_MOVE = ['عيد الفطر المبارك', 'وقفة عرفات وعيد الأضحى', 'شم النسيم', 'عيد الميلاد المجيد'];
+  const mayMove = h => !h.past && !NO_MOVE.includes(h.n) && [0, 1, 2, 3].includes(h.date.getDay());
   function holItem(h) {
     if (h.past) return `<li class="h-item done"><span class="h-ico">${h.i}</span><div class="h-main"><b>${h.n}</b><small>${fullDate(h.date)} • ${durAr(h.len)}</small></div><span class="h-done">خلصت ✓</span></li>`;
     const now = h.days <= 0;
     const cls = now ? 'h-item now' : h.days <= 3 ? 'h-item near soon' : h.days <= 10 ? 'h-item near' : 'h-item';
     const left = now ? '<b class="txt">النهارده 🎊</b>' : h.days === 1 ? '<b class="txt">بكرة</b>' : h.days === 2 ? '<b class="txt">بعد يومين</b>'
                : `<b>${h.days}</b><small>${h.days <= 10 ? 'أيام' : 'يوم'}</small>`;
-    return `<li class="${cls}"><span class="h-ico">${h.i}</span><div class="h-main"><b>${h.n}</b><small>${fullDate(h.date)} • ${durAr(h.len)}${h.hijri ? ' • تقريبي' : ''}</small></div><div class="h-left">${left}</div></li>`;
+    return `<li class="${cls}"><span class="h-ico">${h.i}</span><div class="h-main"><b>${h.n}</b><small>${fullDate(h.date)} • ${durAr(h.len)}${h.hijri ? ' • تقريبي' : ''}</small>${mayMove(h) ? '<span class="h-move">↪️ جاية نص الأسبوع، ممكن تترحّل للخميس</span>' : ''}</div><div class="h-left">${left}</div></li>`;
   }
   function renderHolidays() {
     const all = getHolidays(), list = all.filter(h => !h.past), past = all.filter(h => h.past).reverse();
@@ -804,7 +808,7 @@
       b.hidden = false; b.classList.toggle('urgent', nx.days <= 3);
       $('hbEmoji').innerHTML = on ? '🏖️' : nx.days === 1 ? '🥳' : nx.i;
       $('hbTitle').textContent = on ? `إنت في إجازة يا ${NICK} — ${nx.n}` : nx.days === 1 ? `بكرة إجازة يا ${NICK}! ${nx.n}` : `إجازة ${nx.n} قرّبت 🎉`;
-      $('hbSub').textContent = `${fullDate(nx.date)} • ${durAr(nx.len)}${nx.hijri ? ' (تقريبي)' : ''}`;
+      $('hbSub').textContent = `${fullDate(nx.date)} • ${durAr(nx.len)}${nx.hijri ? ' (تقريبي)' : ''}${mayMove(nx) ? ' • ممكن تترحّل للخميس' : ''}`;
       $('hbCount').innerHTML = on ? '<b>🎊</b>' : `<b>${nx.days}</b><small>${nx.days === 1 ? 'يوم' : nx.days === 2 ? 'يومين' : 'أيام'}</small>`;
       const key = new Date().toDateString() + nx.n;
       if (nx.days <= 7 && store.get('holToast') !== key) {

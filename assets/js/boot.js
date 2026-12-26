@@ -1,8 +1,8 @@
 /* Keep Awake — ضبط الهجري، ريفرش نص الليل، تشغيل الصفحة */
   /* ========= ضبط الهجري حسب الرؤية ========= */
-  function renderHOff() { const a = -hOff; $('hOffV').textContent = a === 0 ? 'مظبوط' : a > 0 ? `+${a} يوم` : `−${-a} يوم`; }
+  function renderHOff() { const a = -hOff; $('hOffV').textContent = a === 0 ? 'مظبوط' : a > 0 ? `+${a} يوم` : `−${-a} يوم`; $('hNow').textContent = hijriFmt ? 'النهارده: ' + hijriFmt.format(hShift(new Date())) : ''; }
   function setHOff(v) {
-    hOff = Math.max(-2, Math.min(2, v)); store.set('hoff', hOff); renderHOff();
+    hOff = Math.max(-2, Math.min(2, v)); store.set('hoff', hOff); renderHOff(); settingsChanged();
     renderHijri(); tickClock(); zPeriod = null; buildAzkar();
     toast(hOff === 0 ? '🌙 التاريخ الهجري رجع زي الحساب الفلكي' : `🌙 تمام، الهجري اتظبط (${$('hOffV').textContent})`);
   }

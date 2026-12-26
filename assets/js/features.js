@@ -5,23 +5,51 @@
     store.set('uname', UNAME); store.set('nick', NICK); store.set('profUpd', String(Date.now()));
     setPlaceholder(); tickClock(); renderHolidays(); renderImsakiya(); renderDhj();
   }
+  function greetFor(h, n) { return h < 5 ? `سهران ليه يا ${n}؟ 🌙` : h < 12 ? `صباح الفل يا ${n} ☕` : h < 17 ? `نهارك فل يا ${n} 🌤️` : `مساء الفل يا ${n} 🌙`; }
+  function ageText(s) {
+    if (!s) return '';
+    const [y, m, d] = s.split('-').map(Number), now = new Date();
+    let Y = now.getFullYear() - y, M = now.getMonth() + 1 - m, D = now.getDate() - d;
+    if (D < 0) { M--; D += new Date(now.getFullYear(), now.getMonth(), 0).getDate(); }
+    if (M < 0) { Y--; M += 12; }
+    const yy = Y === 1 ? 'سنة' : Y === 2 ? 'سنتين' : Y <= 10 ? `${Y} سنين` : `${Y} سنة`;
+    const mm = M === 0 ? '' : M === 1 ? ' وشهر' : M === 2 ? ' وشهرين' : ` و${M} شهور`;
+    const dd = D === 0 ? '' : D === 1 ? ' ويوم' : D === 2 ? ' ويومين' : D <= 10 ? ` و${D} أيام` : ` و${D} يوم`;
+    return `🎂 عندك ${yy}${mm}${dd}`;
+  }
   function updatePreview() {
     const n = $('fNick').value.trim() || $('fName').value.trim() || '…';
-    $('fPrev').innerHTML = `صباح الفل يا <span>${esc(n)}</span> ☕`;
+    $('fPrev').innerHTML = greetFor(new Date().getHours(), `<span>${esc(n)}</span>`) + (tmpBday ? `<small>${ageText(tmpBday)}</small>` : '');
   }
   $('fNick').addEventListener('input', updatePreview); $('fName').addEventListener('input', updatePreview);
-  function openSettings(welcome) {
+  function showPane(p) {
+    document.querySelectorAll('.set-pane').forEach(x => x.hidden = x.dataset.p !== p);
+    $('setTabs').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.t === p));
+    $('setSave').hidden = p === 'cloud' || p === 'data' && !$('setModal').dataset.welcome && false;
+  }
+  $('setTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showPane(b.dataset.t); });
+  function renderDataStatus() {
+    const con = !!store.get('gConnected'), last = +store.get('gLastSync') || 0, c = $('dataStatus');
+    const what = '<div class="ds-what"><span>📝 النوت والتذكيرات</span><span>👤 اسمك ولقبك</span><span>🎂 عيد ميلادك</span><span>⚙️ إعداداتك</span></div>';
+    if (con) { c.className = 'ds-card ok'; c.innerHTML = `<b>✅ بياناتك في أمان</b>محفوظة في مكانين: على الجهاز ده، وفي Google Drive بتاعك${last ? ` (آخر مزامنة ${whenAr(last)})` : ''}. أي جهاز تسجّل منه بنفس الحساب هيجيب نفس البيانات.${what}`; }
+    else { c.className = 'ds-card warn'; c.innerHTML = `<b>⚠️ بياناتك على الجهاز ده بس</b>لو مسحت بيانات المتصفح أو غيّرت الجهاز، هتضيع. سجّل دخول بجوجل مرة واحدة وكل حاجة هتتحفظ لوحدها في Drive:<ul><li>دوس "تسجيل الدخول بجوجل" تحت</li><li>اختار حسابك ووافق</li><li>خلاص! بتتحفظ كل ما تعدّل، وترجعلك على أي جهاز</li></ul>${what}`; }
+    $('localNote').textContent = con ? 'مش محتاجها طول ما انت مسجّل، بس مفيدة لو عايز نسخة على اللاب.' : 'لحد ما تسجّل بجوجل، نزّل نسخة من وقت للتاني عشان متضيعش.';
+  }
+  function openSettings(welcome, pane) {
     const m = $('setModal'); m.hidden = false; m.dataset.welcome = welcome ? '1' : '';
     $('fName').value = UNAME; $('fNick').value = store.get('nick') || '';
-    $('fCid').value = store.get('gcid') || '';
     tmpBday = BDAY; $('fBday').textContent = bdayLabel(tmpBday);
     $('mTitle').textContent = welcome ? 'أهلاً بيك! 👋' : 'الإعدادات';
-    $('mSub').textContent = welcome ? 'قبل ما نبدأ… تحب أناديك بإيه؟' : 'غيّر اسمك ولقبك، واربط النسخة الاحتياطي';
-    $('driveSec').hidden = !!welcome; $('setX').hidden = !!welcome;
+    $('mSub').textContent = welcome ? 'قبل ما نبدأ… تحب أناديك بإيه؟' : (UNAME || NICK) + ' • كل حاجة تخصّك في مكان واحد';
+    $('mWave').textContent = welcome ? '👋' : '⚙️';
+    $('setTabs').hidden = !!welcome; $('setX').hidden = !!welcome;
     $('setSave').textContent = welcome ? 'يلا بينا 🚀' : 'حفظ ✓';
     $('gFileWarn').hidden = location.protocol !== 'file:';
-    updatePreview(); renderGState();
-    setTimeout(() => (welcome ? $('fName') : $('fNick')).focus(), 350);
+    $('verLbl').textContent = 'الإصدار ' + (APP_VERSION.startsWith('__') ? 'محلي' : APP_VERSION);
+    $('themeSeg').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.th === root.dataset.theme));
+    showPane(welcome ? 'me' : (pane || 'me'));
+    updatePreview(); renderGState(); renderHOff(); try { renderFxSeg(); } catch (e) {}
+    setTimeout(() => (welcome ? $('fName') : null)?.focus(), 350);
   }
   function closeSettings() { $('setModal').hidden = true; }
   $('setBtn').addEventListener('click', () => openSettings(false));
@@ -29,13 +57,20 @@
   $('setModal').addEventListener('click', e => { if (e.target.id === 'setModal' && !$('setModal').dataset.welcome) closeSettings(); });
   $('setSave').addEventListener('click', () => {
     const name = $('fName').value.trim(), nick = $('fNick').value.trim();
-    if (!name && !nick) { toast('✍️ اكتب اسمك أو لقبك الأول'); $('fName').focus(); return; }
+    if (!name && !nick) { showPane('me'); toast('✍️ اكتب اسمك أو لقبك الأول'); $('fName').focus(); return; }
     const first = !!$('setModal').dataset.welcome;
-    const cid = $('fCid').value.trim(); if (cid) store.set('gcid', cid);
     if (tmpBday !== BDAY) { BDAY = tmpBday; store.set('bday', BDAY); }
-    setNick(name, nick); renderBday(); markDirty(); closeSettings();
-    if (first) { confetti(50); toast(`🎉 أهلاً بيك يا ${NICK}، نورت!`, 5000); } else toast('✓ اتحفظ');
+    setNick(name, nick); renderBday(); markDirty();
+    if (first) {
+      confetti(50); toast(`🎉 أهلاً بيك يا ${NICK}، نورت!`, 5000);
+      if (!store.get('gConnected') && location.protocol !== 'file:') { $('mTitle').textContent = `نورت يا ${NICK} 🎉`; $('mSub').textContent = ''; $('mWave').textContent = '✨'; showPane('cloud'); return; }
+    } else toast('✓ اتحفظ');
+    closeSettings();
   });
+  $('cloudLater').addEventListener('click', () => { closeSettings(); toast('تمام 👌 تقدر تسجّل في أي وقت من ⚙️ ← بياناتك', 5000); });
+  $('cloudLogin').addEventListener('click', () => { $('gConnect').click(); });
+  $('themeSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setTheme(b.dataset.th); settingsChanged(); $('themeSeg').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); });
+  $('updBtn').addEventListener('click', () => checkUpdate(true));
   [$('fName'), $('fNick')].forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') $('setSave').click(); }));
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('setModal').hidden && !$('setModal').dataset.welcome) closeSettings(); });
 
@@ -298,7 +333,7 @@
   $('bdBanner').addEventListener('click', openBday);
   $('fBday').addEventListener('click', () => {
     const init = tmpBday ? (() => { const [y, m, d] = tmpBday.split('-').map(Number); return new Date(y, m - 1, d, 12).getTime(); })() : new Date(new Date().getFullYear() - 25, 0, 1, 12).getTime();
-    openPicker($('fBday'), init, ms => { tmpBday = dayKey(new Date(ms)); $('fBday').textContent = bdayLabel(tmpBday); }, { dateOnly: true, past: true, noFuture: true, years: true });
+    openPicker($('fBday'), init, ms => { tmpBday = dayKey(new Date(ms)); $('fBday').textContent = bdayLabel(tmpBday); updatePreview(); }, { dateOnly: true, past: true, noFuture: true, years: true });
   });
 
   /* ========= أوفلاين + تنزيلها كبرنامج ========= */
@@ -332,6 +367,7 @@
       return { key: adha ? 'adha' : 'fitr', sign: es.eve ? (adha ? 'وقفة عرفات 🕋 وبكرة العيد' : 'بكرة العيد 🎉') : (adha ? 'عيد أضحى مبارك 🐑' : 'عيد فطر سعيد 🌙'), fx: 'confetti', pal: 'eid', hang: ['🎈', '⭐', '🎈', '🌙'] };
     }
     const b = bdayInfo(); if (b && b.isToday) return { key: 'birthday', sign: `عيد ميلاد سعيد يا ${NICK} 🎂`, fx: 'confetti', pal: 'eid', hang: ['🎈', '🎁', '🎈', '🎂'] };
+    if (t) { const rr = findHijri(9, 1); if (rr && rr.days === 1) return { key: 'ramadan', sign: 'بكرة رمضان 🌙 كل سنة وانت طيب', fx: 'sparkle', pal: 'ramadan', lanterns: true, skyline: true, double: true }; }
     if (t && t.m === 9) return { key: 'ramadan', sign: t.d >= 21 ? 'العشر الأواخر ✨' : 'رمضان كريم 🌙', fx: 'sparkle', pal: 'ramadan', lanterns: true, skyline: true, double: true };
     if (m === 12 && d === 31) return { key: 'newyear', eve: true, sign: `أهلاً ${y + 1} 🎆`, fx: 'sparkle', pal: 'newyear', hang: ['✨', '🎆', '✨', '🎉'] };
     if (m === 1 && d === 1) return { key: 'newyear', sign: `سنة سعيدة ${y} 🎉`, fx: 'sparkle', pal: 'newyear', hang: ['✨', '🎆', '✨', '🎉'], fireworks: true };
@@ -339,6 +375,8 @@
     if (t) { const r = findHijri(1, 1); if (r && r.days === 1) return { key: 'hijri', sign: 'بكرة رأس السنة الهجرية 🌙', fx: 'sparkle', pal: 'mawlid', lanterns: true }; }
     if (t && t.m === 3 && (t.d === 12 || t.d === 11)) return { key: 'mawlid', sign: t.d === 11 ? 'بكرة المولد النبوي ﷺ' : 'المولد النبوي الشريف ﷺ', fx: 'confetti', pal: 'mawlid', hang: ['🍬', '⭐', '🍭', '🌙'] };
     const sham = orthodoxEaster(y); sham.setDate(sham.getDate() + 1);
+    const shamEve = new Date(sham); shamEve.setDate(shamEve.getDate() - 1);
+    if (shamEve.toDateString() === now.toDateString()) return { key: 'sham', sign: 'بكرة شم النسيم 🌸', fx: 'flowers', pal: 'spring', hang: ['🌸', '🥚', '🦋', '🌼'] };
     if (sham.toDateString() === now.toDateString()) return { key: 'sham', sign: 'شم نسيم سعيد 🌸', fx: 'flowers', pal: 'spring', hang: ['🌸', '🥚', '🦋', '🌼'] };
     if ([[1, 25], [4, 25], [6, 30], [7, 23], [10, 6]].some(([a, c]) => a === m && c === d)) return { key: 'egypt', sign: 'كل سنة ومصر بخير ❤️', fx: 'egypt', pal: 'egypt', flag: true };
     if (m === 1 && d === 7) return { key: 'xmas', sign: 'عيد ميلاد مجيد 🎄', fx: 'snow', pal: 'xmas', hang: ['⭐', '🎄', '⭐', '🔔'] };
@@ -534,7 +572,7 @@
 
   // ---- زرار الزينة في الإعدادات ----
   function renderFxSeg() { const on = store.get('fx') !== 'off'; $('fxSeg').querySelectorAll('button').forEach(b => b.classList.toggle('sel', (b.dataset.fx === 'on') === on)); }
-  $('fxSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; store.set('fx', b.dataset.fx); renderFxSeg(); renderDecor(true); toast(b.dataset.fx === 'on' ? '✨ الزينة والمؤثرات اشتغلت' : 'تمام، قفلت المؤثرات'); });
+  $('fxSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; store.set('fx', b.dataset.fx); settingsChanged(); renderFxSeg(); renderDecor(true); toast(b.dataset.fx === 'on' ? '✨ الزينة والمؤثرات اشتغلت' : 'تمام، قفلت المؤثرات'); });
   renderFxSeg();
   setInterval(tickOccasion, 1000);
   setInterval(() => { renderDecor(); try { renderEid(); } catch (e) {} }, 60000);
@@ -546,4 +584,39 @@
   setInterval(checkReminders, 1000);
   setInterval(renderNotes, 60000);
   if (!store.get('nick')) setTimeout(() => openSettings(true), 700);
+
+  /* ========= مزامنة الإعدادات + أول ما الصفحة تفتح ========= */
+  function settingsChanged() { store.set('setUpd', String(Date.now())); try { markDirty(); } catch (e) {} }
+  // لو مسجّل: أول ضغطة في الصفحة بتجيب آخر نسخة من Drive (جوجل محتاج ضغطة منك)
+  let gStartup = !!store.get('gConnected') && location.protocol !== 'file:';
+  document.addEventListener('pointerdown', () => {
+    if (!gStartup) return; gStartup = false;
+    if (Date.now() - (+store.get('gLastSync') || 0) < 3 * 60000) return;
+    syncUp('').then(() => { const el = $('nFoot'); if (el) renderNotesFoot(); }).catch(() => {});
+  }, true);
+
+  /* ========= التحديث التلقائي للأبليكيشن ========= */
+  async function checkUpdate(manual) {
+    if (location.protocol === 'file:' || APP_VERSION.startsWith('__')) { if (manual) toast('الصفحة مفتوحة من على الجهاز، مفيش تحديثات أونلاين'); return; }
+    try {
+      const j = await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json();
+      if (j.v && j.v !== APP_VERSION) {
+        if (curId || !$('setModal').hidden) { if (manual) toast('فيه تحديث… هيتحمّل أول ما تقفل اللي فاتحه'); setTimeout(() => checkUpdate(false), 30000); return; }
+        if (active) sessionStorage.setItem('resumeAwake', '1');
+        toast('✨ فيه نسخة جديدة… بتتحدّث', 2500);
+        setTimeout(() => location.reload(), 1500);
+      } else if (manual) toast('👌 إنت على آخر نسخة');
+    } catch (e) { if (manual) toast('😕 مش قادر أشوف التحديثات دلوقتي'); }
+  }
+  setInterval(() => checkUpdate(false), 15 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(false); });
+  if (sessionStorage.getItem('resumeAwake')) { sessionStorage.removeItem('resumeAwake'); setTimeout(() => { if (!active) start(); }, 800); }
+
+  /* ========= اختصارات الكيبورد ========= */
+  document.addEventListener('keydown', e => {
+    const t = e.target, typing = t.closest && t.closest('input, textarea, [contenteditable="true"]');
+    if (typing || e.ctrlKey || e.metaKey || e.altKey || !$('setModal').hidden || curId) return;
+    if (e.key === 'n' || e.key === 'ى') { e.preventDefault(); openNote(null); }
+    else if (e.key === '/') { e.preventDefault(); $('nSearch').focus(); }
+  });
 

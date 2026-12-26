@@ -182,13 +182,7 @@
     </div>
     <div class="w-head sm">🗓️ المناسبات الجاية</div>
     <ul class="occ" id="occ"></ul>
-    <div class="row adj" style="margin-top:10px"><span>🌙 ضبط الهجري حسب الرؤية</span>
-      <span class="adj-ctl"><button id="hMinus" title="ينقّص التاريخ الهجري يوم">−</button><b id="hOffV">مظبوط</b><button id="hPlus" title="يزوّد التاريخ الهجري يوم">+</button></span></div>
-    <div class="adj-help">
-      <b>+</b> بيزوّد التاريخ الهجري يوم (17 رجب تبقى 18). استخدمه لو الشهر بدأ <b>بدري</b> يوم عن الحساب.<br>
-      <b>−</b> بينقّص التاريخ الهجري يوم (17 رجب تبقى 16). استخدمه لو الشهر بدأ <b>متأخر</b> يوم، زي لو رمضان طلع 9 فبراير بدل 8.<br>
-      وكل حاجة هجري في الصفحة بتتظبط معاه: رمضان والعيد والإجازات والمناسبات.
-    </div>
+    <div class="w-foot">التواريخ الهجرية محسوبة فلكياً • تقدر تظبطها حسب الرؤية من ⚙️ الإعدادات</div>
   </section>
 
   </div>
@@ -231,6 +225,7 @@
       </div>
     </div>
     <div class="nt-quick"><input id="nQuick"><button class="nt-quick-btn" id="nQuickList" title="قايمة جديدة">☑️</button></div>
+    <div class="nt-parse" id="nParse" hidden></div>
     <div class="n-tabs" id="nTabs">
       <button class="n-tab sel" data-f="all">الكل<i id="ntAll"></i></button>
       <button class="n-tab" data-f="rem">🔔 تذكيرات<i id="ntRem"></i></button>
@@ -252,6 +247,7 @@
   <div class="nd-top">
     <div class="nd-colors" id="ndColors"></div>
     <div class="nd-tools">
+      <button id="ndShare" title="شارك / انسخ">📤</button>
       <button id="ndPin" title="ثبّت فوق">📌</button>
       <button id="ndMode" title="حوّلها لقايمة">☑️</button>
       <button id="ndDel" title="امسح">🗑️</button>
@@ -278,49 +274,80 @@
 
 <!-- الإعدادات / الترحيب -->
 <div class="modal" id="setModal" hidden>
-  <div class="m-card">
+  <div class="m-card set-card">
     <button class="m-x" id="setX" aria-label="قفل">×</button>
-    <div class="m-hello"><span class="wave">👋</span><h2 id="mTitle">أهلاً بيك!</h2><p id="mSub">قبل ما نبدأ… تحب أناديك بإيه؟</p></div>
-    <div class="m-sec">
-      <div class="m-sec-h">👤 اسمك ولقبك</div>
-      <label class="m-field"><span>اسمك</span><input id="fName" placeholder="مثلاً: مصطفى" maxlength="30"></label>
-      <label class="m-field"><span>اللقب اللي يظهرلك في الصفحة ✨</span><input id="fNick" placeholder="مثلاً: درشو" maxlength="20"></label>
-      <div class="m-preview" id="fPrev"></div>
-      <div class="m-field" style="margin-top:10px"><span>🎂 تاريخ ميلادك (اختياري، عشان نحتفل بيك 🎉)</span><button type="button" class="m-date" id="fBday">📅 اختار تاريخ ميلادك</button></div>
-      <div class="m-row" style="margin-top:10px;margin-bottom:0"><span>✨ الزينة والمؤثرات (رمضان، الأعياد، الفصول)</span><div class="m-seg" id="fxSeg"><button data-fx="on">شغّال</button><button data-fx="off">مقفول</button></div></div>
-      <button class="m-btn" id="installBtn" hidden style="width:100%;margin-top:10px">📲 نزّل الصفحة كبرنامج على الجهاز</button>
-    </div>
-    <div class="m-sec" id="driveSec">
-      <div class="m-sec-h">☁️ نسخة احتياطي على Google Drive</div>
-      <div class="m-note warn" id="gFileWarn" hidden>⚠️ الصفحة مفتوحة كملف من على الجهاز، وجوجل مش بيسمح بتسجيل الدخول كده. ارفعها على رابط (زي GitHub Pages) أو شغّلها من localhost، وبعدها اربط Drive.</div>
-      <div class="g-profile" id="gProfile" hidden><img id="gPic" alt="" referrerpolicy="no-referrer"><div><b id="gName"></b><small id="gMail"></small></div></div>
-      <button class="g-btn" id="gConnect"><svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span>تسجيل الدخول بجوجل</span></button>
-      <div class="m-note" id="gState">سجّل دخول بجوجل، وكل حاجة (النوت والاسم وعيد الميلاد والإعدادات) هتتحفظ في Drive وترجعلك على أي جهاز</div>
-      <label class="m-field" id="cidField"><span>Google Client ID (مرة واحدة بس)</span><input id="fCid" dir="ltr" placeholder="xxxxxxxx.apps.googleusercontent.com"></label>
-      <div class="m-row"><span>يحفظ نسخة جديدة مكان القديمة كل</span><div class="m-seg" id="gEvery"><button data-h="1">ساعة</button><button data-h="6">6 ساعات</button><button data-h="24">يوم</button></div></div>
-      <div class="m-acts">
-        <button class="m-btn pri" id="gSync">☁️ زامن دلوقتي</button>
-        <button class="m-btn" id="gRestore">⬇️ هات آخر نسخة</button>
-        <button class="m-btn" id="gOut">تسجيل خروج</button>
+    <div class="m-hello"><span class="wave" id="mWave">👋</span><h2 id="mTitle">أهلاً بيك!</h2><p id="mSub"></p></div>
+    <div class="set-tabs" id="setTabs"><button data-t="me" class="sel">👤 إنت</button><button data-t="data">☁️ بياناتك</button><button data-t="prefs">⚙️ تفضيلات</button></div>
+
+    <div class="set-pane" data-p="me">
+      <div class="m-sec">
+        <label class="m-field"><span>اسمك</span><input id="fName" placeholder="مثلاً: مصطفى" maxlength="30"></label>
+        <label class="m-field"><span>اللقب اللي يظهرلك في الصفحة ✨</span><input id="fNick" placeholder="مثلاً: درشو" maxlength="20"></label>
+        <div class="m-field"><span>🎂 تاريخ ميلادك (اختياري، عشان نحتفل بيك 🎉)</span><button type="button" class="m-date" id="fBday">📅 اختار تاريخ ميلادك</button></div>
+        <div class="m-preview" id="fPrev"></div>
       </div>
-      <details class="m-help"><summary>إزاي أجيب الـ Client ID؟ (مرة واحدة بس)</summary>
-        <ol>
-          <li>افتح <code>console.cloud.google.com</code> واعمل Project جديد.</li>
-          <li>من APIs &amp; Services فعّل <b>Google Drive API</b>.</li>
-          <li>في OAuth consent screen اختار External وضيف إيميلك في Test users.</li>
-          <li>من Credentials اعمل <b>OAuth client ID</b> نوعه Web application.</li>
-          <li>في Authorized JavaScript origins حط رابط الصفحة، مثلاً <code>https://username.github.io</code> أو <code>http://localhost:8080</code>.</li>
-          <li>انسخ الـ Client ID وحطه هنا ودوس "اربط".</li>
-        </ol>
-        الصفحة بتحفظ ملف واحد اسمه <b>Keep Awake Backup.json</b> في الـ Drive بتاعك، وكل مرة بتكتب النسخة الجديدة مكان القديمة. ومش بتشوف أي ملفات تانية عندك.
-      </details>
     </div>
-    <div class="m-sec">
-      <div class="m-sec-h">💾 نسخة على الجهاز</div>
-      <div class="m-note">لو مش مسجّل بجوجل، نزّل نسخة من وقت للتاني عشان لو اتمسحت بيانات المتصفح.</div>
-      <div class="m-acts"><button class="m-btn" id="nExport">⬇️ نزّل نسخة احتياطي</button><button class="m-btn" id="nImport">⬆️ رجّع نسخة</button><input type="file" id="nFile" accept=".json" hidden></div>
+
+    <div class="set-pane" data-p="data" hidden>
+      <div class="ds-card" id="dataStatus"></div>
+      <div class="m-sec" id="driveSec">
+        <div class="m-sec-h">☁️ Google Drive</div>
+        <div class="m-note warn" id="gFileWarn" hidden>⚠️ الصفحة مفتوحة كملف من على الجهاز، وجوجل مش بيسمح بتسجيل الدخول كده. افتحها من رابطها على GitHub.</div>
+        <div class="g-profile" id="gProfile" hidden><img id="gPic" alt="" referrerpolicy="no-referrer"><div><b id="gName"></b><small id="gMail"></small></div></div>
+        <button class="g-btn" id="gConnect"><svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span>تسجيل الدخول بجوجل</span></button>
+        <div class="m-note warn" id="gState" hidden></div>
+        <label class="m-field" id="cidField" hidden><span>Google Client ID</span><input id="fCid" dir="ltr"></label>
+        <div id="gCtl">
+          <div class="m-row"><span>يحفظ نسخة جديدة كل</span><div class="m-seg" id="gEvery"><button data-h="1">ساعة</button><button data-h="6">6 ساعات</button><button data-h="24">يوم</button></div></div>
+          <div class="m-acts">
+            <button class="m-btn pri" id="gSync">☁️ زامن دلوقتي</button>
+            <button class="m-btn" id="gRestore">⬇️ هات آخر نسخة</button>
+            <button class="m-btn ghost" id="gOut">تسجيل خروج</button>
+          </div>
+        </div>
+      </div>
+      <div class="m-sec">
+        <div class="m-sec-h">💾 نسخة على الجهاز</div>
+        <div class="m-note" id="localNote">ملف بكل بياناتك تحتفظ بيه عندك، وترجّعه في أي وقت.</div>
+        <div class="m-acts"><button class="m-btn" id="nExport">⬇️ نزّل نسخة</button><button class="m-btn" id="nImport">⬆️ رجّع نسخة</button><input type="file" id="nFile" accept=".json" hidden></div>
+      </div>
     </div>
-    <button class="m-btn pri big" id="setSave">يلا بينا 🚀</button>
+
+    <div class="set-pane" data-p="prefs" hidden>
+      <div class="m-sec">
+        <div class="m-sec-h">🌙 ضبط التاريخ الهجري حسب الرؤية</div>
+        <div class="m-row"><span id="hNow"></span><span class="adj-ctl"><button id="hMinus" title="ينقّص يوم">−</button><b id="hOffV">مظبوط</b><button id="hPlus" title="يزوّد يوم">+</button></span></div>
+        <div class="adj-help">
+          <b>+</b> بيزوّد التاريخ يوم (17 تبقى 18) لو الشهر بدأ <b>بدري</b> عن الحساب.<br>
+          <b>−</b> بينقّص يوم (17 تبقى 16) لو الشهر بدأ <b>متأخر</b>، زي لو رمضان طلع يوم بعد الحساب.<br>
+          رمضان والعيد والإجازات والإمساكية كلهم بيتظبطوا معاه.
+        </div>
+      </div>
+      <div class="m-sec">
+        <div class="m-sec-h">🎨 الشكل</div>
+        <div class="m-row"><span>الثيم</span><div class="m-seg" id="themeSeg"><button data-th="light">☀️ فاتح</button><button data-th="dark">🌙 غامق</button></div></div>
+        <div class="m-row" style="margin-bottom:0"><span>✨ الزينة والمؤثرات</span><div class="m-seg" id="fxSeg"><button data-fx="on">شغّالة</button><button data-fx="off">مقفولة</button></div></div>
+      </div>
+      <div class="m-sec">
+        <div class="m-sec-h">📲 الأبليكيشن</div>
+        <button class="m-btn" id="installBtn" hidden style="width:100%;margin-bottom:8px">📲 نزّل الصفحة كبرنامج على الجهاز</button>
+        <div class="m-row" style="margin-bottom:0"><span id="verLbl"></span><button class="m-btn" id="updBtn">🔄 شوف لو فيه تحديث</button></div>
+      </div>
+    </div>
+
+    <div class="set-pane" data-p="cloud" hidden>
+      <div class="cloud-hero"><span>☁️</span><b>خطوة أخيرة… احفظ بياناتك</b><small>دلوقتي كل حاجة متخزنة على الجهاز ده بس</small></div>
+      <ul class="cloud-why">
+        <li><i>🔒</i><div><b>متضيعش أبداً</b><small>لو مسحت بيانات المتصفح أو غيّرت اللاب، بياناتك موجودة</small></div></li>
+        <li><i>📱</i><div><b>على أي جهاز</b><small>سجّل من الموبايل أو أي لاب وهتلاقي نفس النوت والتذكيرات</small></div></li>
+        <li><i>🤖</i><div><b>لوحدها</b><small>بتتحفظ تلقائي كل ما تعدّل حاجة، ومن غير ما تفتكر</small></div></li>
+        <li><i>👀</i><div><b>محدش بيشوفها غيرك</b><small>ملف واحد في الـ Drive بتاعك، والصفحة مش بتشوف أي ملف تاني</small></div></li>
+      </ul>
+      <button class="g-btn big" id="cloudLogin"><svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span>تسجيل الدخول بجوجل</span></button>
+      <button class="m-btn ghost" id="cloudLater" style="width:100%">بعدين، من ⚙️ الإعدادات</button>
+    </div>
+
+    <button class="m-btn pri big" id="setSave">حفظ ✓</button>
   </div>
 </div>
 

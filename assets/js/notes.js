@@ -135,7 +135,7 @@
     if (r === 'next9') { d.setHours(9, 0, 0, 0); if (d <= new Date()) d.setDate(d.getDate() + 1); return d.getTime(); }
     return null;
   }
-  function setPlaceholder() { $('nQuick').placeholder = `اكتب نوت بسرعة واضغط Enter يا ${NICK}…`; }
+  function setPlaceholder() { $('nQuick').placeholder = `اكتب نوت… أو "اجتماع بكرة الساعة 10" وأنا أعمله تذكير يا ${NICK}`; }
   setPlaceholder();
 
   /* ---- القايمة في الصفحة (كل نوت زرار) ---- */
@@ -196,11 +196,57 @@
   $('nSearchX').addEventListener('click', e => { e.preventDefault(); $('nSearch').value = ''; nQuery = ''; $('nSearchX').hidden = true; renderNotes(); });
   $('nList').addEventListener('click', e => { const r = e.target.closest('.nt-row'); if (r) openNote(r.dataset.id); });
   function newNote(extra = {}) { return { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), title: '', text: '', items: null, color: N_COLORS[0], pinned: false, done: false, created: Date.now(), upd: Date.now(), remindAt: null, repeat: null, lead: 10, fired: false, snoozeAt: null, ...extra }; }
+  // فهم المواعيد من الكلام: "اجتماع بكرة الساعة 10" أو "اشرب الدوا بعد ساعتين" أو "مكالمة الخميس بالليل"
+  const WD_MAP = { 'الحد': 0, 'الأحد': 0, 'الاحد': 0, 'الاتنين': 1, 'الإثنين': 1, 'الاثنين': 1, 'التلات': 2, 'الثلاثاء': 2, 'التلاتاء': 2, 'الأربع': 3, 'الاربع': 3, 'الأربعاء': 3, 'الاربعاء': 3, 'الخميس': 4, 'الجمعة': 5, 'الجمعه': 5, 'السبت': 6 };
+  function parseWhen(txt) {
+    let s0 = txt.replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)), s = ' ' + s0 + ' ', m;
+    const cut = x => { s = s.replace(x, ' '); };
+    if ((m = s.match(/\sبعد\s+(نص|ربع)\s+ساع[ةه]/))) { cut(m[0]); return { ms: Date.now() + (m[1] === 'نص' ? 30 : 15) * 60000, clean: s.replace(/\s+/g, ' ').trim() }; }
+    if ((m = s.match(/\sبعد\s+(ساعتين|ساع[ةه]|(\d+)\s*(?:ساعات|ساع[ةه]))/))) { cut(m[0]); return { ms: Date.now() + (m[1] === 'ساعتين' ? 2 : m[2] ? +m[2] : 1) * HOUR, clean: s.replace(/\s+/g, ' ').trim() }; }
+    if ((m = s.match(/\sبعد\s+(\d+)\s*(?:دقيق[ةه]|دقايق|دقائق|د)(?=\s)/))) { cut(m[0]); return { ms: Date.now() + +m[1] * 60000, clean: s.replace(/\s+/g, ' ').trim() }; }
+    let dayOff = null, h = null, mi = 0, per = null;
+    if ((m = s.match(/\s(بعد\s+بكر[ةه])\s/))) { dayOff = 2; cut(m[1]); }
+    else if ((m = s.match(/\s(بكر[ةه])\s/))) { dayOff = 1; cut(m[1]); }
+    else if ((m = s.match(/\s(النهارده|انهارده|النهاردة|اليوم)\s/))) { dayOff = 0; cut(m[1]); }
+    else { outer: for (const pre of ['يوم\\s+', '']) for (const k in WD_MAP) { const r = new RegExp('\\s' + pre + '(' + k + ')\\s'); if ((m = s.match(r))) { const t = new Date().getDay(); dayOff = (WD_MAP[k] - t + 7) % 7 || 7; cut(m[0]); break outer; } } }
+    if ((m = s.match(/\s(الصبح|صباحا|صباحاً|بالليل|بليل|الليل|بالليله|مساء|مساءً|الضهر|الظهر|العصر|المغرب|العشا)\s/))) { per = m[1]; cut(m[1]); }
+    const tm = s.match(/\s(?:الساع[ةه]\s*)?(\d{1,2})(?:[:.](\d{2}))?\s*(ونص|وربع|الا\s*ربع|إلا\s*ربع)?\s*(ص|م)?(?=\s)/);
+    const hasClock = /الساع[ةه]/.test(s);
+    if (tm && (hasClock || per || dayOff != null || tm[4])) {
+      h = +tm[1]; mi = tm[2] ? +tm[2] : 0;
+      if (tm[3]) mi = tm[3] === 'ونص' ? 30 : tm[3] === 'وربع' ? 15 : (h = h - 1, 45);
+      if (tm[4] === 'م') per = per || 'م'; if (tm[4] === 'ص') per = per || 'ص';
+      cut(tm[0]);
+    }
+    if (dayOff == null && h == null && !per) return null;
+    if (h == null) h = { 'الصبح': 9, 'صباحا': 9, 'صباحاً': 9, 'الضهر': 13, 'الظهر': 13, 'العصر': 16, 'المغرب': 18, 'العشا': 20 }[per] || (per ? 21 : 9);
+    else if (h <= 12) {
+      const pm = per && !/الصبح|صباح|ص$/.test(per) && per !== 'ص';
+      if (pm && h < 12) h += 12; else if (!per && h >= 1 && h <= 7) h += 12; else if (per === 'ص' || /الصبح|صباح/.test(per || '')) { if (h === 12) h = 0; }
+    }
+    const d = new Date(); d.setHours(h, mi, 0, 0);
+    if (dayOff != null) d.setDate(d.getDate() + dayOff); else if (d <= new Date()) d.setDate(d.getDate() + 1);
+    if (d <= new Date()) return null;
+    const clean = s.replace(/\s(?:على|في|يوم)\s*$/, ' ').replace(/\s+/g, ' ').trim();
+    return { ms: d.getTime(), clean };
+  }
+  let qParse = null, qSkip = false;
+  $('nQuick').addEventListener('input', () => {
+    const v = $('nQuick').value.trim(); qSkip = false;
+    qParse = v.length > 3 ? parseWhen(v) : null;
+    const el = $('nParse'); el.hidden = !qParse;
+    if (qParse) el.innerHTML = `🔔 هيتعمل تذكير: ${whenAr(qParse.ms)}${qParse.clean && qParse.clean !== v ? ` • "${esc(qParse.clean)}"` : ''}<button id="nParseX">من غير تذكير</button>`;
+  });
+  $('nParse').addEventListener('click', e => { if (e.target.id === 'nParseX') { qSkip = true; $('nParse').hidden = true; $('nQuick').focus(); } });
   $('nQuick').addEventListener('keydown', e => {
     if (e.key !== 'Enter') return;
     const v = $('nQuick').value.trim(); if (!v) return;
-    const n = newNote({ text: v }); notes.unshift(n); saveNotes(); renderNotes(); $('nQuick').value = '';
-    toast('📝 اتحفظت', 4000, { label: 'ضيف تذكير', fn: () => openNote(n.id, true) });
+    const p = !qSkip && qParse;
+    const n = newNote(p ? { title: p.clean || v, remindAt: p.ms } : { text: v });
+    notes.unshift(n); saveNotes(); renderNotes(); $('nQuick').value = ''; $('nParse').hidden = true; qParse = null;
+    if (p && 'Notification' in window && Notification.permission === 'default') { try { Notification.requestPermission(); } catch (er) {} }
+    if (p) toast(`🔔 تمام، هفكرك ${whenAr(p.ms)}`, 4500, { label: 'افتحها', fn: () => openNote(n.id) });
+    else toast('📝 اتحفظت', 4000, { label: 'ضيف تذكير', fn: () => openNote(n.id, true) });
   });
   $('nNew').addEventListener('click', () => openNote(null));
   $('nQuickList').addEventListener('click', () => openNote(null, false, true));
@@ -265,6 +311,13 @@
     n.done = !n.done; touch(n); delete n._draft; saveNotes();
     if (n.done) { const r = $('ndDone').getBoundingClientRect(); confetti(24, r.left + r.width / 2, r.top); toast(`✅ عاش يا ${NICK}`); }
     closeNote();
+  });
+  $('ndShare').addEventListener('click', async () => {
+    const n = findNote(curId); if (!n || isEmpty(n)) return;
+    const body = n.items ? n.items.map(i => (i.d ? '✅ ' : '⬜ ') + i.t).join('\n') : (n.text || '');
+    const txt = [n.title, body, n.remindAt ? '🔔 ' + whenAr(n.remindAt) : ''].filter(Boolean).join('\n\n');
+    try { if (navigator.share) { await navigator.share({ title: noteTitle(n), text: txt }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(txt); toast('📋 اتنسخت… الصقها في أي مكان'); } catch (e) { toast('😕 مقدرتش أنسخها'); }
   });
   $('ndClose').addEventListener('click', closeNote);
   $('ndBack').addEventListener('click', closeNote);
@@ -462,7 +515,8 @@
   const nUpd = n => n.upd || n.created || 0;
   function backupPayload() {
     return { app: 'keep-awake', v: 3, savedAt: Date.now(), name: UNAME, nick: NICK, bday: BDAY, profUpd: +store.get('profUpd') || 0,
-             notes, deleted: notesDel, settings: { theme: root.dataset.theme, hoff: hOff, bell: bellOn, imsOpen } };
+             notes, deleted: notesDel, setUpd: +store.get('setUpd') || 0,
+             settings: { theme: root.dataset.theme, hoff: hOff, bell: bellOn, imsOpen, fx: store.get('fx') || 'on', gEvery: store.get('gEvery') || '6' } };
   }
   // بيدمج النسخة اللي جاية (من ملف أو Drive) مع اللي هنا: الأحدث هو اللي بيكسب، واللي اتمسح بيفضل ممسوح
   function mergeIn(b) {
@@ -482,6 +536,15 @@
       if (b.nick) { UNAME = b.name || ''; NICK = b.nick; store.set('uname', UNAME); store.set('nick', NICK); }
       if (b.bday !== undefined) { BDAY = b.bday || ''; store.set('bday', BDAY); }
       store.set('profUpd', String(b.profUpd || Date.now()));
+    }
+    if (!Array.isArray(b) && b.settings && (b.setUpd || 0) > (+store.get('setUpd') || 0)) {
+      const st = b.settings;
+      if (st.theme) setTheme(st.theme);
+      if (typeof st.hoff === 'number') { hOff = st.hoff; store.set('hoff', hOff); renderHOff(); renderHijri(); }
+      if (typeof st.bell === 'boolean') { bellOn = st.bell; store.set('bell', bellOn ? '1' : '0'); renderBell(); }
+      if (st.fx) { store.set('fx', st.fx); try { renderFxSeg(); renderDecor(true); } catch (e) {} }
+      if (st.gEvery) store.set('gEvery', st.gEvery);
+      store.set('setUpd', String(b.setUpd));
     }
     setPlaceholder(); renderNotes(); tickClock(); renderBday();
     return ch;
@@ -574,9 +637,9 @@
       $('gMail').textContent = (store.get('gEmail') || '') + (last ? ' • آخر مزامنة: ' + whenAr(last) : '');
       const pic = store.get('gPic'); $('gPic').src = pic || 'icon.svg';
     }
+    $('gCtl').hidden = !con; renderDataStatus();
     if (err) { st.hidden = false; st.className = 'm-note warn'; st.textContent = '😕 حصلت مشكلة مع جوجل: ' + (err.status === 401 ? 'سجّل دخول تاني' : err.message === 'noid' ? 'حط الـ Client ID الأول' : (err.type === 'popup_closed' ? 'قفلت نافذة جوجل قبل ما تكمّل' : err.type || err.error || err.message || 'جرب تاني')); }
-    else if (con) { st.hidden = false; st.className = 'm-note ok'; st.textContent = '✅ بياناتك بتتحفظ في Drive (ملف Keep Awake Backup.json) وبتتزامن مع أي جهاز تسجّل منه'; }
-    else { st.hidden = false; st.className = 'm-note'; st.textContent = 'سجّل دخول بجوجل، وكل حاجة (النوت والاسم وعيد الميلاد والإعدادات) هتتحفظ في Drive وترجعلك على أي جهاز'; }
+    else st.hidden = true;
     $('gSync').disabled = $('gRestore').disabled = $('gOut').disabled = !con;
     const ev = String(store.get('gEvery') || 6);
     $('gEvery').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.h === ev));
@@ -600,7 +663,8 @@
       const before = notes.length;
       await syncUp('');
       const got = notes.length - before;
-      toast(got > 0 ? `☁️ أهلاً! رجعتلك ${got} نوت من Drive` : '☁️ تمام، اتسجّل الدخول واتحفظت نسخة على Drive', 5000);
+      toast(got > 0 ? `☁️ أهلاً! رجعتلك ${got} نوت من Drive` : '☁️ تمام، اتسجّل الدخول وبياناتك بقت في Drive', 5000);
+      if (!$('setModal').hidden && document.querySelector('.set-pane[data-p="cloud"]:not([hidden])')) closeSettings(); else showPane('data');
       confetti(30);
     } catch (e) { renderGState(e); toast('😕 تسجيل الدخول ماتمش'); }
   });
