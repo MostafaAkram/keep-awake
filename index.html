@@ -13,7 +13,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#6c63ff">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/app.css?v=2026.12.27-1635">
+<link rel="stylesheet" href="assets/css/app.css?v=2026.12.27-1642">
 </head>
 <body>
 <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
@@ -53,6 +53,8 @@
 </button>
 
 <button class="pip-btn" id="pipBtn" hidden aria-label="نافذة عائمة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="15" rx="2.5"/><rect x="12" y="11" width="7" height="5.5" rx="1.2" fill="currentColor" stroke="none"/></svg><span>نافذة عائمة</span></button>
+
+<div class="tour" id="tour" hidden><div class="tr-hole" id="trHole"></div><div class="tr-tip" id="trTip"></div></div>
 
 <nav class="side-nav" id="sideNav" aria-label="فهرس الصفحة">
   <button class="nav-i" data-t="s-top"><span>🕐</span><span class="lbl">الساعة والطقس والصلاة</span></button>
@@ -447,6 +449,7 @@
       </div>
       <div class="m-sec">
         <div class="m-sec-h">📲 الأبليكيشن</div>
+        <button class="m-btn" id="tourBtn" style="width:100%;margin-bottom:8px">🎓 جولة سريعة في الصفحة</button>
         <button class="m-btn" id="installBtn" hidden style="width:100%;margin-bottom:8px">📲 نزّل الصفحة كبرنامج على الجهاز</button>
         <div class="m-row" style="margin-bottom:0"><span id="verLbl"></span><button class="m-btn" id="updBtn">🔄 شوف لو فيه تحديث</button></div>
       </div>
@@ -501,9 +504,9 @@
 </div>
 
 <script src="assets/js/astronomy.min.js"></script>
-<script src="assets/js/core.js?v=2026.12.27-1635"></script>
-<script src="assets/js/notes.js?v=2026.12.27-1635"></script>
-<script src="assets/js/features.js?v=2026.12.27-1635"></script>
-<script src="assets/js/boot.js?v=2026.12.27-1635"></script>
+<script src="assets/js/core.js?v=2026.12.27-1642"></script>
+<script src="assets/js/notes.js?v=2026.12.27-1642"></script>
+<script src="assets/js/features.js?v=2026.12.27-1642"></script>
+<script src="assets/js/boot.js?v=2026.12.27-1642"></script>
 </body>
 </html>

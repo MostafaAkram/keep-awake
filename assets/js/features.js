@@ -664,8 +664,8 @@
   const hasDocPip = 'documentPictureInPicture' in window;
   const hasVidPip = !!document.pictureInPictureEnabled;
   let pipWin = null, pipLock = null, pipVid = null, pipTimer = 0, pipSig = {}, pipZ = 0, pipZAt = 0, pipLastPr = '', pipAlerts = [];
-  const PIP_ITEMS = [['alert', '🔔 التنبيهات (مهام، أذان، مناسبات)'], ['prayer', '🕌 الصلاة الجاية'], ['plist', '🗓️ مواعيد صلوات اليوم'], ['pin', '📌 النوت أو المهمة المثبتة'], ['wx', '🌤️ الطقس'], ['zikr', '📿 الأذكار'], ['deco', '✨ زينة المناسبات'], ['pray', '🕌 كارت وقت الصلاة (صليت ✓)'], ['qa', '➕ إضافة مهمة سريعة'], ['eye', '👀 راحة العين كل 20 دقيقة'], ['msg', '💬 رسايل ذكر وأفكار (سحابة)']];
-  const PIP_DEF = { alert: 1, prayer: 1, plist: 1, pin: 1, wx: 1, zikr: 1, deco: 1, pray: 1, qa: 1, eye: 1, msg: 1, mi: 10, z: 25, open: 'full' };
+  const PIP_ITEMS = [['alert', '🔔 التنبيهات (مهام، أذان، مناسبات)'], ['prayer', '🕌 الصلاة الجاية'], ['plist', '🗓️ مواعيد صلوات اليوم'], ['pin', '📌 النوت أو المهمة المثبتة'], ['wx', '🌤️ الطقس'], ['zikr', '📿 الأذكار'], ['deco', '✨ زينة المناسبات'], ['pray', '🕌 كارت وقت الصلاة (صليت ✓)'], ['qa', '➕ إضافة مهمة سريعة'], ['eye', '👀 راحة العين كل 20 دقيقة'], ['msg', '💬 رسايل ذكر وأفكار (سحابة)'], ['cor', '🙈 اقفلها لوحدها لما أرجع للصفحة']];
+  const PIP_DEF = { theme: 'auto', cor: 0, alert: 1, prayer: 1, plist: 1, pin: 1, wx: 1, zikr: 1, deco: 1, pray: 1, qa: 1, eye: 1, msg: 1, mi: 10, z: 25, open: 'full' };
   const pipCfg = () => { try { return { ...PIP_DEF, ...JSON.parse(store.get('pipCfg') || '{}') }; } catch (e) { return { ...PIP_DEF }; } };
   function setPipCfg(k, v) { const c = pipCfg(); c[k] = v; store.set('pipCfg', JSON.stringify(c)); settingsChanged(); pipSig = {}; try { pipRender(); } catch (e) {} renderPipCfg(); }
   function renderPipCfg() {
@@ -781,7 +781,21 @@
     .qa input{width:100%;border:1px dashed var(--line);border-radius:12px;background:var(--card);color:var(--tx);font:inherit;font-size:11.5px;padding:7px 10px;outline:none;position:relative;z-index:2}
     .qa input:focus{border-style:solid;border-color:var(--a1)}
     .qa{position:relative;z-index:2}
-    .min.on{background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff}
+    .tb{display:flex;gap:4px;justify-content:space-between;margin-top:auto;position:relative;z-index:2;padding-top:4px;border-top:1px solid var(--line)}
+    .tb button{flex:1;border:0;font:inherit;cursor:pointer;background:transparent;color:var(--tx);border-radius:10px;padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:1px;transition:background .2s}
+    .tb button:hover{background:var(--line)}
+    .tb i{font-style:normal;font-size:15px;line-height:1.2}.tb span{font-size:9.5px;font-weight:700;color:var(--mu)}
+    .tb button.on{background:linear-gradient(135deg,var(--a1),var(--a2))}.tb button.on span{color:#fff}
+    .tb .stop span{color:#ff7a8a}
+    .bth{position:absolute;bottom:6px;left:6px;border:0;width:26px;height:26px;border-radius:50%;background:var(--line);cursor:pointer;font-size:13px}
+    .ptour{position:absolute;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(10,10,25,.6);backdrop-filter:blur(6px)}
+    body.light .ptour{background:rgba(240,240,255,.7)}
+    .pt-c{text-align:center;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px 14px;width:100%;animation:in .4s ease}
+    body:not(.light) .pt-c{background:#1d1c3b}
+    .pt-c .pi{font-size:38px}.pt-c h3{font-size:15px;margin:6px 0}.pt-c p{font-size:11.5px;line-height:1.8;color:var(--mu)}
+    .pt-d{display:flex;gap:5px;justify-content:center;margin:10px 0}.pt-d i{width:6px;height:6px;border-radius:9px;background:var(--line);transition:all .3s}.pt-d i.on{width:18px;background:var(--a1)}
+    .pt-c button{border:0;font:inherit;font-size:12px;font-weight:700;padding:7px 16px;border-radius:999px;cursor:pointer;background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff}
+    .pt-c button.sk{background:transparent;color:var(--mu)}
     .foct{font-size:11px;font-weight:800;text-align:center;color:var(--a1);position:relative;z-index:2}
     body.focus #pPr,body.focus #pW,body.focus #pZ,body.focus .sign,body.focus .deco,body.focus #pA,body.focus .cloud{display:none!important}
     .ov{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(10,10,25,.55);backdrop-filter:blur(6px);animation:in .4s ease}
@@ -845,8 +859,9 @@
   function pipRender() {
     if (!pipWin) return;
     const d = pipWin.document, now = new Date(), $p = id => d.getElementById(id), set = (k, v, fn) => { if (pipSig[k] !== v) { pipSig[k] = v; fn(); } };
-    d.body.classList.toggle('light', root.dataset.theme === 'light');
-    const cfg = pipCfg(), bub = pipBubble || pipWin.innerWidth < 220 || pipWin.innerHeight < 230;
+    const cfg = pipCfg();
+    d.body.classList.toggle('light', (cfg.theme === 'auto' ? root.dataset.theme : cfg.theme) === 'light');
+    const bub = pipBubble || pipWin.innerWidth < 220 || pipWin.innerHeight < 230;
     d.body.classList.toggle('bubble', bub);
     const bi = pipBadge();
     d.title = (bi.length ? `(${bi.length}) ` : '') + 'Keep Awake';
@@ -1026,6 +1041,9 @@
     const z = zList[pipZ]; if (z) $p('pZc').textContent = pipZCount ? `${pipZCount} / ${z.c || 1}` : `دوس للعدّ • ${z.c || 1}`;
   }
   function pipClick(id, e, d) {
+    if (id === 'pTheme' || id === 'pTheme2') { const c = pipCfg(), cur = (c.theme === 'auto' ? root.dataset.theme : c.theme); setPipCfg('theme', cur === 'light' ? 'dark' : 'light'); return true; }
+    if (id === 'pTourN') { pipTourStep(pipTourI + 1); return true; }
+    if (id === 'pTourS') { pipTourStep(99); return true; }
     if (id === 'pPrayed') { const cp = currentPrayer(new Date()); if (cp) { markPrayed(cp.k); toast(`🤍 تقبّل الله يا ${NICK}`); } pipRender(); return true; }
     if (id === 'pPLater') { const cp = currentPrayer(new Date()); if (cp) pipSnz[cp.k] = Date.now() + 10 * 60000; pipSig.ov = null; pipRender(); return true; }
     if (id === 'pEyeSkip') { pipEyeUntil = 0; pipEyeNext = Date.now() + 20 * 60000; pipSig.ov = null; pipRender(); return true; }
@@ -1043,6 +1061,15 @@
     }
     return false;
   }
+  // أول مرة تفتح النافذة: 3 نصايح سريعة
+  const PIP_TIPS = [['👋', 'دي النافذة العائمة', 'هتفضل فوق أي برنامج، وطول ما هي ظاهرة الشاشة مش هتقفل.'], ['🫧', 'فقاعة صغيرة', 'دوس «فقاعة» تحت وهتبقى دايرة صغيرة عليها رقم باللي جاي قريب. دوس عليها ترجع كبيرة.<br>اسحبها للركن اللي يريحك… Chrome هيفتكر مكانها المرة الجاية.'], ['🎯', 'وحاجات تانية', '«تركيز» يخبّي كل حاجة، و🌓 يغيّر الثيم، ودوس على الذكر 📿 يعدّ معاك، واكتب مهمة سريعة من تحت.']];
+  let pipTourI = 0;
+  function pipTourStep(i) {
+    if (!pipWin) return; const el = pipWin.document.getElementById('pTour');
+    if (i >= PIP_TIPS.length) { el.hidden = true; store.set('pipTourSeen', '1'); return; }
+    pipTourI = i; const [ic, t, dsc] = PIP_TIPS[i];
+    el.hidden = false; el.innerHTML = `<div class="pt-c"><div class="pi">${ic}</div><h3>${t}</h3><p>${dsc}</p><div class="pt-d">${PIP_TIPS.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div><button id="pTourN">${i === PIP_TIPS.length - 1 ? 'تمام 👍' : 'التالي'}</button>${i < PIP_TIPS.length - 1 ? '<button class="sk" id="pTourS">تخطي</button>' : ''}</div>`;
+  }
   function pipQuickAdd(v) {
     const p = parseWhen(v), t = addTask((p && p.clean) || v, (p && p.ms) || null);
     pipAlerts = [{ cat: 'rem', title: t.when ? `اتضافت: ${t.title}` : `اتضافت: ${t.title}`, body: t.when ? '🔔 ' + whenAr(t.when) : '', at: Date.now() }]; pipSig.alert = null; pipRender();
@@ -1057,7 +1084,7 @@
         document.querySelectorAll('link[href*="fonts.googleapis"]').forEach(l => d.head.append(l.cloneNode()));
         const st = d.createElement('style'); st.textContent = PIP_CSS; d.head.append(st);
         d.body.innerHTML = `<div class="deco" id="pDeco"></div>
-          <div class="top"><div class="clk"><b id="pT"></b><small id="pD"></small></div><div style="display:flex;align-items:center"><div class="live" id="pL"><i></i><span id="pLt"></span></div><button class="min" id="pFoc" title="وضع التركيز">🎯</button><button class="min" id="pMin" title="صغّرها لفقاعة">–</button></div></div>
+          <div class="top"><div class="clk"><b id="pT"></b><small id="pD"></small></div><div style="display:flex;align-items:center"><div class="live" id="pL"><i></i><span id="pLt"></span></div></div></div>
           <div class="foct" id="pFocT" hidden></div>
           <div class="ov" id="pOv" hidden></div>
           <div class="sign" id="pSign" hidden></div>
@@ -1068,8 +1095,9 @@
           <div class="card zk zk-c" id="pZ" title="دوس للعدّ"><span class="zh">📿</span><div class="zt" id="pZt"></div><div class="zf" id="pZf"></div><span class="zc" id="pZc"></span></div>
           <div class="qa" id="pQa"><input id="pQi" placeholder="➕ مهمة سريعة… اتصل بأحمد الساعة 5" maxlength="140"></div>
           <div class="cloud" id="pCl" hidden></div>
-          <div class="foot"><button id="pBack">↩ الصفحة</button><button class="stop" id="pStop">⏹ وقّف</button></div>
-          <div class="bub" id="pBubW"><button class="orb" id="pOrb" title="افتح النافذة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><g class="lid"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></g></svg><span class="bd" id="pBd" hidden></span></button><div class="bt" id="pBt"></div></div>
+          <div class="tb"><button id="pMin" title="صغّرها لفقاعة صغيرة"><i>🫧</i><span>فقاعة</span></button><button id="pFoc" title="خبّي كل حاجة وركّز"><i>🎯</i><span>تركيز</span></button><button id="pTheme" title="فاتح / غامق"><i>🌓</i><span>الثيم</span></button><button id="pBack" title="ارجع للصفحة"><i>↩</i><span>الصفحة</span></button><button id="pStop" class="stop" title="وقّف منع القفل"><i>⏹</i><span>وقّف</span></button></div>
+          <div class="ptour" id="pTour" hidden></div>
+          <div class="bub" id="pBubW"><button class="orb" id="pOrb" title="افتح النافذة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><g class="lid"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></g></svg><span class="bd" id="pBd" hidden></span></button><div class="bt" id="pBt"></div><button class="bth" id="pTheme2" title="فاتح / غامق">🌓</button></div>
           <div class="bcl" id="pBcl" hidden></div>`;
         d.addEventListener('click', e => {
           const id = e.target.closest('button') && e.target.closest('button').id;
@@ -1089,6 +1117,7 @@
         pipWin.addEventListener('pagehide', () => { try { pipLock && pipLock.release(); } catch (e) {} pipLock = null; pipWin = null; renderPipBtn(); });
         d.addEventListener('visibilitychange', () => { if (pipWin && d.visibilityState === 'visible') pipLockOn(); });
         await pipLockOn(); pipRender(); renderPipBtn();
+        if (!store.get('pipTourSeen') && !pipBubble) pipTourStep(0);
         toast('📌 النافذة العائمة شغالة… حطها في أي ركن وافتح الـ PDF براحتك', 5000);
       } catch (e) { console.warn('pip', e); pipWin = null; toast('😕 مقدرتش أفتح النافذة العائمة'); }
       return;
@@ -1125,6 +1154,7 @@
   renderPipBtn();
   // لو صغّرت الصفحة والعين شغالة: نفكرك بالنافذة العائمة (مرة في اليوم)
   document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && pipWin && pipCfg().cor) { try { pipWin.close(); } catch (e) {} toast('🙈 قفلت النافذة العائمة عشان إنت هنا… دوس 📌 لما تحتاجها', 5000); }
     if (document.hidden && active && !pipWin && !pipVid && (hasDocPip || hasVidPip)) {
       const k = 'pipHint-' + dayKey(new Date());
       if (!store.get(k)) { store.set(k, '1'); notify('rem', '👁 الشاشة ممكن تقفل', 'المرة الجاية دوس 📌 "نافذة عائمة" وهتفضل صاحية وإنت شغال في أي برنامج', { tag: 'pip' }); }
@@ -1137,6 +1167,86 @@
     pipPinSet({ t, id }); toast('📌 هتظهر في النافذة العائمة' + (cur ? ' (بدل اللي كانت قبلها)' : ''));
     return true;
   }
+
+  /* ========= جولة تعريفية في الصفحة ========= */
+  const TOUR = [
+    { el: '#awake', t: '👁 أهم زرار في الصفحة', d: 'دوس عليه والشاشة مش هتقفل طول ما الصفحة مفتوحة قدامك. ولو عملت ريفرش بيرجع شغال لوحده.' },
+    { el: '#pipBtn', t: '📌 النافذة العائمة', d: 'هتشتغل في برنامج تاني (PDF، Word، اجتماع)؟ افتحها… هتفضل فوق أي برنامج والشاشة صاحية، وفيها الصلاة والأذكار والتنبيهات.' },
+    { el: '#nextBox', t: '🕌 الصلاة الجاية', d: 'عدّاد للأذان الجاي ومواعيد اليوم حسب مكانك. الجرس 🔔 اللي جنبها بيشغّل صوت الأذان.' },
+    { el: '.hero-col.hw', t: '🌤️ الطقس', d: 'الجو دلوقتي وكل ساعة، وتحت في الصفحة توقعات 14 يوم وهل اليوم ينفع خروج ولا لأ.' },
+    { el: '#s-tasks', t: '✅ المهام والتذكيرات', d: 'اكتب زي ما بتتكلم: «اجتماع بكرة الساعة 10» وأنا هفهم الميعاد وأفكرك قبلها.' },
+    { el: '#s-notes', t: '📝 النوت', d: 'اكتب براحتك: عناوين وألوان وقوايم وإيموجي، وتقدر تقفل أي نوت برقم سري 🔒 وتعمل تاجات زي #شغل.' },
+    { el: '#remBell', t: '🔔 جاي قريب', d: 'كل اللي جاي خلال 24 ساعة: مهام، مناسبات العيلة، الفطار في رمضان… والرقم الأحمر = حاجات النهارده.' },
+    { el: '#sideNav', t: '🧭 التنقل السريع', d: 'دوسة واحدة توديك لأي قسم في الصفحة.' },
+    { el: '#setBtn', t: '⚙️ الإعدادات', d: 'اسمك، تسجيل الدخول بجوجل عشان بياناتك تتحفظ على Drive وتلاقيها على أي جهاز، الإشعارات، الهجري، ومناسبات العيلة.' },
+    { el: '#themeBtn', t: '🌙 فاتح ولا غامق؟', d: 'غيّر شكل الصفحة على مزاجك.' }
+  ];
+  let tourI = -1, tourList = [];
+  const visibleEl = sel => { const e = document.querySelector(sel); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(); return r.width && r.height && getComputedStyle(e).display !== 'none' ? e : null; };
+  function tourCard(html, center) {
+    const tip = $('trTip'); tip.innerHTML = html; tip.className = 'tr-tip' + (center ? ' center' : '');
+    tip.style.animation = 'none'; void tip.offsetWidth; tip.style.animation = '';
+  }
+  function offerTour(force) {
+    if (!force && (store.get('tourSeen') || !store.get('nick'))) return;
+    if (!force && (!$('setModal').hidden || !$('mornModal').hidden || !$('famPop').hidden)) { setTimeout(() => offerTour(false), 3000); return; }
+    tourList = TOUR.filter(s => visibleEl(s.el));
+    $('tour').hidden = false; document.body.classList.add('touring');
+    const h = $('trHole'); h.style.cssText = `left:${innerWidth / 2}px;top:${innerHeight / 2}px;width:0;height:0`;
+    tourCard(`<div class="tr-big">👋</div><h3>أهلاً يا ${esc(NICK)}!</h3><p>تحب أفرّجك على الصفحة في نص دقيقة؟ هتعرف كل حاجة فيها بتعمل إيه.</p>
+      <div class="tr-acts"><button class="tr-btn pri" data-tr="go">يلا نبدأ 🚀</button><button class="tr-btn" data-tr="skip">مش دلوقتي</button></div>`, true);
+  }
+  function tourShow(i) {
+    tourI = i; const s = tourList[i]; if (!s) return tourEnd(true);
+    const el = document.querySelector(s.el), r0 = el.getBoundingClientRect(), fixed = getComputedStyle(el).position === 'fixed' || el.closest('.side-nav, .awake');
+    if (!fixed && (r0.top < 70 || r0.bottom > innerHeight - 160)) scrollTo({ top: scrollY + r0.top - Math.max(80, (innerHeight - Math.min(r0.height, innerHeight * .5)) / 2 - 60), behavior: 'smooth' });
+    setTimeout(() => tourPlace(), fixed ? 30 : 480);
+  }
+  function tourPlace() {
+    const s = tourList[tourI]; if (!s) return;
+    const el = document.querySelector(s.el); if (!el) return;
+    const r = el.getBoundingClientRect(), pad = 8, h = $('trHole');
+    const top = Math.max(6, r.top - pad), height = Math.min(r.height + pad * 2, innerHeight - top - 6);
+    h.style.cssText = `left:${r.left - pad}px;top:${top}px;width:${r.width + pad * 2}px;height:${height}px;border-radius:${Math.min(24, (r.height + pad * 2) / 2)}px`;
+    tourCard(`<div class="tr-step">${tourI + 1} من ${tourList.length}</div><h3>${s.t}</h3><p>${s.d}</p>
+      <div class="tr-dots">${tourList.map((_, k) => `<i class="${k === tourI ? 'on' : k < tourI ? 'past' : ''}"></i>`).join('')}</div>
+      <div class="tr-acts"><button class="tr-btn pri" data-tr="next">${tourI === tourList.length - 1 ? 'خلصنا ✓' : 'التالي ←'}</button>${tourI ? '<button class="tr-btn" data-tr="prev">→ السابق</button>' : ''}<button class="tr-btn ghost" data-tr="skip">تخطي</button></div>`);
+    const tip = $('trTip'), tw = Math.min(330, innerWidth - 24), th = tip.offsetHeight;
+    let ty = top + height + 14, above = false;
+    if (ty + th > innerHeight - 10) { ty = top - th - 14; above = true; }
+    if (ty < 10) { ty = Math.min(innerHeight - th - 10, top + 20); }
+    const tx = Math.max(12, Math.min(innerWidth - tw - 12, r.left + r.width / 2 - tw / 2));
+    tip.style.cssText = `left:${tx}px;top:${ty}px;width:${tw}px`;
+    tip.classList.toggle('above', above);
+    tip.style.setProperty('--ax', `${Math.max(18, Math.min(tw - 18, r.left + r.width / 2 - tx))}px`);
+  }
+  function tourEnd(done) {
+    store.set('tourSeen', '1'); tourI = -1;
+    if (done) {
+      const h = $('trHole'); h.style.cssText = `left:${innerWidth / 2}px;top:${innerHeight / 2}px;width:0;height:0`;
+      tourCard(`<div class="tr-big">🎉</div><h3>كده إنت عارف كل حاجة!</h3><p>لو حبيت تشوف الجولة تاني: دوس <b>?</b> على الكيبورد أو من ⚙️ ← تفضيلات.</p><div class="tr-acts"><button class="tr-btn pri" data-tr="close">يلا بينا 💪</button></div>`, true);
+      confetti(60); return;
+    }
+    $('tour').hidden = true; document.body.classList.remove('touring');
+  }
+  $('tour').addEventListener('click', e => {
+    const a = e.target.closest('[data-tr]')?.dataset.tr; if (!a) return;
+    if (a === 'go') tourShow(0);
+    else if (a === 'next') tourI >= tourList.length - 1 ? tourEnd(true) : tourShow(tourI + 1);
+    else if (a === 'prev') tourShow(Math.max(0, tourI - 1));
+    else if (a === 'skip') { tourEnd(false); toast('تمام 👌 الجولة موجودة في ⚙️ ← تفضيلات أو بزرار ?'); }
+    else if (a === 'close') { $('tour').hidden = true; document.body.classList.remove('touring'); }
+  });
+  addEventListener('resize', () => { if (tourI >= 0) tourPlace(); });
+  addEventListener('scroll', () => { if (tourI >= 0) { clearTimeout(window.__trs); window.__trs = setTimeout(tourPlace, 80); } }, { passive: true });
+  document.addEventListener('keydown', e => {
+    if ($('tour').hidden) { if (e.key === '?' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName) && !document.activeElement.isContentEditable) offerTour(true); return; }
+    if (e.key === 'Escape') tourEnd(false);
+    else if (tourI >= 0 && e.key === 'ArrowLeft') tourI >= tourList.length - 1 ? tourEnd(true) : tourShow(tourI + 1);
+    else if (tourI >= 0 && e.key === 'ArrowRight' && tourI > 0) tourShow(tourI - 1);
+  });
+  $('tourBtn').addEventListener('click', () => { closeSettings(); setTimeout(() => offerTour(true), 400); });
+  setTimeout(() => offerTour(false), 4500);
 
   /* ========= العيلة والمناسبات ========= */
   const FAM_DEF = { married: false, spouse: { name: '', g: 'f', bday: '', engage: '', fatha: '', wedding: '' }, kids: [], custom: [], lead: 3 };
