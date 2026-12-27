@@ -1658,7 +1658,8 @@
     cx.fillStyle = '#fff'; cx.font = cfont(800, 58); cx.fillText('الإجازات الرسمية الجاية في مصر', W / 2, 140);
     const first = list[0], last = list[list.length - 1];
     cx.fillStyle = 'rgba(255,255,255,.8)'; cx.font = cfont(600, 28);
-    if (first) cx.fillText(`من ${first.date.toLocaleDateString('ar-EG-u-nu-latn', { month: 'long', year: 'numeric' })} لـ ${last.date.toLocaleDateString('ar-EG-u-nu-latn', { month: 'long', year: 'numeric' })} 🏖️`, W / 2, 222);
+    if (first) cx.fillText(`من ${first.date.toLocaleDateString('ar-EG-u-nu-latn', { month: 'long', year: 'numeric' })} لـ ${last.date.toLocaleDateString('ar-EG-u-nu-latn', { month: 'long', year: 'numeric' })} 🏖️`, W / 2, 210);
+    cx.fillStyle = 'rgba(255,255,255,.6)'; cx.font = cfont(600, 21); cx.fillText(`📅 الصورة دي اتعملت يوم ${new Date().toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}`, W / 2, 252);
     list.forEach((h, i) => {
       const y = top + i * (rowH + 14), xr = W - 60;
       cx.fillStyle = 'rgba(255,255,255,.95)'; rr(cx, 60, y, W - 120, rowH, 24); cx.fill();
@@ -1672,12 +1673,13 @@
       let note = '', nc = '#b26b00', nbg = '#fff3d6';
       if (mayMove(h)) note = '⚠️ ممكن تترحّل للخميس';
       else if (h.hijri) { if (hConfirmed(h.date)) { note = '✅ رسمي'; nc = '#137a4f'; nbg = '#dcf7ea'; } else { note = '🌙 تقريبي (بالرؤية)'; nc = '#5a3fc4'; nbg = '#ece8ff'; } }
-      // العدّاد على الشمال
+      // نتيجة صغيرة: اليوم والشهر (بدل فاضل كام يوم… عشان الصورة تفضل صح لأي حد يشوفها بعدين)
       cx.textAlign = 'center'; cx.textBaseline = 'middle';
-      const dd = h.days <= 0 ? 'النهارده' : h.days === 1 ? 'بكرة' : `${h.days}`;
-      cx.fillStyle = h.days <= 7 ? '#ff7a8a' : '#6c63ff'; rr(cx, 84, y + 20, 116, 78, 18); cx.fill();
-      cx.fillStyle = '#fff'; cx.font = cfont(800, h.days > 1 ? 36 : 26); cx.fillText(dd, 142, y + (h.days > 1 ? 50 : 59));
-      if (h.days > 1) { cx.font = cfont(700, 17); cx.fillText('يوم', 142, y + 82); }
+      cx.fillStyle = '#fff'; rr(cx, 84, y + 14, 116, 90, 18); cx.fill();
+      cx.strokeStyle = 'rgba(108,99,255,.25)'; cx.lineWidth = 2; rr(cx, 84, y + 14, 116, 90, 18); cx.stroke();
+      cx.save(); rr(cx, 84, y + 14, 116, 30, 18); cx.clip(); cx.fillStyle = h.hijri ? '#2ecc8f' : '#6c63ff'; cx.fillRect(84, y + 14, 116, 30); cx.restore();
+      cx.fillStyle = '#fff'; cx.font = cfont(800, 17); cx.fillText(h.date.toLocaleDateString('ar-EG-u-nu-latn', { month: 'long' }), 142, y + 30);
+      cx.fillStyle = '#1d1b3a'; cx.font = cfont(800, 40); cx.fillText(String(h.date.getDate()), 142, y + 76);
       if (note) { cx.font = cfont(700, 21); const nw = cx.measureText(note).width + 28; cx.fillStyle = nbg; rr(cx, 220, y + 38, nw, 42, 21); cx.fill(); cx.fillStyle = nc; cx.fillText(note, 220 + nw / 2, y + 60); }
     });
     cx.textAlign = 'center'; cx.textBaseline = 'top'; cx.fillStyle = 'rgba(255,255,255,.75)'; cx.font = cfont(600, 22);
