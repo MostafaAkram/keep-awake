@@ -323,6 +323,7 @@
     const src = n.locked ? ndPlain : n;
     $('nd').style.setProperty('--nc', n.color);
     $('ndColors').querySelectorAll('.nd-dot').forEach(b => b.classList.toggle('sel', b.dataset.c === n.color));
+    try { const pp = pipPinGet(); $('ndPip').classList.toggle('on', !!(pp && pp.t === 'note' && pp.id === n.id)); } catch (e) {}
     $('ndPin').classList.toggle('on', !!n.pinned); $('ndLockBtn').classList.toggle('on', !!n.locked); $('ndLockBtn').textContent = n.locked ? '🔒' : '🔓';
     $('ndLockBtn').title = n.locked ? 'شيل القفل' : 'اقفلها برقم سري';
     $('ndTitle').value = src.title || ''; $('ndEd').innerHTML = clean(src.html || '');
@@ -377,6 +378,7 @@
   $('emojiPop').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('ndEd').focus(); document.execCommand('insertText', false, b.textContent); saved(); });
   // أدوات فوق
   $('ndColors').addEventListener('click', e => { const b = e.target.closest('.nd-dot'), n = findNote(curId); if (!b || !n) return; n.color = b.dataset.c; $('nd').style.setProperty('--nc', n.color); $('ndColors').querySelectorAll('.nd-dot').forEach(x => x.classList.toggle('sel', x === b)); saved(); });
+  $('ndPip').addEventListener('click', () => { if (!curId) return; $('ndPip').classList.toggle('on', togglePipPin('note', curId)); });
   $('ndPin').addEventListener('click', () => { const n = findNote(curId); if (!n) return; n.pinned = !n.pinned; $('ndPin').classList.toggle('on', n.pinned); saved(); toast(n.pinned ? '📌 اتثبتت فوق' : 'اتشال التثبيت'); });
   $('ndLockBtn').addEventListener('click', async () => {
     const n = findNote(curId); if (!n) return;
@@ -444,7 +446,7 @@
       ${t.when ? `<div class="nd-row"><span>🔁 يتكرر</span><div class="nd-seg" data-g="rep">${[['none', 'مرة'], ['daily', 'كل يوم'], ['weekly', 'كل أسبوع'], ['days', 'أيام']].map(([k, l]) => `<button data-v="${k}" class="${rt === k ? 'sel' : ''}">${l}</button>`).join('')}</div></div>
       ${rt === 'days' ? `<div class="n-wdays" data-g="days">${[6, 0, 1, 2, 3, 4, 5].map(d => `<button data-v="${d}" class="${t.repeat.days.includes(d) ? 'sel' : ''}">${'سحنثرخج'[[6, 0, 1, 2, 3, 4, 5].indexOf(d)]}</button>`).join('')}</div>` : ''}
       <div class="nd-row"><span>⏳ نبّهني قبلها</span><div class="nd-seg" data-g="lead">${[['0', 'لأ'], ['5', '5 د'], ['10', '10 د'], ['15', '15 د'], ['30', '30 د'], ['60', 'ساعة']].map(([k, l]) => `<button data-v="${k}" class="${ld === k ? 'sel' : ''}">${l}</button>`).join('')}</div></div>` : ''}
-      <div class="tk-edit-foot"><button class="tk-del" data-a="del">🗑️ امسح</button><button class="tk-ok" data-a="close">تمام ✓</button></div>
+      <div class="tk-edit-foot"><button class="tk-del" data-a="del">🗑️ امسح</button><span><button class="tk-pip${(() => { try { const pp = pipPinGet(); return pp && pp.t === 'task' && pp.id === t.id ? ' on' : ''; } catch (e) { return ''; } })()}" data-a="pip">🪟 في النافذة العائمة</button><button class="tk-ok" data-a="close">تمام ✓</button></span></div>
     </div>`;
   }
   function taskGroups(list) {
@@ -516,6 +518,7 @@
     if (a === 'star') { t.star = !t.star; t.upd = Date.now(); saveTasks(); renderTasks(); return; }
     if (a === 'edit') { tEdit = tEdit === t.id ? null : t.id; renderTasks(); if (tEdit) setTimeout(() => document.querySelector(`.tk-edit[data-id="${t.id}"] .tk-in`)?.focus(), 50); return; }
     if (a === 'close') { tEdit = null; renderTasks(); return; }
+    if (a === 'pip') { togglePipPin('task', t.id); renderTasks(); return; }
     if (a === 'del') {
       const i = tasks.indexOf(t); tasks.splice(i, 1); tomb(t.id); tEdit = null; lastTaskDel = { t, i }; saveTasks(); renderTasks();
       toast('🗑️ اتمسحت', 6000, { label: 'تراجع', fn: () => { if (!lastTaskDel) return; tasks.splice(lastTaskDel.i, 0, lastTaskDel.t); untomb(lastTaskDel.t.id); lastTaskDel.t.upd = Date.now(); lastTaskDel = null; saveTasks(); renderTasks(); } });
@@ -640,6 +643,7 @@
   function softBeep() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.12, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + .6); o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + .6); } catch (e) {} }
   async function notify(cat, title, body, o = {}) {
     if (!notifOn(cat)) return;
+    if (cat !== 'adhan') try { pipAlert(cat, title, body); } catch (e) {}
     if (o.sound === 'soft') softBeep(); else if (o.sound !== false) chime();
     if (o.toast) toast(title + (body ? ' • ' + body : ''), 7000);
     if (!('Notification' in window) || Notification.permission !== 'granted') { if (!o.toast) toast(title + (body ? ' • ' + body : ''), 7000); return; }

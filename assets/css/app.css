@@ -979,7 +979,9 @@
   .tk-notes { min-height:54px; resize:vertical; font-size:13px; }
   .tk-when b { font-size:13.5px; }
   .nd-chips .danger { color:var(--red-text); }
-  .tk-edit-foot { display:flex; justify-content:space-between; margin-top:4px; }
+  .tk-edit-foot { display:flex; justify-content:space-between; align-items:center; margin-top:4px; }
+  .tk-pip { border:0; font:inherit; font-weight:700; font-size:12px; padding:7px 12px; border-radius:10px; cursor:pointer; background:var(--card); color:var(--text); margin-inline-end:6px; }
+  .tk-pip.on { background:color-mix(in srgb, var(--accent1) 20%, var(--card)); color:var(--accent1); }
   .tk-del { border:0; background:transparent; color:var(--red-text); font:inherit; font-weight:700; font-size:12.5px; cursor:pointer; }
   .tk-ok { border:0; font:inherit; font-weight:800; font-size:13px; color:#fff; padding:7px 16px; border-radius:10px; cursor:pointer; background:linear-gradient(135deg,var(--accent1),var(--accent2)); }
   .tk-clear { margin-top:8px; border:0; background:var(--soft); color:var(--muted); font:inherit; font-weight:700; font-size:12.5px; padding:8px; border-radius:10px; cursor:pointer; }

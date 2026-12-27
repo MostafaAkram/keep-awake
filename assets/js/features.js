@@ -660,86 +660,243 @@
 
 
   /* ========= النافذة العائمة (فوق أي برنامج) ========= */
-  // نافذة صغيرة بتفضل فوق الـ PDF أو أي برنامج. طول ما هي ظاهرة، منع القفل شغال جواها.
+  // لوحة صغيرة بتفضل فوق الـ PDF أو أي برنامج: أذكار، الصلاة، الطقس، تنبيهات، ونوت/مهمة مثبتة. وطول ما هي ظاهرة الشاشة مش بتقفل.
   const hasDocPip = 'documentPictureInPicture' in window;
   const hasVidPip = !!document.pictureInPictureEnabled;
-  let pipWin = null, pipLock = null, pipVid = null, pipTimer = 0;
+  let pipWin = null, pipLock = null, pipVid = null, pipTimer = 0, pipSig = {}, pipZ = 0, pipZAt = 0, pipLastPr = '', pipAlerts = [];
+  const pipPinGet = () => { try { return JSON.parse(store.get('pipPin') || 'null'); } catch (e) { return null; } };
+  function pipPinSet(v) {
+    store.set('pipPin', v ? JSON.stringify(v) : ''); pipSig.pin = null;
+    try { pipRender(); } catch (e) {}
+  }
   const PIP_CSS = `
-    *{box-sizing:border-box;margin:0}
+    *{box-sizing:border-box;margin:0;padding:0}
     html,body{height:100%}
-    body{font-family:'Cairo',system-ui,sans-serif;direction:rtl;color:#eef;background:radial-gradient(120% 140% at 80% 0%,#2b2660,#0f1022 60%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;overflow:hidden;user-select:none}
-    body.light{color:#1d1b3a;background:radial-gradient(120% 140% at 80% 0%,#e9e6ff,#ffffff 65%)}
-    .eye{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#6c63ff,#22c1c3);box-shadow:0 0 0 0 rgba(108,99,255,.6);animation:pulse 2.4s infinite}
-    .eye svg{width:26px;height:26px;color:#fff}
-    .eye .lid{animation:blink 5s infinite;transform-origin:center}
-    @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(108,99,255,.55)}70%{box-shadow:0 0 0 16px rgba(108,99,255,0)}100%{box-shadow:0 0 0 0 rgba(108,99,255,0)}}
-    @keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
-    .time{font-size:34px;font-weight:800;line-height:1;direction:ltr;font-variant-numeric:tabular-nums;background:linear-gradient(135deg,#8f88ff,#38d6d8);-webkit-background-clip:text;background-clip:text;color:transparent}
-    .st{font-size:12px;font-weight:700;opacity:.85}
-    .st.off{color:#ff8a8a}
-    .pr{font-size:12px;opacity:.75}
-    .acts{display:flex;gap:6px;margin-top:4px}
-    button{border:0;font:inherit;font-size:12px;font-weight:700;padding:6px 12px;border-radius:999px;cursor:pointer;background:rgba(255,255,255,.1);color:inherit}
-    body.light button{background:rgba(0,0,0,.06)}
-    body button.stop{background:linear-gradient(135deg,#ff7a8a,#ff9f43);color:#fff}
-    .info{display:flex;flex-direction:column;align-items:center;gap:4px}
-    .wide{flex-direction:row;gap:14px}.wide .info{display:flex;flex-direction:column;gap:3px;align-items:flex-start}
+    body{--a1:#7c74ff;--a2:#2ec5c7;--tx:#eef0ff;--mu:rgba(238,240,255,.6);--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.08);
+      font-family:'Cairo',system-ui,sans-serif;direction:rtl;color:var(--tx);background:radial-gradient(130% 90% at 85% -10%,#2d2766,#121329 55%,#0c0d1d);
+      display:flex;flex-direction:column;gap:7px;padding:10px 10px 8px;overflow:hidden;user-select:none;font-size:12px;position:relative}
+    body.light{--tx:#1e1c3c;--mu:rgba(30,28,60,.55);--card:rgba(108,99,255,.07);--line:rgba(30,28,60,.08);background:radial-gradient(130% 90% at 85% -10%,#e8e5ff,#fbfbff 60%)}
+    .top{display:flex;align-items:center;justify-content:space-between;gap:8px;position:relative;z-index:2}
+    .clk{display:flex;align-items:baseline;gap:6px}
+    .clk b{font-size:15px;font-weight:800;direction:ltr;font-variant-numeric:tabular-nums}
+    .clk small{color:var(--mu);font-size:10.5px}
+    .live{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--mu);font-weight:700}
+    .live i{width:7px;height:7px;border-radius:50%;background:#3ddc97;box-shadow:0 0 0 0 rgba(61,220,151,.6);animation:lp 2s infinite}
+    .live.off i{background:#ff6b6b;animation:none}
+    @keyframes lp{70%{box-shadow:0 0 0 7px rgba(61,220,151,0)}100%{box-shadow:0 0 0 0 rgba(61,220,151,0)}}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px;position:relative;z-index:2}
+    /* الزينة */
+    .deco{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+    .hang{position:absolute;top:-2px;left:0;right:0;display:flex;justify-content:space-around}
+    .hang span{display:flex;flex-direction:column;align-items:center;transform-origin:top center;animation:sw 3.2s ease-in-out infinite}
+    .hang span:nth-child(2n){animation-delay:-1.4s}.hang span:nth-child(3n){animation-delay:-.7s}
+    .hang span::before{content:"";width:1px;height:10px;background:linear-gradient(var(--mu),transparent 140%);opacity:.6}
+    .hang em{font-style:normal;font-size:13px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.25))}
+    @keyframes sw{50%{transform:rotate(7deg)}}
+    .fall{position:absolute;top:-20px;font-size:12px;opacity:.55;animation:fall linear infinite}
+    @keyframes fall{to{transform:translateY(110vh) rotate(200deg)}}
+    body.has-deco .top{margin-top:22px}
+    .sign{font-size:10.5px;font-weight:800;text-align:center;color:var(--a1);margin-top:-3px;transition:opacity .35s}
+    .sign.sw{opacity:0}
+    /* التنبيه */
+    .alert{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;color:#fff;background:linear-gradient(135deg,var(--a1),#ff7ab6);box-shadow:0 8px 22px rgba(124,116,255,.35);animation:in .45s cubic-bezier(.3,1.5,.5,1);position:relative;z-index:3}
+    .alert.adhan{background:linear-gradient(135deg,#1fa67a,#2ec5c7)}
+    .alert.fam{background:linear-gradient(135deg,#ff7ab6,#ff9f43)}
+    .alert b{display:block;font-size:12.5px;line-height:1.4}.alert small{font-size:10.5px;opacity:.9;line-height:1.4;display:block}
+    .alert .ai{font-size:20px;animation:ring 1.2s ease 2}
+    .alert .ax{margin-inline-start:auto;border:0;background:rgba(255,255,255,.22);color:#fff;width:22px;height:22px;border-radius:50%;cursor:pointer;font-size:13px;flex-shrink:0}
+    @keyframes in{from{opacity:0;transform:translateY(-10px) scale(.96)}}
+    @keyframes ring{20%{transform:rotate(18deg)}40%{transform:rotate(-14deg)}60%{transform:rotate(8deg)}80%{transform:rotate(-4deg)}}
+    /* الصلاة */
+    .np{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .np .nm{font-size:13.5px;font-weight:800}.np .at{font-size:10.5px;color:var(--mu)}
+    .np .cd{font-size:20px;font-weight:800;direction:ltr;font-variant-numeric:tabular-nums;background:linear-gradient(135deg,var(--a1),var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent}
+    .np.soon .cd{background:linear-gradient(135deg,#ff9f43,#ff6b6b);-webkit-background-clip:text;background-clip:text;animation:bl 1s ease-in-out infinite}
+    @keyframes bl{50%{opacity:.55}}
+    .bar{height:4px;border-radius:9px;background:var(--line);margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--a1),var(--a2));transition:width 1s linear}
+    .pl{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:7px}
+    .pl div{text-align:center;padding:4px 0;border-radius:9px;background:var(--line);line-height:1.35}
+    .pl div b{display:block;font-size:10.5px;font-weight:700}.pl div small{font-size:10px;color:var(--mu);direction:ltr;display:block}
+    .pl .done{opacity:.4}.pl .next{background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff}.pl .next small{color:rgba(255,255,255,.9)}
+    /* الطقس */
+    .wx{display:flex;align-items:center;gap:8px}
+    .wx .wi{font-size:22px}.wx .wt{font-size:17px;font-weight:800}.wx .wd{font-size:11px;color:var(--mu);line-height:1.35}
+    .wx .wr{margin-inline-start:auto;text-align:left;font-size:10.5px;color:var(--mu);line-height:1.5}
+    /* الذكر */
+    .zk{min-height:52px;display:flex;flex-direction:column;justify-content:center}
+    .zk .zt{font-size:13px;font-weight:700;line-height:1.75;transition:opacity .4s,transform .4s}
+    .zk .zf{font-size:10px;color:var(--mu);margin-top:2px;transition:opacity .4s}
+    .zk.out .zt,.zk.out .zf{opacity:0;transform:translateY(5px)}
+    .zk .zh{position:absolute;top:6px;left:8px;font-size:10px;color:var(--mu)}
+    /* المثبتة */
+    .pin{border-color:color-mix(in srgb,var(--a1) 45%,transparent);background:color-mix(in srgb,var(--a1) 10%,var(--card))}
+    .pin .ph{display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--mu);font-weight:700;margin-bottom:3px}
+    .pin .ph button{margin-inline-start:auto;border:0;background:transparent;color:var(--mu);cursor:pointer;font-size:13px}
+    .pin .pt{font-size:13px;font-weight:800;line-height:1.5;display:flex;gap:7px;align-items:flex-start}
+    .pin .pb{font-size:11.5px;line-height:1.65;color:var(--tx);opacity:.85;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line;margin-top:2px}
+    .pin .ck{width:18px;height:18px;flex-shrink:0;margin-top:2px;border-radius:50%;border:2px solid var(--a1);background:transparent;cursor:pointer;color:#fff;font-size:10px}
+    .pin .ck:hover{background:color-mix(in srgb,var(--a1) 30%,transparent)}
+    .pin .pw{font-size:10.5px;color:var(--a1);font-weight:700;margin-top:2px}
+    .foot{display:flex;gap:6px;justify-content:center;margin-top:auto;position:relative;z-index:2}
+    .foot button{border:0;font:inherit;font-size:11px;font-weight:700;padding:4px 11px;border-radius:999px;cursor:pointer;background:var(--line);color:var(--tx)}
+    .foot button.stop{background:linear-gradient(135deg,#ff7a8a,#ff9f43);color:#fff}
+    [hidden]{display:none!important}
+    @media (max-height:470px){.zk .zf{display:none}.pl{display:none}}
+    @media (max-height:380px){.wx-c{display:none}}
+    @media (max-height:300px){.zk-c{display:none}}
   `;
-  function pipInfo() {
-    const now = new Date(), s = active ? Math.floor((Date.now() - startTime) / 1000) : 0;
-    const el = `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
-    let pr = '';
-    try { const nx = prayers.filter(p => p.k !== 'Sunrise').find(p => p.time > now); if (nx) { const m = Math.round((nx.time - now) / 60000); pr = `${nx.icon} ${nx.name} بعد ${m >= 60 ? Math.floor(m / 60) + ' س ' + (m % 60) + ' د' : m + ' دقيقة'}`; } } catch (e) {}
-    return { time: now.toLocaleTimeString('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit' }), el, pr };
+  const nextPrayerInfo = now => {
+    const ad = prayers.filter(p => p.k !== 'Sunrise'); if (!ad.length) return null;
+    let next = ad.find(p => p.time > now), prev;
+    if (!next) { next = { ...ad[0], time: new Date(ad[0].time.getTime() + DAYMS) }; prev = ad[ad.length - 1]; }
+    else { const i = ad.indexOf(next); prev = i > 0 ? ad[i - 1] : { ...ad[ad.length - 1], time: new Date(ad[ad.length - 1].time.getTime() - DAYMS) }; }
+    return { next, prev, ad };
+  };
+  // أي تنبيه يظهر في النافذة كمان
+  function pipAlert(cat, title, body) {
+    if (!pipWin) return;
+    pipAlerts = pipAlerts.filter(a => a.title !== title);
+    pipAlerts.unshift({ cat, title, body: body || '', at: Date.now() });
+    pipAlerts = pipAlerts.slice(0, 1);
+    pipSig.alert = null; pipRender();
   }
   async function pipLockOn() {
     try { if (pipWin && !pipLock && pipWin.navigator.wakeLock) { pipLock = await pipWin.navigator.wakeLock.request('screen'); pipLock.addEventListener('release', () => { pipLock = null; }); } } catch (e) {}
   }
   function pipRender() {
     if (!pipWin) return;
-    const d = pipWin.document, i = pipInfo(), ok = !!(pipLock || wakeLock);
-    d.body.className = (root.dataset.theme === 'light' ? 'light ' : '') + (pipWin.innerWidth > pipWin.innerHeight * 2.2 ? 'wide' : '');
-    d.getElementById('pt').textContent = i.time;
-    const st = d.getElementById('ps'); st.textContent = ok ? `👁 الشاشة صاحية • ${i.el}` : '⚠️ منع القفل واقف'; st.className = 'st' + (ok ? '' : ' off');
-    d.getElementById('pp').textContent = i.pr;
+    const d = pipWin.document, now = new Date(), $p = id => d.getElementById(id), set = (k, v, fn) => { if (pipSig[k] !== v) { pipSig[k] = v; fn(); } };
+    d.body.classList.toggle('light', root.dataset.theme === 'light');
+    // الوقت + الحالة
+    $p('pT').textContent = now.toLocaleTimeString('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit' });
+    set('date', dayKey(now) + hOff + hMode, () => { $p('pD').textContent = hNum ? hFmt(now) : now.toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' }); });
+    const ok = !!(pipLock || wakeLock) && active, s = active ? Math.floor((Date.now() - startTime) / 1000) : 0;
+    $p('pL').className = 'live' + (ok ? '' : ' off');
+    $p('pLt').textContent = ok ? `صاحية ${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}` : 'منع القفل واقف';
     if (active && !pipLock) pipLockOn();
     if (!active && pipLock) { try { pipLock.release(); } catch (e) {} pipLock = null; }
+    // الزينة حسب المناسبة
+    let occ = null; try { occ = fxOn() ? getOccasion() : null; } catch (e) {}
+    set('occ', occ ? occ.key + occ.sign : '', () => {
+      d.body.classList.toggle('has-deco', !!(occ && (occ.hang || occ.lanterns)));
+      const hang = occ && (occ.hang || (occ.lanterns ? ['🏮', '🌙', '⭐', '🏮', '🌙'] : null)), emo = occ && (occ.emo || hang) || [];
+      $p('pDeco').innerHTML = (hang ? `<div class="hang">${[...hang, ...hang].slice(0, 7).map(e => `<span><em>${e}</em></span>`).join('')}</div>` : '') +
+        (emo.length ? Array.from({ length: 6 }, (_, i) => `<span class="fall" style="left:${8 + i * 16}%;animation-duration:${9 + (i % 3) * 3}s;animation-delay:-${i * 2.1}s">${(emo[i % emo.length] === 'EGG' ? '🥚' : emo[i % emo.length])}</span>`).join('') : '');
+      $p('pSign').hidden = !occ; if (occ) $p('pSign').textContent = occ.sign;
+    });
+    if (occ && occ.phrases && now.getSeconds() % 8 === 0 && pipSig.ph !== now.getMinutes() * 60 + now.getSeconds()) {
+      pipSig.ph = now.getMinutes() * 60 + now.getSeconds();
+      const el = $p('pSign'), ph = occ.phrases[(Math.floor(Date.now() / 8000)) % occ.phrases.length];
+      el.classList.add('sw'); pipWin.setTimeout(() => { el.textContent = ph; el.classList.remove('sw'); }, 350);
+    }
+    // التنبيه
+    pipAlerts = pipAlerts.filter(a => Date.now() - a.at < 3 * 60000);
+    const al = pipAlerts[0];
+    set('alert', al ? al.title + al.at : '', () => {
+      const ico = al && ({ adhan: '🕌', rem: '🔔', fam: '💝', kahf: '📖', ramadan: '🌙', weather: '☔', occ: '🎉' }[al.cat] || '🔔');
+      $p('pA').hidden = !al; $p('pA').className = 'alert ' + (al ? al.cat : '');
+      if (al) $p('pA').innerHTML = `<span class="ai">${ico}</span><span><b>${esc(al.title.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, ''))}</b>${al.body ? `<small>${esc(al.body)}</small>` : ''}</span><button class="ax" id="pAx">×</button>`;
+    });
+    // الصلاة
+    const P = prayers.length ? nextPrayerInfo(now) : null;
+    if (P) {
+      const left = Math.max(0, Math.floor((P.next.time - now) / 1000));
+      $p('pN').textContent = `${P.next.icon} ${P.next.name}`; $p('pNa').textContent = 'الساعة ' + fmt12(P.next.time);
+      $p('pC').textContent = left >= 3600 ? hms(left) : `${pad(Math.floor(left / 60))}:${pad(left % 60)}`;
+      $p('pNp').classList.toggle('soon', left <= 300);
+      $p('pB').style.width = Math.min(100, 100 * (now - P.prev.time) / (P.next.time - P.prev.time)) + '%';
+      set('pl', dayKey(now) + P.next.k, () => {
+        $p('pPl').innerHTML = P.ad.map(p => `<div class="${p.k === P.next.k ? 'next' : p.time <= now ? 'done' : ''}"><b>${p.name}</b><small>${fmt12(p.time).replace(/ [صم]$/, '')}</small></div>`).join('');
+      });
+      // أذان: بيظهر تنبيه في النافذة حتى لو جرس الأذان مقفول
+      const due = P.ad.find(p => Math.abs(now - p.time) < 1500);
+      if (due && pipLastPr !== dayKey(now) + due.k) { pipLastPr = dayKey(now) + due.k; pipAlert('adhan', `حان الآن موعد أذان ${due.name}`, fmt12(due.time)); }
+    }
+    $p('pPr').hidden = !P;
+    // الطقس
+    set('wx', wxData ? String(wxTime) + now.getHours() : '', () => {
+      $p('pW').hidden = !wxData; if (!wxData) return;
+      try {
+        const h = wxData.hourly, D = wxData.daily, nk = `${dayKey(now)}T${pad(now.getHours())}`;
+        let i0 = h.time.findIndex(t => t.slice(0, 13) >= nk); if (i0 < 0) i0 = 0;
+        const w = wmo(h.weather_code[i0], h.is_day[i0]);
+        $p('pW').innerHTML = `<div class="wx"><span class="wi">${w.icon}</span><span class="wt">${Math.round(h.temperature_2m[i0])}°</span><span class="wd">${w.text}<br>${esc(($('wCity') || {}).textContent || '')}</span>
+          <span class="wr">⬆ ${Math.round(D.temperature_2m_max[0])}° ⬇ ${Math.round(D.temperature_2m_min[0])}°${D.precipitation_probability_max && D.precipitation_probability_max[0] >= 30 ? `<br>☔ ${D.precipitation_probability_max[0]}%` : ''}</span></div>`;
+      } catch (e) { $p('pW').hidden = true; }
+    });
+    // الذكر (بيتغير كل 25 ثانية)
+    if (zList.length && (Date.now() - pipZAt > 25000 || pipSig.z == null)) {
+      const first = pipSig.z == null; pipZAt = Date.now(); pipSig.z = 1;
+      pipZ = first ? zIdx : (pipZ + 1) % zList.length;
+      const z = zList[pipZ], box = $p('pZ'), apply = () => { $p('pZt').textContent = z.t; $p('pZf').textContent = z.f || ''; box.classList.remove('out'); };
+      if (first) apply(); else { box.classList.add('out'); pipWin.setTimeout(apply, 420); }
+    }
+    // النوت / المهمة المثبتة
+    const pin = pipPinGet();
+    let item = null;
+    if (pin) item = pin.t === 'note' ? notes.find(n => n.id === pin.id) : tasks.find(t => t.id === pin.id);
+    const sig = pin && item ? pin.t + item.id + (item.upd || '') + (item.done ? 1 : 0) + (item.when || '') + now.getMinutes() : '';
+    set('pin', sig, () => {
+      $p('pP').hidden = !item; if (!item) { if (pin) store.set('pipPin', ''); return; }
+      if (pin.t === 'note') {
+        let body = '';
+        if (item.locked) body = '🔒 النوت دي مقفولة برقم سري';
+        else { const tmp = d.createElement('div'); tmp.innerHTML = clean ? clean(item.html || '') : (item.html || ''); tmp.querySelectorAll('li,p,div,h1,h2,br').forEach(e => e.append('\n')); body = tmp.textContent.replace(/\n{3,}/g, '\n\n').trim(); }
+        $p('pP').innerHTML = `<div class="ph">📝 نوت مثبتة<button id="pPx" title="شيلها">×</button></div><div class="pt">${esc(item.title || 'من غير عنوان')}</div><div class="pb">${esc(body)}</div>`;
+      } else {
+        $p('pP').innerHTML = `<div class="ph">✅ مهمة مثبتة<button id="pPx" title="شيلها">×</button></div>
+          <div class="pt"><button class="ck" id="pPc" title="خلصت">${item.done ? '✓' : ''}</button><span>${esc(item.title)}</span></div>
+          ${item.when ? `<div class="pw">🔔 ${whenAr(nextTime(item) === Infinity ? item.when : nextTime(item))}</div>` : ''}${item.notes ? `<div class="pb">${esc(item.notes)}</div>` : ''}`;
+      }
+    });
   }
   async function openPip() {
     if (!active) await start();
     if (hasDocPip) {
       try {
         if (pipWin) { pipWin.focus(); return; }
-        pipWin = await documentPictureInPicture.requestWindow({ width: 300, height: 190 });
-        const d = pipWin.document;
-        d.title = 'Keep Awake';
+        pipWin = await documentPictureInPicture.requestWindow({ width: 320, height: 540 });
+        const d = pipWin.document; d.title = 'Keep Awake';
+        document.querySelectorAll('link[href*="fonts.googleapis"]').forEach(l => d.head.append(l.cloneNode()));
         const st = d.createElement('style'); st.textContent = PIP_CSS; d.head.append(st);
-        d.body.innerHTML = `<div class="eye"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><g class="lid"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></g></svg></div>
-          <div class="info"><div class="time" id="pt"></div><div class="st" id="ps"></div><div class="pr" id="pp"></div>
-          <div class="acts"><button id="pb">↩ الصفحة</button><button class="stop" id="px">⏹ وقّف</button></div></div>`;
-        d.getElementById('pb').onclick = () => { window.focus(); pipWin && pipWin.close(); };
-        d.getElementById('px').onclick = () => { stop(); pipWin && pipWin.close(); };
-        // التايمر شغال جوه النافذة العائمة نفسها (عشان البراوزر ميبطّأوش لما الصفحة الأصلية تستخبى)
+        d.body.innerHTML = `<div class="deco" id="pDeco"></div>
+          <div class="top"><div class="clk"><b id="pT"></b><small id="pD"></small></div><div class="live" id="pL"><i></i><span id="pLt"></span></div></div>
+          <div class="sign" id="pSign" hidden></div>
+          <div class="alert" id="pA" hidden></div>
+          <div class="card" id="pPr"><div class="np" id="pNp"><div><div class="nm" id="pN"></div><div class="at" id="pNa"></div></div><div class="cd" id="pC"></div></div><div class="bar"><i id="pB"></i></div><div class="pl" id="pPl"></div></div>
+          <div class="card pin" id="pP" hidden></div>
+          <div class="card wx-c" id="pW" hidden></div>
+          <div class="card zk zk-c" id="pZ"><span class="zh">📿</span><div class="zt" id="pZt"></div><div class="zf" id="pZf"></div></div>
+          <div class="foot"><button id="pBack">↩ الصفحة</button><button class="stop" id="pStop">⏹ وقّف</button></div>`;
+        d.addEventListener('click', e => {
+          const id = e.target.closest('button') && e.target.closest('button').id;
+          if (id === 'pBack') { window.focus(); pipWin && pipWin.close(); }
+          else if (id === 'pStop') { stop(); pipWin && pipWin.close(); }
+          else if (id === 'pAx') { pipAlerts = []; pipSig.alert = null; pipRender(); }
+          else if (id === 'pPx') { pipPinSet(null); }
+          else if (id === 'pPc') { const p = pipPinGet(), t = p && tasks.find(x => x.id === p.id); if (t) { completeTask(t); pipSig.pin = null; pipRender(); } }
+        });
+        pipSig = {}; pipZAt = 0;
         pipTimer = pipWin.setInterval(pipRender, 1000);
         pipWin.addEventListener('pagehide', () => { try { pipLock && pipLock.release(); } catch (e) {} pipLock = null; pipWin = null; renderPipBtn(); });
-        pipWin.document.addEventListener('visibilitychange', () => { if (pipWin && pipWin.document.visibilityState === 'visible') pipLockOn(); });
+        d.addEventListener('visibilitychange', () => { if (pipWin && d.visibilityState === 'visible') pipLockOn(); });
         await pipLockOn(); pipRender(); renderPipBtn();
         toast('📌 النافذة العائمة شغالة… حطها في أي ركن وافتح الـ PDF براحتك', 5000);
       } catch (e) { console.warn('pip', e); pipWin = null; toast('😕 مقدرتش أفتح النافذة العائمة'); }
       return;
     }
-    // بديل للبراوزرات اللي مش بتدعم النافذة: فيديو صغير فيه الساعة (Picture-in-Picture)
+    // بديل للبراوزرات اللي مش بتدعم النافذة: فيديو صغير فيه الساعة والصلاة
     if (hasVidPip) {
       try {
         if (document.pictureInPictureElement) { await document.exitPictureInPicture(); return; }
         const c = document.createElement('canvas'); c.width = 480; c.height = 270;
         const cx = c.getContext('2d');
         const draw = () => {
-          const i = pipInfo(), g = cx.createLinearGradient(0, 0, 480, 270); g.addColorStop(0, '#2b2660'); g.addColorStop(1, '#0f1022');
-          cx.fillStyle = g; cx.fillRect(0, 0, 480, 270); cx.textAlign = 'center'; cx.fillStyle = '#9b95ff';
-          cx.font = 'bold 76px Cairo, sans-serif'; cx.fillText(i.time, 240, 120);
-          cx.fillStyle = '#dfe'; cx.font = 'bold 24px Cairo, sans-serif'; cx.fillText(`👁 الشاشة صاحية • ${i.el}`, 240, 175);
-          cx.font = '22px Cairo, sans-serif'; cx.fillStyle = '#aab'; cx.fillText(i.pr, 240, 220);
+          const now = new Date(), P = prayers.length ? nextPrayerInfo(now) : null, g = cx.createLinearGradient(0, 0, 480, 270);
+          g.addColorStop(0, '#2b2660'); g.addColorStop(1, '#0f1022'); cx.fillStyle = g; cx.fillRect(0, 0, 480, 270); cx.textAlign = 'center';
+          cx.fillStyle = '#9b95ff'; cx.font = 'bold 64px Cairo, sans-serif'; cx.fillText(now.toLocaleTimeString('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit' }), 240, 105);
+          if (P) { const m = Math.round((P.next.time - now) / 60000); cx.fillStyle = '#dfe'; cx.font = 'bold 26px Cairo, sans-serif'; cx.fillText(`${P.next.icon} ${P.next.name} بعد ${m >= 60 ? Math.floor(m / 60) + ' س ' + (m % 60) + ' د' : m + ' د'}`, 240, 165); }
+          if (zList[zIdx]) { cx.fillStyle = '#aab'; cx.font = '20px Cairo, sans-serif'; cx.fillText(zList[zIdx].t.slice(0, 40), 240, 220); }
         };
         draw(); clearInterval(pipTimer); pipTimer = setInterval(draw, 1000);
         pipVid = document.createElement('video'); pipVid.muted = true; pipVid.playsInline = true; pipVid.srcObject = c.captureStream(1);
@@ -765,6 +922,13 @@
       if (!store.get(k)) { store.set(k, '1'); notify('rem', '👁 الشاشة ممكن تقفل', 'المرة الجاية دوس 📌 "نافذة عائمة" وهتفضل صاحية وإنت شغال في أي برنامج', { tag: 'pip' }); }
     }
   });
+  // تثبيت نوت أو مهمة في النافذة (واحدة بس)
+  function togglePipPin(t, id) {
+    const cur = pipPinGet();
+    if (cur && cur.t === t && cur.id === id) { pipPinSet(null); toast('اتشالت من النافذة العائمة'); return false; }
+    pipPinSet({ t, id }); toast('🪟 هتظهر في النافذة العائمة' + (cur ? ' (بدل اللي كانت قبلها)' : ''));
+    return true;
+  }
 
   /* ========= العيلة والمناسبات ========= */
   const FAM_DEF = { married: false, spouse: { name: '', g: 'f', bday: '', engage: '', fatha: '', wedding: '' }, kids: [], custom: [], lead: 3 };
