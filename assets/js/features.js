@@ -1134,7 +1134,7 @@
         pipEyeNext = Date.now() + 20 * 60000; pipMsgNext = Date.now() + 90000;
         pipSig = {}; pipZAt = 0; pipBubble = pipCfg().open === 'bubble'; if (pipBubble) { try { pipWin.resizeTo(...PIP_BUB); } catch (e) {} }
         pipTimer = pipWin.setInterval(pipRender, 1000);
-        pipWin.addEventListener('pagehide', () => { try { pipLock && pipLock.release(); } catch (e) {} pipLock = null; pipWin = null; renderPipBtn(); });
+        pipWin.addEventListener('pagehide', () => { try { pipLock && pipLock.release(); } catch (e) {} pipLock = null; pipWin = null; renderPipBtn(); if (window.__updPending) { window.__updPending = false; setTimeout(() => checkUpdate(false), 1200); } });
         d.addEventListener('visibilitychange', () => { if (pipWin && d.visibilityState === 'visible') pipLockOn(); });
         await pipLockOn(); pipRender(); renderPipBtn();
         if (!store.get('pipTourSeen') && !pipBubble) pipTourStep(0);
@@ -1430,6 +1430,9 @@
     try {
       const j = await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json();
       if (j.v && j.v !== APP_VERSION) {
+        // لو النافذة العائمة مفتوحة منعملش ريفرش (عشان متتقفلش والشاشة تفضل صاحية)… نستنى لما تقفلها
+        let pipOpen = false; try { pipOpen = !!pipWin; } catch (e) {}
+        if (pipOpen) { if (!window.__updPending) { window.__updPending = true; try { pipAlert('occ', '✨ فيه نسخة جديدة من الصفحة', 'هتتحدّث لوحدها أول ما تقفل النافذة العائمة'); } catch (e) {} } if (manual) toast('فيه تحديث… هيتحمّل أول ما تقفل النافذة العائمة'); return; }
         if (curId || tEdit || !$('setModal').hidden) { if (manual) toast('فيه تحديث… هيتحمّل أول ما تقفل اللي فاتحه'); setTimeout(() => checkUpdate(false), 30000); return; }
         // حماية من اللف: لو جربنا نتحدّث لنفس النسخة دي قبل كده ومنفعش، منعيدش تاني
         if (store.get('updTried') === j.v) { if (manual) toast('فيه نسخة جديدة بتتحمّل… جرّب تقفل الصفحة وتفتحها'); return; }
