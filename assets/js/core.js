@@ -8,7 +8,7 @@
   const DAYMS = 864e5, HOUR = 3600e3;
   // ⚙️ حط هنا الـ Client ID بتاع جوجل بعد ما تعمله (شوف الخطوات)، وساعتها مش هتحتاج تكتبه في أي جهاز
   const GOOGLE_CLIENT_ID = '454502816103-ld2bfqv3vmmem8oj02bmo3j6nl5m1cq0.apps.googleusercontent.com';
-  const APP_VERSION = '2026.12.27-2253';
+  const APP_VERSION = '2026.12.27-2259';
   let NICK = store.get('nick') || 'صاحبي', UNAME = store.get('uname') || '';
   const FLAG = '<svg class="flag" viewBox="0 0 30 20" aria-label="علم مصر"><rect width="30" height="20" fill="#000"/><rect width="30" height="13.34" fill="#fff"/><rect width="30" height="6.67" fill="#ce1126"/><circle cx="15" cy="10" r="2.3" fill="#c09300"/></svg>';
   // كاش: بيحفظ الرد في المتصفح وميطلبش من النت تاني غير لما المدة تخلص
@@ -1003,6 +1003,7 @@
     let ep = null; try { ep = eidPrayerAt; } catch (e) {}
     if (t && t.m === 10 && t.d === 1 && mode === 'auto' && (!ep || Date.now() < ep.getTime() + 3600e3)) return 'eid';
     if (!R) return 'hide';
+    if (sessionStorage.getItem('imsForce')) return 'show';
     return mode === 'always' || R.inRam || (R.days > 0 && R.days <= 44) ? 'show' : 'hide';
   }
   let imsLastState = '';
@@ -1054,7 +1055,7 @@
   }
   $('imsHead').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('imsHead').click(); } });
   $('imsHead').addEventListener('click', e => {
-    if (e.target.closest('.rf')) return;
+    if (e.target.closest('.rf, .shot-btn')) return;
     if ($('s-ims').classList.contains('pinned') || imsLastState === 'eid') return;
     imsOpen = !imsOpen; store.set('imsOpen', imsOpen ? '1' : '0'); renderImsakiya();
   });

@@ -230,10 +230,20 @@
   const FITR_TIPS = ['🍽️ كُل تمرات (وتر) قبل ما تنزل الصلاة', '💰 طلّع زكاة الفطر قبل صلاة العيد', '🚿 اغتسل والبس أحسن هدومك', '🔁 روح من طريق وارجع من طريق تاني'];
   // تلبس إيه في صلاة العيد (وبنبص على الجو بتاع اليوم ده لو التوقعات وصلته)
   function eidWear(adha, date) {
-    const L = ['🤍 البس أحسن وأنضف هدومك، والجديد لو عندك… التجمّل للعيد سُنّة', '👕 جلابية أو قميص فاتح، ومتنساش الطاقية لو بتحبها', '🧴 ريحة حلوة والسواك قبل ما تنزل', '🚿 اغتسل الصبح قبل الصلاة', '👟 جزمة مريحة عشان المشي للمصلّى', adha ? '⏳ متاكلش قبل الصلاة… كُل من أضحيتك بعدها' : '🌴 كُل تمرات (وتر) قبل ما تنزل', '🛣️ روح من طريق وارجع من طريق تاني', adha ? '' : '💚 زكاة الفطر قبل الصلاة'];
-    try { const D = wxData && wxData.daily, i = D ? D.time.indexOf(dayKey(date)) : -1; if (i >= 0) { const mn = Math.round(D.temperature_2m_min[i]); L.splice(2, 0, mn <= 15 ? `🧥 الصبح هيبقى حوالي ${mn}° … خد جاكيت أو شال` : mn >= 24 ? `☀️ الجو هيبقى دافي (${mn}° الصبح)… لبس خفيف وقطن` : `🌤️ الجو الصبح حوالي ${mn}° … قميص بكم كفاية`); } } catch (e) {}
-    return L.filter(Boolean);
+    const W = [];
+    try {
+      const D = wxData && wxData.daily, i = D ? D.time.indexOf(dayKey(date)) : -1;
+      if (i >= 0) {
+        const mn = Math.round(D.temperature_2m_min[i]), mx = Math.round(D.temperature_2m_max[i]), rp = D.precipitation_probability_max ? D.precipitation_probability_max[i] : 0;
+        W.push(['wx', mn <= 10 ? `🥶 الصبح ساقعة أوي (حوالي ${mn}°): جاكيت تقيل وسكارف، والعيال يلبسوا تقيل` : mn <= 15 ? `🧥 الصبح ساقع (حوالي ${mn}°): البس جاكيت أو سويتشيرت فوق هدوم العيد` : mn <= 20 ? `🧶 الصبح لطيف (حوالي ${mn}°): قميص بكم وجاكيت خفيف تقلعه بعدين` : mn <= 25 ? `👕 الجو حلو (حوالي ${mn}°): لبس عادي خفيف` : `🥵 الجو حر (${mn}° الصبح ويوصل ${mx}°): قطن خفيف وألوان فاتحة، وخد مية`]);
+        if (mx - mn >= 10) W.push(['wx2', `🌡️ الفرق كبير بين الصبح (${mn}°) والضهر (${mx}°)… البس طبقات`]);
+        if (rp >= 40) W.push(['wx2', `☔ احتمال مطر ${rp}%… خد شمسية`]);
+      } else W.push(['wx2', '🌡️ هقولك تلبس إيه حسب الجو أول ما توقعات يوم العيد تظهر']);
+    } catch (e) {}
+    const S = ['🤍 والسُّنة تلبس أحسن وأنضف هدومك', '🚿 اغتسل الصبح والبس ريحة حلوة', adha ? '⏳ متاكلش قبل الصلاة… كُل من أضحيتك بعدها' : '🌴 كُل تمرات (وتر) قبل ما تنزل', '🛣️ روح من طريق وارجع من طريق تاني', adha ? '' : '💚 زكاة الفطر قبل الصلاة'];
+    return W.map(([c, t]) => ({ c, t })).concat(S.filter(Boolean).map(t => ({ c: '', t })));
   }
+
   const ADHA_TIPS = ['🕌 متاكلش قبل الصلاة، وكُل من أضحيتك بعدها', '🐑 الدبح بعد صلاة العيد لحد آخر أيام التشريق', '📿 كبّر بعد كل صلاة لحد عصر 13 ذو الحجة', '🔁 روح من طريق وارجع من طريق تاني'];
   const GIFTS = ['💸 عيدية 100 جنيه… افتراضية بس من القلب 😂', '🍪 طبق كحك بالعجمية وبسكويت', '🎈 بلونة حمرا كبيرة', '🤲 دعوة حلوة: ربنا يفرّح قلبك ويرزقك من حيث لا تحتسب',
     '🍬 كيس ملبّس وبنبوني', '😎 يوم إجازة زيادة… في الحلم', '🎠 لفة مراجيح في الملاهي', '❤️ حضن كبير من أهلك', '📸 صورة عيد حلوة مع العيلة', '🍫 شيكولاتة كبيرة محدش يشاركك فيها'];
@@ -284,8 +294,8 @@
     $('eidTitle').textContent = st.soon ? (adha ? `فاضل ${daysAr(st.arafah)} على يوم عرفة و${daysAr(st.days)} على العيد 🐑` : `فاضل ${daysAr(st.days)} على ${st.name} 🎉`) : st.eve ? `بكرة ${st.name} يا ${NICK}! 🎉` : `${st.name} مبارك يا ${NICK} 🎉`;
     $('eidSub').textContent = st.soon ? `العيد يوم ${fullDate(eidDate)} إن شاء الله • جهّز نفسك يا ${NICK} 😄` : st.eve ? 'كل سنة وانت طيب… جهّز هدوم العيد 😄' : `${['', 'أول', 'تاني', 'تالت', 'رابع'][st.day]} يوم العيد • تقبّل الله منا ومنك`;
     const wearDay = st.soon ? eidDate : st.eve ? noon(new Date(Date.now() + DAYMS)) : null;
-    $('eidTipsH').textContent = wearDay ? '👔 تلبس إيه في الصلاة؟' : '✨ سنن العيد';
-    $('eidTips').innerHTML = (wearDay ? eidWear(adha, wearDay) : (adha ? ADHA_TIPS : FITR_TIPS)).map(x => `<li>${x}</li>`).join('');
+    $('eidTipsH').textContent = wearDay ? '🧥 تلبس إيه؟ (حسب الجو يوم العيد)' : '✨ سنن العيد';
+    $('eidTips').innerHTML = wearDay ? eidWear(adha, wearDay).map(x => `<li class="${x.c}">${x.t}</li>`).join('') : (adha ? ADHA_TIPS : FITR_TIPS).map(x => `<li>${x}</li>`).join('');
     $('eidTakWhen').textContent = st.soon ? (adha ? 'بيبدأ من فجر يوم عرفة لحد عصر رابع يوم العيد 📿' : 'بيبدأ من مغرب ليلة العيد 📿') : adha ? 'شغالة من فجر يوم عرفة لحد عصر رابع يوم العيد 📿' : 'شغالة من ليلة العيد لحد عصر تالت يوم العيد 📿';
     if (!tkTimer) { showTak(); tkTimer = setInterval(showTak, 4200); }
     const day1 = st.soon ? eidDate : st.eve ? noon(new Date(Date.now() + DAYMS)) : noon(new Date(Date.now() - (st.day - 1) * DAYMS));
@@ -1552,6 +1562,139 @@
   }
   function rr(cx, x, y, w, h, r) { cx.beginPath(); cx.moveTo(x + r, y); cx.arcTo(x + w, y, x + w, y + h, r); cx.arcTo(x + w, y + h, x, y + h, r); cx.arcTo(x, y + h, x, y, r); cx.arcTo(x, y, x + w, y, r); cx.closePath(); }
   function shade(hex, p) { let c = (hex || '#6c63ff').replace('#', ''); if (c.length === 3) c = c.split('').map(x => x + x).join(''); const n = parseInt(c, 16), f = v => Math.max(0, Math.min(255, Math.round(v + (p > 0 ? (255 - v) * p / 100 : v * p / 100)))); return '#' + [f(n >> 16), f((n >> 8) & 255), f(n & 255)].map(v => v.toString(16).padStart(2, '0')).join(''); }
+
+  /* ========= صور للمشاركة: الإمساكية والإجازات (فيها لينك + QR للصفحة) ========= */
+  const SITE_URL = 'https://mostafaakram.github.io/keep-awake/';
+  let qrReady = null;
+  const loadQR = () => qrReady || (qrReady = new Promise((res, rej) => { if (window.qrcode) return res(); const sc = document.createElement('script'); sc.src = 'assets/js/qr.min.js'; sc.onload = res; sc.onerror = rej; document.head.append(sc); }));
+  const cfont = (w, s) => `${w} ${s}px Cairo, 'Segoe UI', sans-serif`;
+  function drawQR(cx, text, x, y, size) {
+    const q = qrcode(0, 'M'); q.addData(text); q.make();
+    const n = q.getModuleCount(), cell = size / (n + 2);
+    cx.fillStyle = '#fff'; rr(cx, x, y, size, size, 18); cx.fill();
+    cx.fillStyle = '#1b1446';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) cx.fillRect(x + (c + 1) * cell, y + (r + 1) * cell, Math.ceil(cell), Math.ceil(cell));
+  }
+  // الفوتر: QR + اللينك + اسمك
+  function drawShareFooter(cx, W, H, link, label) {
+    const fy = H - 230;
+    cx.fillStyle = 'rgba(255,255,255,.1)'; rr(cx, 40, fy, W - 80, 190, 30); cx.fill();
+    drawQR(cx, link, W - 40 - 30 - 150, fy + 20, 150);
+    cx.direction = 'rtl'; cx.textAlign = 'right'; cx.textBaseline = 'top';
+    const tx = W - 40 - 30 - 150 - 28;
+    cx.fillStyle = '#fff'; cx.font = cfont(800, 32); cx.fillText(label, tx, fy + 30);
+    cx.fillStyle = '#ffd277'; cx.font = cfont(700, 26); cx.direction = 'ltr'; cx.textAlign = 'right'; cx.fillText(link.replace('https://', ''), tx, fy + 82);
+    cx.direction = 'rtl'; cx.fillStyle = 'rgba(255,255,255,.75)'; cx.font = cfont(600, 24); cx.fillText('اتعملت بـ ❤️ و☕ على يد مصطفى أكرم (درش)', tx, fy + 128);
+  }
+  function drawStars(cx, W, H, n) { for (let i = 0; i < n; i++) { cx.globalAlpha = .2 + Math.random() * .6; cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(Math.random() * W, Math.random() * H * .9, Math.random() * 2.2 + .4, 0, 7); cx.fill(); } cx.globalAlpha = 1; }
+  function drawFlag(cx, x, y, w) { const h = w * 2 / 3; cx.save(); rr(cx, x, y, w, h, 6); cx.clip(); cx.fillStyle = '#ce1126'; cx.fillRect(x, y, w, h / 3); cx.fillStyle = '#fff'; cx.fillRect(x, y + h / 3, w, h / 3); cx.fillStyle = '#000'; cx.fillRect(x, y + 2 * h / 3, w, h / 3); cx.fillStyle = '#c09300'; cx.beginPath(); cx.arc(x + w / 2, y + h / 2, h / 9, 0, 7); cx.fill(); cx.restore(); }
+  async function shareImage(blob, name, title) {
+    const file = new File([blob], name + '.png', { type: 'image/png' });
+    try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title }); return; } } catch (er) { if (er.name === 'AbortError') return; }
+    let copied = false; try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); copied = true; } catch (er) {}
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast(copied ? '🖼️ الصورة اتنسخت (Ctrl+V في واتساب) واتنزلت كمان' : '🖼️ الصورة اتنزلت… ابعتها لأي حد', 5000);
+  }
+
+  async function imsakiyaImage() {
+    const R = ramadanInfo(); if (!R) throw new Error('noR');
+    if (!imsData) await loadImsakiya();
+    if (!imsData) throw new Error('noData');
+    await loadQR(); try { await document.fonts.ready; } catch (e) {}
+    const W = 1080, rowH = 50, top = 330, rows = R.len, H = top + 70 + rows * rowH + 110 + 270;
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const cx = c.getContext('2d'); cx.direction = 'rtl';
+    const g = cx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#120c33'); g.addColorStop(.5, '#24165a'); g.addColorStop(1, '#3a1f6b'); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+    drawStars(cx, W, H, 90);
+    // هلال
+    cx.fillStyle = '#ffd277'; cx.beginPath(); cx.arc(110, 90, 54, 0, 7); cx.fill(); cx.fillStyle = '#140e38'; cx.beginPath(); cx.arc(132, 74, 50, 0, 7); cx.fill();
+    // فوانيس متعلقة
+    cx.font = '44px serif'; cx.textAlign = 'center'; cx.textBaseline = 'top';
+    [[W - 70, 0, 80], [W - 160, 0, 40], [W - 250, 0, 70], [300, 0, 30], [380, 0, 70]].forEach(([x, , l]) => { cx.strokeStyle = 'rgba(255,210,119,.5)'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(x, 0); cx.lineTo(x, l); cx.stroke(); cx.fillText('🏮', x, l); });
+    cx.textAlign = 'center'; cx.fillStyle = '#ffd277'; cx.font = cfont(800, 64); cx.fillText(`إمساكية رمضان ${R.year} هـ`, W / 2, 150);
+    cx.fillStyle = 'rgba(255,255,255,.85)'; cx.font = cfont(600, 30); cx.fillText(`${R.start.getFullYear()} م • حسب توقيت ${cityLabel} • رمضان كريم 🌙`, W / 2, 238);
+    // الجدول
+    const cols = [['رمضان', 90], ['اليوم', 150], ['التاريخ', 110], ['الإمساك', 120], ['الفجر', 115], ['الظهر', 115], ['العصر', 115], ['المغرب', 125], ['العشاء', 115]];
+    const tw = cols.reduce((a, b) => a + b[1], 0), x0 = (W + tw) / 2;
+    cx.fillStyle = 'rgba(255,255,255,.95)'; rr(cx, (W - tw) / 2 - 16, top - 10, tw + 32, 70 + rows * rowH + 20, 26); cx.fill();
+    let x = x0; cx.font = cfont(800, 24); cx.textBaseline = 'middle';
+    cols.forEach(([t, w], i) => { if (i === 7) { cx.fillStyle = '#ff9f43'; rr(cx, x - w + 4, top + 2, w - 8, 52, 12); cx.fill(); } cx.fillStyle = i === 7 ? '#fff' : '#3a1f6b'; cx.fillText(t, x - w / 2, top + 29); x -= w; });
+    const today = noon(new Date());
+    for (let i = 0; i < rows; i++) {
+      const d = new Date(R.start.getTime() + i * DAYMS), key = `${pad(d.getDate())}-${pad(d.getMonth() + 1)}-${d.getFullYear()}`, t = imsData[key] || {}, y = top + 70 + i * rowH;
+      const isT = d.toDateString() === today.toDateString();
+      if (isT) { cx.fillStyle = 'rgba(108,99,255,.22)'; rr(cx, (W - tw) / 2 - 6, y, tw + 12, rowH, 10); cx.fill(); }
+      else if (i >= 20) { cx.fillStyle = 'rgba(255,210,119,.22)'; cx.fillRect((W - tw) / 2, y, tw, rowH); }
+      else if (i % 2) { cx.fillStyle = 'rgba(58,31,107,.06)'; cx.fillRect((W - tw) / 2, y, tw, rowH); }
+      const vals = [String(i + 1), d.toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long' }), `${d.getDate()}/${d.getMonth() + 1}`, to12(t.Imsak), to12(t.Fajr), to12(t.Dhuhr), to12(t.Asr), to12(t.Maghrib), to12(t.Isha)];
+      x = x0;
+      vals.forEach((v, k) => { const w = cols[k][1]; cx.fillStyle = k === 7 ? '#e0700a' : k === 0 ? '#6c63ff' : '#2a2350'; cx.font = cfont(k === 0 || k === 7 || k === 3 ? 800 : 600, k === 1 ? 22 : 23); cx.fillText(v, x - w / 2, y + rowH / 2 + 1); x -= w; });
+    }
+    // العيد
+    const ed = new Date(R.start.getTime() + R.len * DAYMS), et = imsData[`${pad(ed.getDate())}-${pad(ed.getMonth() + 1)}-${ed.getFullYear()}`];
+    const ey = top + 70 + rows * rowH + 34;
+    const eg = cx.createLinearGradient(0, ey, W, ey); eg.addColorStop(0, '#ff7ab6'); eg.addColorStop(1, '#ffb020'); cx.fillStyle = eg; rr(cx, 60, ey, W - 120, 64, 32); cx.fill();
+    cx.fillStyle = '#fff'; cx.font = cfont(800, 27); cx.fillText(`🎉 عيد الفطر ${fullDate(ed)} • صلاة العيد حوالي ${et ? addMin(et.Sunrise, 25) : 'بعد الشروق بـ 25 دقيقة'}`, W / 2, ey + 33);
+    drawShareFooter(cx, W, H, SITE_URL + '#ims', '📲 افتح الإمساكية أونلاين');
+    return new Promise(r => c.toBlob(r, 'image/png'));
+  }
+
+  async function holidaysImage() {
+    await loadQR(); try { await document.fonts.ready; } catch (e) {}
+    const list = getHolidays().filter(h => !h.past).slice(0, 16);
+    const W = 1080, rowH = 118, top = 300, H = top + list.length * (rowH + 14) + 60 + 270;
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const cx = c.getContext('2d'); cx.direction = 'rtl';
+    const g = cx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#0f3d73'); g.addColorStop(.55, '#4a3fc4'); g.addColorStop(1, '#7b3fc4'); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 70; i++) { cx.globalAlpha = .25; cx.fillStyle = ['#ffd277', '#ff7ab6', '#22c1c3', '#fff'][i % 4]; cx.save(); cx.translate(Math.random() * W, Math.random() * H); cx.rotate(Math.random() * 3); cx.fillRect(0, 0, 10, 4); cx.restore(); } cx.globalAlpha = 1;
+    cx.textAlign = 'center'; cx.textBaseline = 'top';
+    drawFlag(cx, W / 2 - 45, 60, 90);
+    cx.fillStyle = '#fff'; cx.font = cfont(800, 58); cx.fillText('الإجازات الرسمية الجاية في مصر', W / 2, 140);
+    const first = list[0], last = list[list.length - 1];
+    cx.fillStyle = 'rgba(255,255,255,.8)'; cx.font = cfont(600, 28);
+    if (first) cx.fillText(`من ${first.date.toLocaleDateString('ar-EG-u-nu-latn', { month: 'long', year: 'numeric' })} لـ ${last.date.toLocaleDateString('ar-EG-u-nu-latn', { month: 'long', year: 'numeric' })} 🏖️`, W / 2, 222);
+    list.forEach((h, i) => {
+      const y = top + i * (rowH + 14), xr = W - 60;
+      cx.fillStyle = 'rgba(255,255,255,.95)'; rr(cx, 60, y, W - 120, rowH, 24); cx.fill();
+      // الأيقونة
+      cx.fillStyle = '#eef0ff'; rr(cx, xr - 92, y + 17, 84, 84, 20); cx.fill();
+      if (/<svg/.test(h.i)) drawFlag(cx, xr - 50 - 28, y + 40, 56); else { cx.font = '46px serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#000'; cx.fillText(h.i, xr - 50, y + 61); }
+      cx.textAlign = 'right'; cx.textBaseline = 'top';
+      cx.fillStyle = '#1d1b3a'; cx.font = cfont(800, 31); cx.fillText(h.n, xr - 112, y + 16);
+      cx.fillStyle = '#5b5880'; cx.font = cfont(600, 23); cx.fillText(`${fullDate(h.date)} • ${durAr(h.len)}`, xr - 112, y + 62);
+      // ملاحظة: ممكن تترحّل / تقريبي
+      let note = '', nc = '#b26b00', nbg = '#fff3d6';
+      if (mayMove(h)) note = '⚠️ ممكن تترحّل للخميس';
+      else if (h.hijri) { if (hConfirmed(h.date)) { note = '✅ رسمي'; nc = '#137a4f'; nbg = '#dcf7ea'; } else { note = '🌙 تقريبي (بالرؤية)'; nc = '#5a3fc4'; nbg = '#ece8ff'; } }
+      // العدّاد على الشمال
+      cx.textAlign = 'center'; cx.textBaseline = 'middle';
+      const dd = h.days <= 0 ? 'النهارده' : h.days === 1 ? 'بكرة' : `${h.days}`;
+      cx.fillStyle = h.days <= 7 ? '#ff7a8a' : '#6c63ff'; rr(cx, 84, y + 20, 116, 78, 18); cx.fill();
+      cx.fillStyle = '#fff'; cx.font = cfont(800, h.days > 1 ? 36 : 26); cx.fillText(dd, 142, y + (h.days > 1 ? 50 : 59));
+      if (h.days > 1) { cx.font = cfont(700, 17); cx.fillText('يوم', 142, y + 82); }
+      if (note) { cx.font = cfont(700, 21); const nw = cx.measureText(note).width + 28; cx.fillStyle = nbg; rr(cx, 220, y + 38, nw, 42, 21); cx.fill(); cx.fillStyle = nc; cx.fillText(note, 220 + nw / 2, y + 60); }
+    });
+    cx.textAlign = 'center'; cx.textBaseline = 'top'; cx.fillStyle = 'rgba(255,255,255,.75)'; cx.font = cfont(600, 22);
+    cx.fillText('الأعياد الهجرية بتتحدد بالرؤية، والحكومة ممكن ترحّل إجازات نص الأسبوع للخميس', W / 2, H - 290);
+    drawShareFooter(cx, W, H, SITE_URL + '#hol', '📲 شوف الإجازات أونلاين');
+    return new Promise(r => c.toBlob(r, 'image/png'));
+  }
+  async function doExport(kind, btn) {
+    if (btn) { btn.disabled = true; btn.classList.add('busy'); }
+    toast('🎨 بجهّز الصورة…', 1500);
+    try {
+      if (kind === 'ims') { const R = ramadanInfo(); await shareImage(await imsakiyaImage(), `إمساكية رمضان ${R.year}`, `إمساكية رمضان ${R.year} هـ`); }
+      else await shareImage(await holidaysImage(), 'الإجازات الرسمية', 'الإجازات الرسمية في مصر');
+    } catch (e) { console.warn(e); toast('😕 مقدرتش أعمل الصورة… اتأكد من النت وجرّب تاني'); }
+    if (btn) { btn.disabled = false; btn.classList.remove('busy'); }
+  }
+  $('imsShot').addEventListener('click', e => { e.stopPropagation(); doExport('ims', e.currentTarget); });
+  $('holShot').addEventListener('click', e => doExport('hol', e.currentTarget));
+  // لينك مباشر: #ims يفتح الإمساكية، #hol الإجازات
+  (() => {
+    const h = location.hash.slice(1), map = { ims: 's-ims', hol: 's-hol', eid: 's-eid', tasks: 's-tasks', notes: 's-notes' };
+    if (!map[h]) return;
+    if (h === 'ims') { sessionStorage.setItem('imsForce', '1'); imsOpen = true; }
+    setTimeout(() => { try { renderImsakiya(); } catch (e) {} const el = $(map[h]); if (el && !el.hidden) { const b = document.querySelector(`.nav-i[data-t="${map[h]}"]`); goTo(el, b); } }, 1800);
+  })();
 
   /* ========= العيلة والمناسبات ========= */
   const FAM_DEF = { married: false, spouse: { name: '', g: 'f', bday: '', engage: '', fatha: '', wedding: '' }, kids: [], custom: [], lead: 3 };

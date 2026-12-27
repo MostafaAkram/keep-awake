@@ -1174,6 +1174,13 @@
   .share-wrap { position:relative; display:inline-flex; }
   .share-menu { position:absolute; top:calc(100% + 6px); left:0; z-index:9; min-width:150px; padding:6px; border-radius:14px; background:var(--bg); border:1px solid var(--card-border); box-shadow:0 14px 34px var(--shadow); display:flex; flex-direction:column; gap:2px; animation:mIn .2s ease; }
   .share-menu button { width:100% !important; height:auto !important; text-align:right; padding:8px 10px !important; border-radius:10px; font:inherit !important; font-size:13px !important; font-weight:700 !important; }
+  .shot-btn { border:0; display:inline-flex; align-items:center; gap:5px; padding:6px 12px; border-radius:999px; font:inherit; font-size:12px; cursor:pointer; color:#fff;
+    background:linear-gradient(135deg,var(--accent1),var(--accent2)); box-shadow:0 6px 16px color-mix(in srgb, var(--accent1) 35%, transparent); transition:transform .2s; flex-shrink:0; }
+  .shot-btn:hover { transform:translateY(-2px) scale(1.03); } .shot-btn b { font-weight:800; }
+  .shot-btn.busy span { animation:spin 1s linear infinite; display:inline-block; } @keyframes spin { to { transform:rotate(360deg); } }
+  .hol-w .w-head { gap:8px; } .hol-w .w-head .shot-btn { margin-inline-start:auto; }
+  .eid-card li.wx { font-weight:800; background:color-mix(in srgb, #4d8dff 12%, transparent); border-radius:10px; padding:6px 8px; margin-bottom:4px; list-style:none; }
+  .eid-card li.wx2 { font-weight:700; color:#2f6fe0; list-style:none; }
   .sync-live { font-size:12px; font-weight:700; color:var(--ok-text); } .sync-live.off { color:var(--red-text); } .sync-live.wait { color:var(--amber-text); }
   /* ========= مناسباتك ========= */
   .fm-list { display:flex; flex-direction:column; gap:6px; }
