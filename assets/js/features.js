@@ -829,6 +829,14 @@
     .bub{display:none;position:absolute;inset:0;z-index:5;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px}
     body.bubble>*:not(.bub):not(.deco):not(.bcl){display:none!important}
     body.bubble .bub{display:flex}
+    body.strip .bub{flex-direction:row;justify-content:flex-start;gap:10px;padding:6px 10px}
+    body.strip .orb{width:min(46px,80vh);flex-shrink:0}
+    body.strip .bd{min-width:18px;height:18px;font-size:10px;top:-4px;right:-4px;border-width:1.5px}
+    body.strip .bt{text-align:right;flex:1;min-width:0;white-space:nowrap;text-overflow:ellipsis}
+    body.strip .bt b{overflow:hidden;text-overflow:ellipsis}
+    body.strip .bth{position:static;flex-shrink:0}
+    body.strip .bcl{top:4px;bottom:4px;left:auto;right:64px;max-width:calc(100% - 110px)}
+    body.strip .bcl::after{display:none}
     .orb{position:relative;width:min(84px,60vw,60vh);aspect-ratio:1;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;color:#fff;
       background:radial-gradient(circle at 30% 25%,#9d97ff,#6c63ff 45%,#2ec5c7);box-shadow:0 10px 30px rgba(108,99,255,.45),inset 0 -6px 14px rgba(0,0,0,.18);transition:transform .25s}
     .orb:hover{transform:scale(1.06)}.orb:active{transform:scale(.95)}
@@ -870,7 +878,7 @@
     const cfg = pipCfg();
     d.body.classList.toggle('light', (cfg.theme === 'auto' ? root.dataset.theme : cfg.theme) === 'light');
     const bub = pipBubble || pipWin.innerWidth < 220 || pipWin.innerHeight < 230;
-    d.body.classList.toggle('bubble', bub);
+    d.body.classList.toggle('bubble', bub); d.body.classList.toggle('strip', bub && pipWin.innerHeight < 130);
     const bi = pipBadge();
     d.title = (bi.length ? `(${bi.length}) ` : '') + 'Keep Awake';
     if (bub) {
@@ -1071,7 +1079,7 @@
     return false;
   }
   // أول مرة تفتح النافذة: 3 نصايح سريعة
-  const PIP_TIPS = [['👋', 'دي النافذة العائمة', 'هتفضل فوق أي برنامج، وطول ما هي ظاهرة الشاشة مش هتقفل.'], ['🫧', 'فقاعة صغيرة', 'دوس «فقاعة» تحت وهتبقى دايرة صغيرة عليها رقم باللي جاي قريب. دوس عليها ترجع كبيرة.<br>اسحبها للركن اللي يريحك… Chrome هيفتكر مكانها المرة الجاية.'], ['🎯', 'وحاجات تانية', '«تركيز» يخبّي كل حاجة، و🌓 يغيّر الثيم، ودوس على الذكر 📿 يعدّ معاك. ولو افتكرت حاجة اكتبها في الخانة اللي تحت وهتتحفظ في النوت 💡']];
+  const PIP_TIPS = [['👋', 'دي النافذة العائمة', 'هتفضل فوق أي برنامج، وطول ما هي ظاهرة الشاشة مش هتقفل.'], ['🫧', 'فقاعة صغيرة', 'دوس «فقاعة» تحت وهتبقى دايرة صغيرة عليها رقم باللي جاي قريب. دوس عليها ترجع كبيرة.<br>اسحبها للركن اللي يريحك… Chrome هيفتكر مكانها المرة الجاية.'], ['🎯', 'وحاجات تانية', '«تركيز» يخبّي كل حاجة، و🌓 يغيّر الثيم، ودوس على الذكر 📿 يعدّ معاك. ولو افتكرت حاجة اكتبها في الخانة اللي تحت وهتتحفظ في النوت 💡'], ['⬇️', 'لو نزّلت ملف', 'والنافذة مفتوحة، دوس <b>Ctrl+J</b> عشان تفتح التحميلات في تاب عادي وتفتح منها الملف.']];
   let pipTourI = 0;
   function pipTourStep(i) {
     if (!pipWin) return; const el = pipWin.document.getElementById('pTour');
