@@ -13,7 +13,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#6c63ff">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/app.css?v=2026.12.27-2259">
+<link rel="stylesheet" href="assets/css/app.css?v=2026.12.27-2303">
 </head>
 <body>
 <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
@@ -338,6 +338,20 @@
   </div>
 </div>
 
+<!-- صورة جاهزة للمشاركة -->
+<div class="modal" id="shotModal" hidden>
+  <div class="m-card shot-card">
+    <button class="m-x" id="shotX" aria-label="قفل">×</button>
+    <h2>🖼️ <span id="shotTitle"></span></h2>
+    <div class="shot-prev"><img id="shotImg" alt=""></div>
+    <div class="shot-acts">
+      <button class="m-btn pri" id="shotDl">⬇️ نزّل الصورة</button>
+      <button class="m-btn" id="shotCopy">📋 انسخها (للصق في واتساب)</button>
+      <button class="m-btn" id="shotShare">📤 شير</button>
+    </div>
+  </div>
+</div>
+
 <!-- ملخص الصبح -->
 <div class="modal" id="mornModal" hidden>
   <div class="m-card morn-card">
@@ -541,9 +555,9 @@
 </div>
 
 <script src="assets/js/astronomy.min.js"></script>
-<script src="assets/js/core.js?v=2026.12.27-2259"></script>
-<script src="assets/js/notes.js?v=2026.12.27-2259"></script>
-<script src="assets/js/features.js?v=2026.12.27-2259"></script>
-<script src="assets/js/boot.js?v=2026.12.27-2259"></script>
+<script src="assets/js/core.js?v=2026.12.27-2303"></script>
+<script src="assets/js/notes.js?v=2026.12.27-2303"></script>
+<script src="assets/js/features.js?v=2026.12.27-2303"></script>
+<script src="assets/js/boot.js?v=2026.12.27-2303"></script>
 </body>
 </html>

@@ -1566,7 +1566,7 @@
   /* ========= صور للمشاركة: الإمساكية والإجازات (فيها لينك + QR للصفحة) ========= */
   const SITE_URL = 'https://mostafaakram.github.io/keep-awake/';
   let qrReady = null;
-  const loadQR = () => qrReady || (qrReady = new Promise((res, rej) => { if (window.qrcode) return res(); const sc = document.createElement('script'); sc.src = 'assets/js/qr.min.js'; sc.onload = res; sc.onerror = rej; document.head.append(sc); }));
+  const loadQR = () => qrReady || (qrReady = new Promise(res => { if (window.qrcode) return res(); const sc = document.createElement('script'); sc.src = 'assets/js/qr.min.js'; sc.onload = res; sc.onerror = () => { qrReady = null; res(); }; document.head.append(sc); setTimeout(res, 6000); }));
   const cfont = (w, s) => `${w} ${s}px Cairo, 'Segoe UI', sans-serif`;
   function drawQR(cx, text, x, y, size) {
     const q = qrcode(0, 'M'); q.addData(text); q.make();
@@ -1579,7 +1579,7 @@
   function drawShareFooter(cx, W, H, link, label) {
     const fy = H - 230;
     cx.fillStyle = 'rgba(255,255,255,.1)'; rr(cx, 40, fy, W - 80, 190, 30); cx.fill();
-    drawQR(cx, link, W - 40 - 30 - 150, fy + 20, 150);
+    try { drawQR(cx, link, W - 40 - 30 - 150, fy + 20, 150); } catch (e) { cx.fillStyle = '#fff'; rr(cx, W - 40 - 30 - 150, fy + 20, 150, 150, 18); cx.fill(); cx.font = '80px serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('🔗', W - 40 - 30 - 75, fy + 95); }
     cx.direction = 'rtl'; cx.textAlign = 'right'; cx.textBaseline = 'top';
     const tx = W - 40 - 30 - 150 - 28;
     cx.fillStyle = '#fff'; cx.font = cfont(800, 32); cx.fillText(label, tx, fy + 30);
@@ -1588,19 +1588,27 @@
   }
   function drawStars(cx, W, H, n) { for (let i = 0; i < n; i++) { cx.globalAlpha = .2 + Math.random() * .6; cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(Math.random() * W, Math.random() * H * .9, Math.random() * 2.2 + .4, 0, 7); cx.fill(); } cx.globalAlpha = 1; }
   function drawFlag(cx, x, y, w) { const h = w * 2 / 3; cx.save(); rr(cx, x, y, w, h, 6); cx.clip(); cx.fillStyle = '#ce1126'; cx.fillRect(x, y, w, h / 3); cx.fillStyle = '#fff'; cx.fillRect(x, y + h / 3, w, h / 3); cx.fillStyle = '#000'; cx.fillRect(x, y + 2 * h / 3, w, h / 3); cx.fillStyle = '#c09300'; cx.beginPath(); cx.arc(x + w / 2, y + h / 2, h / 9, 0, 7); cx.fill(); cx.restore(); }
-  async function shareImage(blob, name, title) {
-    const file = new File([blob], name + '.png', { type: 'image/png' });
-    try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title }); return; } } catch (er) { if (er.name === 'AbortError') return; }
-    let copied = false; try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); copied = true; } catch (er) {}
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    toast(copied ? '🖼️ الصورة اتنسخت (Ctrl+V في واتساب) واتنزلت كمان' : '🖼️ الصورة اتنزلت… ابعتها لأي حد', 5000);
+  // بنعرض الصورة الأول، وإنت تختار: تنزّلها، تنسخها، أو تشيرها (كل زرار دوسة منك عشان البراوزر يسمح)
+  let shotBlob = null, shotName = '', shotTitle = '', shotUrl = '';
+  function shareImage(blob, name, title) {
+    shotBlob = blob; shotName = (name || 'صورة').replace(/[\\/:*?"<>|]/g, '') + '.png'; shotTitle = title || name;
+    if (shotUrl) URL.revokeObjectURL(shotUrl); shotUrl = URL.createObjectURL(blob);
+    $('shotImg').src = shotUrl; $('shotTitle').textContent = shotTitle;
+    const f = new File([blob], shotName, { type: 'image/png' });
+    $('shotShare').hidden = !(navigator.canShare && navigator.canShare({ files: [f] }));
+    $('shotCopy').hidden = !(navigator.clipboard && window.ClipboardItem);
+    $('shotModal').hidden = false;
   }
+  $('shotX').addEventListener('click', () => { $('shotModal').hidden = true; });
+  $('shotDl').addEventListener('click', () => { const a = document.createElement('a'); a.href = shotUrl; a.download = shotName; document.body.append(a); a.click(); a.remove(); toast('⬇️ الصورة نزلت… هتلاقيها في التحميلات (Ctrl+J)', 5000); });
+  $('shotCopy').addEventListener('click', async () => { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': shotBlob })]); toast('📋 اتنسخت… افتح واتساب واعمل Ctrl+V', 5000); } catch (e) { toast('😕 النسخ منفعش… نزّلها أحسن'); } });
+  $('shotShare').addEventListener('click', async () => { try { await navigator.share({ files: [new File([shotBlob], shotName, { type: 'image/png' })], title: shotTitle }); } catch (e) { if (e.name !== 'AbortError') toast('😕 الشير منفعش… نزّلها أحسن'); } });
 
   async function imsakiyaImage() {
     const R = ramadanInfo(); if (!R) throw new Error('noR');
     if (!imsData) await loadImsakiya();
     if (!imsData) throw new Error('noData');
-    await loadQR(); try { await document.fonts.ready; } catch (e) {}
+    await loadQR();
     const W = 1080, rowH = 50, top = 330, rows = R.len, H = top + 70 + rows * rowH + 110 + 270;
     const c = document.createElement('canvas'); c.width = W; c.height = H; const cx = c.getContext('2d'); cx.direction = 'rtl';
     const g = cx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#120c33'); g.addColorStop(.5, '#24165a'); g.addColorStop(1, '#3a1f6b'); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
@@ -1639,7 +1647,7 @@
   }
 
   async function holidaysImage() {
-    await loadQR(); try { await document.fonts.ready; } catch (e) {}
+    await loadQR();
     const list = getHolidays().filter(h => !h.past).slice(0, 16);
     const W = 1080, rowH = 118, top = 300, H = top + list.length * (rowH + 14) + 60 + 270;
     const c = document.createElement('canvas'); c.width = W; c.height = H; const cx = c.getContext('2d'); cx.direction = 'rtl';

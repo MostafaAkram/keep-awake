@@ -405,11 +405,7 @@
       if (!title && !text) return;
       toast('🎨 بجهّز الصورة…', 1500);
       const blob = await noteImage(title, text, n.color || N_COLORS[0], n.locked ? [] : tagsOf({ title, html: $('ndEd').innerHTML }));
-      const file = new File([blob], (title || 'note').replace(/[^\p{L}\p{N} _-]/gu, '').slice(0, 40) + '.png', { type: 'image/png' });
-      try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: title || 'نوت' }); return; } } catch (er) { if (er.name === 'AbortError') return; }
-      let copied = false; try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); copied = true; } catch (er) {}
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-      toast(copied ? '🖼️ الصورة اتنسخت… الصقها في واتساب (Ctrl+V) واتنزلت كمان' : '🖼️ الصورة اتنزلت… ابعتها لأي حد', 5000);
+      shareImage(blob, (title || 'نوت').replace(/[^\p{L}\p{N} _-]/gu, '').slice(0, 40), title || 'نوت');
       return;
     }
     const txt = [$('ndTitle').value, htmlText($('ndEd').innerHTML)].filter(Boolean).join('\n\n'); if (!txt) return;

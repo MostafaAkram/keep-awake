@@ -1181,6 +1181,12 @@
   .hol-w .w-head { gap:8px; } .hol-w .w-head .shot-btn { margin-inline-start:auto; }
   .eid-card li.wx { font-weight:800; background:color-mix(in srgb, #4d8dff 12%, transparent); border-radius:10px; padding:6px 8px; margin-bottom:4px; list-style:none; }
   .eid-card li.wx2 { font-weight:700; color:#2f6fe0; list-style:none; }
+  #shotModal { z-index:62; }
+  .shot-card { width:min(560px,100%); display:flex; flex-direction:column; max-height:calc(100vh - 32px); }
+  .shot-card h2 { font-size:18px; margin-bottom:12px; }
+  .shot-prev { flex:1; min-height:0; overflow:auto; border-radius:18px; background:var(--soft); padding:10px; scrollbar-width:thin; }
+  .shot-prev img { width:100%; display:block; border-radius:12px; box-shadow:0 10px 30px var(--shadow); animation:mIn .4s ease; }
+  .shot-acts { display:flex; gap:8px; margin-top:14px; flex-wrap:wrap; } .shot-acts .m-btn { flex:1; min-width:140px; }
   .sync-live { font-size:12px; font-weight:700; color:var(--ok-text); } .sync-live.off { color:var(--red-text); } .sync-live.wait { color:var(--amber-text); }
   /* ========= مناسباتك ========= */
   .fm-list { display:flex; flex-direction:column; gap:6px; }
