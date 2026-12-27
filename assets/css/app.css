@@ -1051,6 +1051,7 @@
   .nf-perm { margin-bottom:8px; font-size:13px; font-weight:700; } .nf-perm .ok { color:var(--ok-text); } .nf-perm .bad { color:var(--red-text); }
 
   #hCalNote { margin-top:8px; line-height:1.8; }
+  .foot-brand { margin-bottom:4px; } .foot-brand b { color:var(--text); } .foot-en { font-size:11px; opacity:.75; margin-bottom:8px; }
   .sync-live { font-size:12px; font-weight:700; color:var(--ok-text); } .sync-live.off { color:var(--red-text); } .sync-live.wait { color:var(--amber-text); }
   /* ========= مناسباتك ========= */
   .fm-list { display:flex; flex-direction:column; gap:6px; }

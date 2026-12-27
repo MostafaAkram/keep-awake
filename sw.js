@@ -1,5 +1,5 @@
 // Service Worker: بيخلّي الصفحة تفتح حتى لو النت فاصل
-const CACHE = 'keep-awake-2026.12.27-1023';
+const CACHE = 'keep-awake-2026.12.27-1207';
 const SHELL = ['./', './index.html', './manifest.json', './icon.svg', './privacy.html', './terms.html', './assets/css/app.css', './assets/js/astronomy.min.js', './hijri.json', './assets/js/core.js', './assets/js/notes.js', './assets/js/features.js', './assets/js/boot.js'];
 
 self.addEventListener('install', e => {
