@@ -682,7 +682,10 @@
   $('pipOpenSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setPipCfg('open', b.dataset.v); });
   let pipBubble = false;
   // الفقاعة = شريط صغير (أصغر حاجة Chrome بيسمح بيها)
-  const PIP_FULL = [330, 600], PIP_BUB = [150, 56]; // بنطلب أصغر من المسموح، وChrome بيوقفها عند أصغر مقاس عنده
+  const PIP_FULL_DEF = [330, 600], PIP_BUB_DEF = [240, 52];
+  // بنفتكر آخر مقاس إنت عملته بإيدك للفقاعة وللنافذة الكاملة
+  const pipSize = (k, def) => { try { const v = JSON.parse(store.get(k) || 'null'); return Array.isArray(v) && v[0] > 50 ? v : def; } catch (e) { return def; } };
+  const PIP_BUB_GET = () => pipSize('pipBubSize', PIP_BUB_DEF), PIP_FULL_GET = () => pipSize('pipFullSize', PIP_FULL_DEF);
   // resizeTo بياخد مقاس النافذة كلها (بشريط العنوان)، فبنزوّد فرق شريط العنوان
   const pipResize = (w, h) => { try { const dw = pipWin.outerWidth - pipWin.innerWidth || 0, dh = pipWin.outerHeight - pipWin.innerHeight || 0; pipWin.resizeTo(w + dw, h + dh); } catch (e) {} };
   // الرقم اللي على الفقاعة: صلاة قربت، مهمة قربت أو فاتت، تنبيه جديد، مناسبة النهارده
@@ -704,7 +707,7 @@
 
   function pipSetBubble(on, byUser) {
     pipBubble = on; pipSig = {};
-    if (byUser && pipWin) { const [w, h] = on ? PIP_BUB : PIP_FULL; pipResize(w, h); }
+    if (byUser && pipWin) { pipResizing = Date.now(); const [w, h] = on ? PIP_BUB_GET() : PIP_FULL_GET(); pipResize(w, h); }
     pipRender();
   }
   const pipPinGet = () => { try { return JSON.parse(store.get('pipPin') || 'null'); } catch (e) { return null; } };
@@ -991,7 +994,7 @@
   const prayedKey = () => 'prayed-' + dayKey(new Date());
   const prayedList = () => { try { return JSON.parse(store.get(prayedKey()) || '[]'); } catch (e) { return []; } };
   function markPrayed(k) { const l = prayedList(); if (!l.includes(k)) { l.push(k); store.set(prayedKey(), JSON.stringify(l)); } pipSig = {}; }
-  let pipGrow = null, pipSnz = {}, pipFocus = 0, pipQueue = [], pipEyeNext = 0, pipEyeUntil = 0, pipEyeDone = 0, pipZCount = 0, pipMsg = null, pipMsgNext = 0, pipMsgI = 0;
+  let pipResizing = 0, pipGrow = null, pipSnz = {}, pipFocus = 0, pipQueue = [], pipEyeNext = 0, pipEyeUntil = 0, pipEyeDone = 0, pipZCount = 0, pipMsg = null, pipMsgNext = 0, pipMsgI = 0;
   // الصلاة اللي وقتها دخل ولسه معلّمتش عليها (لحد 20 دقيقة بعد الأذان وبعدين بتختفي)
   function currentPrayer(now) {
     if (!prayers.length || !pipCfg().pray) return null;
@@ -1032,11 +1035,11 @@
       if (!pipMsgNext) pipMsgNext = Date.now() + 90000;
       if (Date.now() >= pipMsgNext) { pipMsg = { m: pipMessage(), until: Date.now() + 14000 }; pipMsgNext = Date.now() + cfg.mi * 60000; pipSig.cl = null; }
     }
-    if (pipMsg && Date.now() > pipMsg.until) { pipMsg = null; pipSig.cl = null; if (pipGrow) { const g = pipGrow; pipGrow = null; pipResize(g[0], g[1]); } }
+    if (pipMsg && Date.now() > pipMsg.until) { pipMsg = null; pipSig.cl = null; if (pipGrow) { const g = pipGrow; pipGrow = null; pipResizing = Date.now(); pipResize(g[0], g[1]); } }
     // في الفقاعة الصغيرة: النافذة بتكبر شوية عشان السحابة تبان، وبعدين ترجع لحجمها
     if (pipMsg && bub && !pipGrow && !pipMsg.grew) {
       pipMsg.grew = 1; const w0 = pipWin.innerWidth, h0 = pipWin.innerHeight;
-      if (h0 < 170) { pipGrow = [w0, h0]; pipResize(Math.max(w0, 300), h0 + 110); pipWin.setTimeout(() => { if (pipWin && pipWin.innerHeight < h0 + 40) pipGrow = null; }, 400); }
+      if (h0 < 170) { pipGrow = [w0, h0]; pipResizing = Date.now(); pipResize(Math.max(w0, 300), h0 + 110); pipWin.setTimeout(() => { if (pipWin && pipWin.innerHeight < h0 + 40) pipGrow = null; }, 400); }
     }
     const clHtml = pipMsg ? `<span>${pipMsg.m[0]}</span><b>${esc(pipMsg.m[1])}</b>` : '';
     if (pipSig.cl !== clHtml + bub) {
@@ -1112,7 +1115,7 @@
     if (hasDocPip) {
       try {
         if (pipWin) { pipWin.focus(); return; }
-        pipWin = await documentPictureInPicture.requestWindow(pipCfg().open === 'bubble' ? { width: PIP_BUB[0], height: PIP_BUB[1] } : { width: PIP_FULL[0], height: PIP_FULL[1] });
+        { const sz = pipCfg().open === 'bubble' ? PIP_BUB_GET() : PIP_FULL_GET(); pipWin = await documentPictureInPicture.requestWindow({ width: sz[0], height: sz[1] }); }
         const d = pipWin.document; d.title = 'Keep Awake';
         document.querySelectorAll('link[href*="fonts.googleapis"]').forEach(l => d.head.append(l.cloneNode()));
         const st = d.createElement('style'); st.textContent = PIP_CSS; d.head.append(st);
@@ -1145,7 +1148,9 @@
         });
         d.getElementById('pQi').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.value.trim()) { pipQuickAdd(e.target.value.trim()); e.target.value = ''; } });
         pipEyeNext = Date.now() + 20 * 60000; pipMsgNext = Date.now() + 90000;
-        pipSig = {}; pipZAt = 0; pipBubble = pipCfg().open === 'bubble'; if (pipBubble) pipResize(...PIP_BUB);
+        pipSig = {}; pipZAt = 0; pipBubble = pipCfg().open === 'bubble'; if (pipBubble) pipResize(...PIP_BUB_GET());
+        // لما تغيّر المقاس بإيدك بنحفظه
+        let rzT = 0; pipWin.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if (!pipWin || pipGrow || Date.now() - pipResizing < 1200) return; const w = pipWin.innerWidth, h = pipWin.innerHeight, small = pipBubble || w < 220 || h < 230; store.set(small ? 'pipBubSize' : 'pipFullSize', JSON.stringify([w, h])); }, 700); });
         pipTimer = pipWin.setInterval(pipRender, 1000);
         pipWin.addEventListener('pagehide', () => { try { pipLock && pipLock.release(); } catch (e) {} pipLock = null; pipWin = null; renderPipBtn(); if (window.__updPending) { window.__updPending = false; setTimeout(() => checkUpdate(false), 1200); } });
         d.addEventListener('visibilitychange', () => { if (pipWin && d.visibilityState === 'visible') pipLockOn(); });
