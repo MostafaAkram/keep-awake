@@ -659,6 +659,113 @@
   }
 
 
+  /* ========= النافذة العائمة (فوق أي برنامج) ========= */
+  // نافذة صغيرة بتفضل فوق الـ PDF أو أي برنامج. طول ما هي ظاهرة، منع القفل شغال جواها.
+  const hasDocPip = 'documentPictureInPicture' in window;
+  const hasVidPip = !!document.pictureInPictureEnabled;
+  let pipWin = null, pipLock = null, pipVid = null, pipTimer = 0;
+  const PIP_CSS = `
+    *{box-sizing:border-box;margin:0}
+    html,body{height:100%}
+    body{font-family:'Cairo',system-ui,sans-serif;direction:rtl;color:#eef;background:radial-gradient(120% 140% at 80% 0%,#2b2660,#0f1022 60%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;overflow:hidden;user-select:none}
+    body.light{color:#1d1b3a;background:radial-gradient(120% 140% at 80% 0%,#e9e6ff,#ffffff 65%)}
+    .eye{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#6c63ff,#22c1c3);box-shadow:0 0 0 0 rgba(108,99,255,.6);animation:pulse 2.4s infinite}
+    .eye svg{width:26px;height:26px;color:#fff}
+    .eye .lid{animation:blink 5s infinite;transform-origin:center}
+    @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(108,99,255,.55)}70%{box-shadow:0 0 0 16px rgba(108,99,255,0)}100%{box-shadow:0 0 0 0 rgba(108,99,255,0)}}
+    @keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+    .time{font-size:34px;font-weight:800;line-height:1;direction:ltr;font-variant-numeric:tabular-nums;background:linear-gradient(135deg,#8f88ff,#38d6d8);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .st{font-size:12px;font-weight:700;opacity:.85}
+    .st.off{color:#ff8a8a}
+    .pr{font-size:12px;opacity:.75}
+    .acts{display:flex;gap:6px;margin-top:4px}
+    button{border:0;font:inherit;font-size:12px;font-weight:700;padding:6px 12px;border-radius:999px;cursor:pointer;background:rgba(255,255,255,.1);color:inherit}
+    body.light button{background:rgba(0,0,0,.06)}
+    body button.stop{background:linear-gradient(135deg,#ff7a8a,#ff9f43);color:#fff}
+    .info{display:flex;flex-direction:column;align-items:center;gap:4px}
+    .wide{flex-direction:row;gap:14px}.wide .info{display:flex;flex-direction:column;gap:3px;align-items:flex-start}
+  `;
+  function pipInfo() {
+    const now = new Date(), s = active ? Math.floor((Date.now() - startTime) / 1000) : 0;
+    const el = `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
+    let pr = '';
+    try { const nx = prayers.filter(p => p.k !== 'Sunrise').find(p => p.time > now); if (nx) { const m = Math.round((nx.time - now) / 60000); pr = `${nx.icon} ${nx.name} بعد ${m >= 60 ? Math.floor(m / 60) + ' س ' + (m % 60) + ' د' : m + ' دقيقة'}`; } } catch (e) {}
+    return { time: now.toLocaleTimeString('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit' }), el, pr };
+  }
+  async function pipLockOn() {
+    try { if (pipWin && !pipLock && pipWin.navigator.wakeLock) { pipLock = await pipWin.navigator.wakeLock.request('screen'); pipLock.addEventListener('release', () => { pipLock = null; }); } } catch (e) {}
+  }
+  function pipRender() {
+    if (!pipWin) return;
+    const d = pipWin.document, i = pipInfo(), ok = !!(pipLock || wakeLock);
+    d.body.className = (root.dataset.theme === 'light' ? 'light ' : '') + (pipWin.innerWidth > pipWin.innerHeight * 2.2 ? 'wide' : '');
+    d.getElementById('pt').textContent = i.time;
+    const st = d.getElementById('ps'); st.textContent = ok ? `👁 الشاشة صاحية • ${i.el}` : '⚠️ منع القفل واقف'; st.className = 'st' + (ok ? '' : ' off');
+    d.getElementById('pp').textContent = i.pr;
+    if (active && !pipLock) pipLockOn();
+    if (!active && pipLock) { try { pipLock.release(); } catch (e) {} pipLock = null; }
+  }
+  async function openPip() {
+    if (!active) await start();
+    if (hasDocPip) {
+      try {
+        if (pipWin) { pipWin.focus(); return; }
+        pipWin = await documentPictureInPicture.requestWindow({ width: 300, height: 190 });
+        const d = pipWin.document;
+        d.title = 'Keep Awake';
+        const st = d.createElement('style'); st.textContent = PIP_CSS; d.head.append(st);
+        d.body.innerHTML = `<div class="eye"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><g class="lid"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></g></svg></div>
+          <div class="info"><div class="time" id="pt"></div><div class="st" id="ps"></div><div class="pr" id="pp"></div>
+          <div class="acts"><button id="pb">↩ الصفحة</button><button class="stop" id="px">⏹ وقّف</button></div></div>`;
+        d.getElementById('pb').onclick = () => { window.focus(); pipWin && pipWin.close(); };
+        d.getElementById('px').onclick = () => { stop(); pipWin && pipWin.close(); };
+        // التايمر شغال جوه النافذة العائمة نفسها (عشان البراوزر ميبطّأوش لما الصفحة الأصلية تستخبى)
+        pipTimer = pipWin.setInterval(pipRender, 1000);
+        pipWin.addEventListener('pagehide', () => { try { pipLock && pipLock.release(); } catch (e) {} pipLock = null; pipWin = null; renderPipBtn(); });
+        pipWin.document.addEventListener('visibilitychange', () => { if (pipWin && pipWin.document.visibilityState === 'visible') pipLockOn(); });
+        await pipLockOn(); pipRender(); renderPipBtn();
+        toast('📌 النافذة العائمة شغالة… حطها في أي ركن وافتح الـ PDF براحتك', 5000);
+      } catch (e) { console.warn('pip', e); pipWin = null; toast('😕 مقدرتش أفتح النافذة العائمة'); }
+      return;
+    }
+    // بديل للبراوزرات اللي مش بتدعم النافذة: فيديو صغير فيه الساعة (Picture-in-Picture)
+    if (hasVidPip) {
+      try {
+        if (document.pictureInPictureElement) { await document.exitPictureInPicture(); return; }
+        const c = document.createElement('canvas'); c.width = 480; c.height = 270;
+        const cx = c.getContext('2d');
+        const draw = () => {
+          const i = pipInfo(), g = cx.createLinearGradient(0, 0, 480, 270); g.addColorStop(0, '#2b2660'); g.addColorStop(1, '#0f1022');
+          cx.fillStyle = g; cx.fillRect(0, 0, 480, 270); cx.textAlign = 'center'; cx.fillStyle = '#9b95ff';
+          cx.font = 'bold 76px Cairo, sans-serif'; cx.fillText(i.time, 240, 120);
+          cx.fillStyle = '#dfe'; cx.font = 'bold 24px Cairo, sans-serif'; cx.fillText(`👁 الشاشة صاحية • ${i.el}`, 240, 175);
+          cx.font = '22px Cairo, sans-serif'; cx.fillStyle = '#aab'; cx.fillText(i.pr, 240, 220);
+        };
+        draw(); clearInterval(pipTimer); pipTimer = setInterval(draw, 1000);
+        pipVid = document.createElement('video'); pipVid.muted = true; pipVid.playsInline = true; pipVid.srcObject = c.captureStream(1);
+        pipVid.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;bottom:0;left:0'; document.body.append(pipVid);
+        await pipVid.play(); await pipVid.requestPictureInPicture();
+        pipVid.addEventListener('leavepictureinpicture', () => { clearInterval(pipTimer); pipVid.remove(); pipVid = null; renderPipBtn(); });
+        renderPipBtn(); toast('📌 الساعة العائمة شغالة', 4000);
+      } catch (e) { toast('😕 البراوزر ده مش بيدعم النافذة العائمة'); }
+    }
+  }
+  function renderPipBtn() {
+    const b = $('pipBtn'); if (!b) return;
+    b.hidden = !(hasDocPip || hasVidPip);
+    b.classList.toggle('on', !!(pipWin || pipVid));
+    b.title = pipWin || pipVid ? 'النافذة العائمة شغالة' : 'نافذة عائمة فوق أي برنامج (عشان الشاشة متقفلش وإنت بتقرا PDF مثلاً)';
+  }
+  $('pipBtn').addEventListener('click', openPip);
+  renderPipBtn();
+  // لو صغّرت الصفحة والعين شغالة: نفكرك بالنافذة العائمة (مرة في اليوم)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && active && !pipWin && !pipVid && (hasDocPip || hasVidPip)) {
+      const k = 'pipHint-' + dayKey(new Date());
+      if (!store.get(k)) { store.set(k, '1'); notify('rem', '👁 الشاشة ممكن تقفل', 'المرة الجاية دوس 📌 "نافذة عائمة" وهتفضل صاحية وإنت شغال في أي برنامج', { tag: 'pip' }); }
+    }
+  });
+
   /* ========= العيلة والمناسبات ========= */
   const FAM_DEF = { married: false, spouse: { name: '', g: 'f', bday: '', engage: '', fatha: '', wedding: '' }, kids: [], custom: [], lead: 3 };
   let FAM = FAM_DEF;
