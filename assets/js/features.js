@@ -22,12 +22,32 @@
     $('fPrev').innerHTML = greetFor(new Date().getHours(), `<span>${esc(n)}</span>`) + (tmpBday ? `<small>${ageText(tmpBday)}</small>` : '');
   }
   $('fNick').addEventListener('input', updatePreview); $('fName').addEventListener('input', updatePreview);
+  const PANES = { me: ['👤', 'إنت', 'اسمك ولقبك وعيد ميلادك… عشان نكلمك بالاسم اللي تحبه'], fam: ['💝', 'العيلة والمناسبات', 'أعياد الميلاد والذكريات… وأنا أفكرك قبلها'], data: ['☁️', 'بياناتك والمزامنة', 'كل حاجة بتتحفظ في Google Drive بتاعك وتلاقيها على أي جهاز'], notif: ['🔔', 'الإشعارات', 'اختار إيه اللي يوصلك وإيه لأ'], pip: ['📌', 'النافذة العائمة', 'اللوحة الصغيرة اللي بتفضل فوق أي برنامج'], hijri: ['🌙', 'الهجري ورمضان والعيد', 'الحساب على طريقة مصر أو السعودية'], look: ['🎨', 'الشكل', 'فاتح ولا غامق، والزينة'], app: ['📲', 'الأبليكيشن', 'التحديثات، الجولة، وتنزيل البرنامج'], cloud: ['☁️', 'احفظ بياناتك', ''] };
+  const SAVE_PANES = ['me', 'fam'];
+  if (!PANES.prefs) PANES.prefs = PANES.look;
   function showPane(p) {
+    if (p === 'prefs') p = 'look';
     document.querySelectorAll('.set-pane').forEach(x => x.hidden = x.dataset.p !== p);
     $('setTabs').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.t === p));
+    const m = PANES[p] || PANES.me; $('shIco').textContent = m[0]; $('shT').textContent = m[1]; $('shD').textContent = m[2];
+    const wel = !!$('setModal').dataset.welcome;
+    $('setAuto').hidden = wel || SAVE_PANES.includes(p) || p === 'cloud';
+    $('setBody').scrollTop = 0;
+    const sb = $('setTabs').querySelector('.sel'); if (sb && innerWidth <= 720) sb.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+    $('setSave').hidden = p === 'cloud' || (!wel && !SAVE_PANES.includes(p));
+    renderSsProf();
+    return;
     $('setSave').hidden = p === 'cloud' || p === 'data' && !$('setModal').dataset.welcome && false;
   }
   $('setTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showPane(b.dataset.t); });
+  function renderSsProf() {
+    const con = !!store.get('gConnected'), pic = store.get('gPic'), dirty = !!store.get('gDirty'), last = +store.get('gLastSync') || 0;
+    const st = !con ? ['off', '💾 على الجهاز بس… سجّل عشان متضيعش'] : !navigator.onLine ? ['wait', '📴 مفيش نت'] : dirty ? ['wait', '⏳ فيه تعديلات بتترفع'] : ['ok', '✓ متزامن' + (last ? ' • ' + agoAr(last) : '')];
+    $('ssProf').innerHTML = `<div class="sp-av">${pic ? `<img src="${esc(pic)}" alt="" referrerpolicy="no-referrer">` : `<span>${esc((NICK || '؟').slice(0, 1))}</span>`}</div>
+      <div class="sp-t"><b>${esc(NICK || 'أهلاً')}</b><small class="sp-st ${st[0]}" data-go="data">${st[1]}</small></div>`;
+  }
+  $('ssProf').addEventListener('click', e => { if (e.target.closest('[data-go]')) showPane('data'); });
+  function agoAr(t) { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'دلوقتي' : m < 60 ? `من ${m} د` : m < 1440 ? `من ${Math.round(m / 60)} س` : `من ${Math.round(m / 1440)} يوم`; }
   function renderDataStatus() {
     const con = !!store.get('gConnected'), last = +store.get('gLastSync') || 0, c = $('dataStatus');
     const what = '<div class="ds-what"><span>📝 النوت والتذكيرات</span><span>👤 اسمك ولقبك</span><span>🎂 عيد ميلادك</span><span>⚙️ إعداداتك</span></div>';
@@ -42,7 +62,7 @@
     $('mTitle').textContent = welcome ? 'أهلاً بيك! 👋' : 'الإعدادات';
     $('mSub').textContent = welcome ? 'قبل ما نبدأ… تحب أناديك بإيه؟' : (UNAME || NICK) + ' • كل حاجة تخصّك في مكان واحد';
     $('mWave').textContent = welcome ? '👋' : '⚙️';
-    $('setTabs').hidden = !!welcome; $('setX').hidden = !!welcome;
+    $('setX').hidden = !!welcome; $('setModal').classList.toggle('wel', !!welcome);
     $('setSave').textContent = welcome ? 'يلا بينا 🚀' : 'حفظ ✓';
     $('gFileWarn').hidden = location.protocol !== 'file:';
     $('verLbl').textContent = 'الإصدار ' + (APP_VERSION.startsWith('__') ? 'محلي' : APP_VERSION);
@@ -664,8 +684,8 @@
   const hasDocPip = 'documentPictureInPicture' in window;
   const hasVidPip = !!document.pictureInPictureEnabled;
   let pipWin = null, pipLock = null, pipVid = null, pipTimer = 0, pipSig = {}, pipZ = 0, pipZAt = 0, pipLastPr = '', pipAlerts = [];
-  const PIP_ITEMS = [['alert', '🔔 التنبيهات (مهام، أذان، مناسبات)'], ['prayer', '🕌 الصلاة الجاية'], ['plist', '🗓️ مواعيد صلوات اليوم'], ['pin', '📌 النوت أو المهمة المثبتة'], ['wx', '🌤️ الطقس'], ['zikr', '📿 الأذكار'], ['deco', '✨ زينة المناسبات'], ['pray', '🕌 كارت وقت الصلاة (صليت ✓)'], ['qa', '💡 نوت سريعة (افتكرت حاجة؟)'], ['eye', '👀 راحة العين كل 20 دقيقة'], ['msg', '💬 رسايل ذكر وأفكار (سحابة)'], ['cor', '🙈 اقفلها لوحدها لما أرجع للصفحة']];
-  const PIP_DEF = { theme: 'auto', cor: 0, alert: 1, prayer: 1, plist: 1, pin: 1, wx: 1, zikr: 1, deco: 1, pray: 1, qa: 1, eye: 1, msg: 1, mi: 10, z: 25, open: 'full' };
+  const PIP_ITEMS = [['alert', '🔔 التنبيهات (مهام، أذان، مناسبات)'], ['prayer', '🕌 الصلاة الجاية'], ['plist', '🗓️ مواعيد صلوات اليوم'], ['pin', '📌 النوت أو المهمة المثبتة'], ['wx', '🌤️ الطقس'], ['zikr', '📿 الأذكار'], ['deco', '✨ زينة المناسبات'], ['ims', '🌙 إمساكية اليوم في رمضان'], ['pray', '🕌 كارت وقت الصلاة (صليت ✓)'], ['qa', '💡 نوت سريعة (افتكرت حاجة؟)'], ['eye', '👀 راحة العين كل 20 دقيقة'], ['cor', '🙈 اقفلها لوحدها لما أرجع للصفحة']];
+  const PIP_DEF = { mz: 10, mt: 15, ims: 1, theme: 'auto', cor: 0, alert: 1, prayer: 1, plist: 1, pin: 1, wx: 1, zikr: 1, deco: 1, pray: 1, qa: 1, eye: 1, msg: 1, mi: 10, z: 25, open: 'full' };
   const pipCfg = () => { try { return { ...PIP_DEF, ...JSON.parse(store.get('pipCfg') || '{}') }; } catch (e) { return { ...PIP_DEF }; } };
   function setPipCfg(k, v) { const c = pipCfg(); c[k] = v; store.set('pipCfg', JSON.stringify(c)); settingsChanged(); pipSig = {}; try { pipRender(); } catch (e) {} renderPipCfg(); }
   function renderPipCfg() {
@@ -673,12 +693,14 @@
     $('pipCfgList').innerHTML = PIP_ITEMS.map(([k, l]) => `<label class="sw-row"><span>${l}</span><input type="checkbox" data-pc="${k}" ${c[k] ? 'checked' : ''}><i></i></label>`).join('');
     $('pipZSeg').querySelectorAll('button').forEach(b => b.classList.toggle('sel', +b.dataset.v === +c.z));
     $('pipOpenSeg').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.v === c.open));
-    $('pipMSeg').querySelectorAll('button').forEach(b => b.classList.toggle('sel', +b.dataset.v === +c.mi));
+    $('pipMSeg').querySelectorAll('button').forEach(b => b.classList.toggle('sel', +b.dataset.v === +c.mz));
+    $('pipTSeg').querySelectorAll('button').forEach(b => b.classList.toggle('sel', +b.dataset.v === +c.mt));
     $('pipSec').hidden = !(hasDocPip);
   }
   $('pipCfgList').addEventListener('change', e => { const k = e.target.dataset.pc; if (k) setPipCfg(k, e.target.checked ? 1 : 0); });
   $('pipZSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setPipCfg('z', +b.dataset.v); });
-  $('pipMSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setPipCfg('mi', +b.dataset.v); });
+  $('pipMSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setPipCfg('mz', +b.dataset.v); });
+  $('pipTSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setPipCfg('mt', +b.dataset.v); });
   $('pipOpenSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setPipCfg('open', b.dataset.v); });
   let pipBubble = false;
   // الفقاعة = شريط صغير (أصغر حاجة Chrome بيسمح بيها)
@@ -787,6 +809,12 @@
     .foot button{border:0;font:inherit;font-size:11px;font-weight:700;padding:4px 11px;border-radius:999px;cursor:pointer;background:var(--line);color:var(--tx)}
     .foot button.stop{background:linear-gradient(135deg,#ff7a8a,#ff9f43);color:#fff}
     [hidden]{display:none!important}
+    .ims-c{background:linear-gradient(160deg,rgba(255,196,77,.16),var(--card) 55%);border-color:rgba(255,196,77,.35)}
+    .ih{display:flex;justify-content:space-between;align-items:baseline}.ih b{font-size:13px}.ih small{font-size:10px;color:var(--mu)}
+    .ir{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:7px 0}
+    .ir div{text-align:center;background:var(--line);border-radius:9px;padding:3px 0;line-height:1.35}.ir small{display:block;font-size:9.5px;color:var(--mu)}.ir b{font-size:11.5px}
+    .ir .if{background:linear-gradient(135deg,#ff9f43,#ffb020);color:#fff}.ir .if small{color:rgba(255,255,255,.9)}
+    .ic{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:700}.ic b{font-size:17px;direction:ltr;font-variant-numeric:tabular-nums;color:#ffb020}
     .zk{cursor:pointer;transition:transform .15s}.zk.tap{animation:zt .25s}.zk.done{box-shadow:0 0 0 2px #3ddc97,0 0 24px rgba(61,220,151,.4)}
     @keyframes zt{50%{transform:scale(.97)}}
     .zc{direction:ltr;unicode-bidi:isolate;position:absolute;bottom:6px;left:8px;font-size:10px;font-weight:800;color:var(--a1)}
@@ -825,7 +853,16 @@
     .ov-a button.ok{background:linear-gradient(135deg,#1fa67a,#2ec5c7);color:#fff}
     .ov-c small{font-size:10.5px;color:var(--mu)}
     .cloud,.bcl{position:relative;z-index:7;display:flex;gap:7px;align-items:center;padding:9px 12px;border-radius:18px 18px 18px 4px;background:#fff;color:#1e1c3c;box-shadow:0 10px 26px rgba(0,0,0,.25);animation:cl .55s cubic-bezier(.3,1.6,.5,1)}
-    .cloud b,.bcl b{font-size:12px;line-height:1.6;font-weight:700}.cloud span,.bcl span{font-size:18px}
+    .cloud b,.bcl b{font-size:12px;line-height:1.6;font-weight:700}
+    .cloud em{font-style:normal;position:absolute;top:-8px;right:12px;font-size:9.5px;font-weight:800;padding:1px 8px;border-radius:999px}
+    .cloud.z,.bcl.z{background:linear-gradient(135deg,#0d4f3a,#167a55);color:#ffe9a8;box-shadow:0 10px 26px rgba(13,79,58,.45),inset 0 0 0 1px rgba(255,233,168,.25)}
+    .cloud.z b,.bcl.z b{font-family:'Amiri','Cairo',serif;font-size:14px;letter-spacing:.2px}
+    .cloud.z::after{border-top-color:#167a55}.bcl.z::after{border-top-color:#167a55}
+    .cloud.z em{background:#ffe9a8;color:#0d4f3a}
+    .cloud.t,.bcl.t{background:#fff;color:#1e2a5a;box-shadow:0 10px 26px rgba(0,0,0,.25),inset 3px 0 0 #4d8dff}
+    .cloud.t em{background:#4d8dff;color:#fff}
+    .cloud.t span,.bcl.t span{animation:tipBob 1.6s ease-in-out infinite}
+    @keyframes tipBob{50%{transform:translateY(-3px) rotate(-6deg)}}.cloud span,.bcl span{font-size:18px}
     .cloud::after{content:"";position:absolute;bottom:-7px;left:14px;border:7px solid transparent;border-top-color:#fff;border-bottom:0}
     .bcl{position:absolute;top:6px;left:6px;right:6px;border-radius:16px 16px 16px 4px;padding:7px 9px}.bcl b{font-size:11px}
     .bcl::after{content:"";position:absolute;bottom:-7px;left:50%;border:7px solid transparent;border-top-color:#fff;border-bottom:0}
@@ -856,6 +893,13 @@
     .orb.off{background:radial-gradient(circle at 30% 25%,#9aa,#667 60%)}
     .orb.has{animation:ob 2s infinite}
     @keyframes ob{0%{box-shadow:0 10px 30px rgba(108,99,255,.45),0 0 0 0 rgba(255,107,107,.55)}70%{box-shadow:0 10px 30px rgba(108,99,255,.45),0 0 0 14px rgba(255,107,107,0)}100%{box-shadow:0 10px 30px rgba(108,99,255,.45),0 0 0 0 rgba(255,107,107,0)}}
+    .oe{position:absolute;bottom:-4px;left:-4px;font-size:15px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3));animation:sw 3s ease-in-out infinite;transform-origin:top center}
+    body.strip .oe{font-size:11px;bottom:-3px;left:-3px}
+    .bgar{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:0 4px;pointer-events:none;z-index:1}
+    .bgar span{font-size:9px;line-height:1;animation:sw 2.8s ease-in-out infinite;transform-origin:top center;opacity:.9}
+    .bgar:empty{display:none}
+    body.bubble .deco{display:none!important}
+    body.strip .bgar span{font-size:8px;opacity:.75}
     .bd{position:absolute;top:2%;right:2%;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:#ff4d5e;color:#fff;font-size:13px;font-weight:800;display:grid;place-items:center;border:2px solid #fff;animation:pop .4s cubic-bezier(.3,1.8,.5,1)}
     @keyframes pop{from{transform:scale(0)}}
     .bt{font-size:10.5px;text-align:center;color:var(--mu);line-height:1.5;max-width:100%;overflow:hidden}
@@ -894,6 +938,9 @@
     d.title = (bi.length ? `(${bi.length}) ` : '') + 'Keep Awake';
     if (bub) {
       const bd = $p('pBd'); bd.hidden = !bi.length; if (bi.length && bd.textContent !== String(bi.length)) bd.textContent = bi.length;
+      let oc = null; try { oc = cfg.deco && fxOn() ? getOccasion() : null; } catch (e) {}
+      const ocH = oc && (oc.hang || (oc.lanterns ? ['🏮', '🌙', '⭐'] : null));
+      set('boc', oc ? oc.key + oc.sign : '', () => { $p('pOe').textContent = ocH ? ocH[0] : ''; $p('pBg').innerHTML = ocH ? Array.from({ length: 7 }, (_, i) => `<span style="animation-delay:-${(i * .37).toFixed(2)}s">${ocH[i % ocH.length] === 'EGG' ? '🥚' : ocH[i % ocH.length]}</span>`).join('') : ''; });
       $p('pOrb').classList.toggle('has', bi.length > 0); $p('pSeen').hidden = !bi.length; $p('pOrb').classList.toggle('off', !active);
       $p('pBt').innerHTML = bi.length ? bi.slice(0, 2).map(x => `<b>${esc(x)}</b>`).join('') : `<b>${now.toLocaleTimeString('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit' })}</b>${active ? 'الشاشة صاحية 👁' : ''}`;
       if (active && !pipLock) pipLockOn();
@@ -948,7 +995,25 @@
       const due = P.ad.find(p => Math.abs(now - p.time) < 1500);
       if (due && pipLastPr !== dayKey(now) + due.k) { pipLastPr = dayKey(now) + due.k; pipAlert('adhan', `حان الآن موعد أذان ${due.name}`, fmt12(due.time)); }
     }
-    $p('pPr').hidden = !P || !cfg.prayer; $p('pPl').hidden = !cfg.plist;
+    $p('pPr').hidden = !P || !cfg.prayer;
+    // إمساكية النهارده في رمضان
+    let R = null; try { R = ramadanInfo(); } catch (e) {}
+    const imsOn = !!(cfg.ims && R && R.inRam && imsData);
+    $p('pIms').hidden = !imsOn;
+    if (imsOn) {
+      const k = d2 => `${pad(d2.getDate())}-${pad(d2.getMonth() + 1)}-${d2.getFullYear()}`, tm = (d2, s2) => { const [h, m] = (s2 || '').slice(0, 5).split(':').map(Number); const x = new Date(d2); x.setHours(h, m, 0, 0); return x; };
+      const tt = imsData[k(now)] || {}, tmr = new Date(now.getTime() + DAYMS), tt2 = imsData[k(tmr)] || {};
+      const iftar = tm(now, tt.Maghrib), imsak2 = tm(tmr, tt2.Imsak), imsak = tm(now, tt.Imsak);
+      const before = now < iftar, target = now < imsak ? imsak : before ? iftar : imsak2;
+      const lbl = now < imsak ? '🌙 الإمساك بعد' : before ? '🍽️ الفطار بعد' : '🌙 السحور يخلص بعد';
+      const left = Math.max(0, Math.floor((target - now) / 1000));
+      set('ims', dayKey(now) + (before ? 1 : 0), () => {
+        $p('pIms').innerHTML = `<div class="ih"><b>🏮 ${R.day} رمضان</b><small>فاضل ${R.len - R.day + 1} يوم على العيد</small></div>
+          <div class="ir"><div><small>الإمساك</small><b>${to12(tt.Imsak)}</b></div><div><small>الفجر</small><b>${to12(tt.Fajr)}</b></div><div class="if"><small>الفطار</small><b>${to12(tt.Maghrib)}</b></div><div><small>بكرة إمساك</small><b>${to12(tt2.Imsak)}</b></div></div>
+          <div class="ic"><span id="pImsL"></span><b id="pImsC"></b></div>`;
+      });
+      $p('pImsL').textContent = lbl; $p('pImsC').textContent = hms(left);
+    } $p('pPl').hidden = !cfg.plist;
     // الطقس
     set('wx', wxData ? String(wxTime) + now.getHours() : '', () => {
       $p('pW').hidden = !wxData || !cfg.wx; if (!wxData) return;
@@ -994,7 +1059,7 @@
   const prayedKey = () => 'prayed-' + dayKey(new Date());
   const prayedList = () => { try { return JSON.parse(store.get(prayedKey()) || '[]'); } catch (e) { return []; } };
   function markPrayed(k) { const l = prayedList(); if (!l.includes(k)) { l.push(k); store.set(prayedKey(), JSON.stringify(l)); } pipSig = {}; }
-  let pipResizing = 0, pipGrow = null, pipSnz = {}, pipFocus = 0, pipQueue = [], pipEyeNext = 0, pipEyeUntil = 0, pipEyeDone = 0, pipZCount = 0, pipMsg = null, pipMsgNext = 0, pipMsgI = 0;
+  let pipLastMsg = '', pipTipNext = 0, pipResizing = 0, pipGrow = null, pipSnz = {}, pipFocus = 0, pipQueue = [], pipEyeNext = 0, pipEyeUntil = 0, pipEyeDone = 0, pipZCount = 0, pipMsg = null, pipMsgNext = 0, pipMsgI = 0;
   // الصلاة اللي وقتها دخل ولسه معلّمتش عليها (لحد 20 دقيقة بعد الأذان وبعدين بتختفي)
   function currentPrayer(now) {
     if (!prayers.length || !pipCfg().pray) return null;
@@ -1005,10 +1070,10 @@
   }
   const AFTER_ADHAN = 'اللهم رب هذه الدعوة التامة والصلاة القائمة، آتِ محمداً الوسيلة والفضيلة، وابعثه المقام المحمود الذي وعدته';
   const MSG_ZIKR = ['اللهم صلِّ وسلم وبارك على سيدنا محمد ﷺ', 'صلّي على النبي ﷺ… عشر مرات وخد عشر حسنات', 'سبحان الله وبحمده 🤍', 'الحمد لله على كل حال', 'أستغفر الله وأتوب إليه', 'لا حول ولا قوة إلا بالله', 'اللهم صلِّ وسلم على نبينا محمد ﷺ', 'لا إله إلا الله وحده لا شريك له', 'سبحان الله العظيم', 'حسبي الله لا إله إلا هو عليه توكلت', 'يا حي يا قيوم برحمتك أستغيث', 'ربنا آتنا في الدنيا حسنة وفي الآخرة حسنة'];
-  function pipMessage() {
+  function pipMessage(kind) {
     const now = new Date(), h = now.getHours(), pool = [];
     pool.push(...MSG_ZIKR.map(t => ['📿', t]));
-    pool.push(['💧', 'اشرب بُق مية… جسمك هيشكرك'], ['🧘', 'فرد ضهرك وكتافك… كده أحسن'], ['🚶', 'قوم اتمشى دقيقتين وارجع'], ['😊', 'ابتسم… النهارده هيعدي حلو إن شاء الله'], ['🎯', 'حاجة واحدة بس… خلّصها وبعدين اللي بعدها'], ['📵', 'سيب الموبايل شوية وركّز'], ['☎️', `كلمت حد بتحبه النهارده يا ${NICK}؟`], ['🌿', 'خد نفس عميق… واحد… اتنين… تلاتة'], ['💪', 'إنت قدها… كمّل'], ['👀', 'بص لحاجة بعيدة 20 ثانية… عينك هتشكرك'], ['💧', 'آخر مرة شربت مية إمتى؟'], ['🌬️', 'افتح الشباك شوية وخد هوا'], ['🍎', 'كُل حاجة خفيفة… تفاحة مثلاً'], ['🧴', 'اغسل وشك… هتصحصح'], ['🙏', 'الحمد لله على نعمة الصحة'], ['📞', 'فيه حد وحشك؟ ابعتله رسالة'], ['⏸️', 'خد بريك 5 دقايق… الشغل مش هيطير']);
+    pool.push(['💧', 'اشرب بُق مية… جسمك هيشكرك'], ['🧘', 'فرد ضهرك وكتافك… كده أحسن'], ['🚶', 'قوم اتمشى دقيقتين وارجع'], ['😊', 'ابتسم… النهارده هيعدي حلو إن شاء الله'], ['🎯', 'حاجة واحدة بس… خلّصها وبعدين اللي بعدها'], ['📵', 'سيب الموبايل شوية وركّز'], ['☎️', `كلمت حد بتحبه النهارده يا ${NICK}؟`], ['🌿', 'خد نفس عميق… واحد… اتنين… تلاتة'], ['💪', 'إنت قدها… كمّل'], ['👀', 'بص لحاجة بعيدة 20 ثانية… عينك هتشكرك'], ['👁️', 'رمّش كذا مرة وحرّك عينك يمين وشمال'], ['🪑', 'اقعد مفرود… ضهرك هيشكرك'], ['🤸', 'قوم اعمل إطالة لإيدك ورقبتك'], ['💧', 'آخر مرة شربت مية إمتى؟'], ['🌬️', 'افتح الشباك شوية وخد هوا'], ['🍎', 'كُل حاجة خفيفة… تفاحة مثلاً'], ['🧴', 'اغسل وشك… هتصحصح'], ['🙏', 'الحمد لله على نعمة الصحة'], ['📞', 'فيه حد وحشك؟ ابعتله رسالة'], ['⏸️', 'خد بريك 5 دقايق… الشغل مش هيطير']);
     if (h < 11) pool.push(['☀️', `صباح الفل يا ${NICK}… فطرت؟`]);
     if (h >= 23 || h < 3) pool.push(['🌙', 'الوقت اتأخر… متسهرش كتير']);
     if (now.getDay() === 5) pool.push(['📖', 'متنساش سورة الكهف والصلاة على النبي ﷺ']);
@@ -1018,10 +1083,11 @@
     try { const t = tasks.filter(x => !x.done && nextTime(x) !== Infinity).sort((a, b) => nextTime(a) - nextTime(b))[0]; if (t) pool.push(['📝', `الجاي: ${t.title}`]); } catch (e) {}
     try { if (wxData) { const tmax = wxData.daily.temperature_2m_max[0]; if (tmax >= 33) pool.push(['🥵', 'الجو حر النهارده… مية كتير']); if (tmax <= 14) pool.push(['🧥', 'الجو برد… البس تقيل']); } } catch (e) {}
     try { const fe = famEvents().find(e => e.days <= 3); if (fe) pool.push([fe.ico, `${fe.title} ${famWhen(fe.days)}… متنساش 😉`]); } catch (e) {}
-    pipMsgI = (pipMsgI + 1 + Math.floor(Math.random() * 3)) % pool.length;
-    // نبدّل بين ذكر وفكرة
-    const list = pipMsgI % 2 ? pool.filter(x => x[0] !== '📿') : pool.filter(x => x[0] === '📿');
-    return (list.length ? list : pool)[Math.floor(Math.random() * (list.length || pool.length))];
+    const isZ = x => x[0] === '📿' || x[0] === '📖';
+    const list = kind === 'z' ? pool.filter(isZ) : pool.filter(x => !isZ(x));
+    // منكررش نفس الرسالة ورا بعض
+    let pick, tries = 0; do { pick = list[Math.floor(Math.random() * list.length)]; } while (pick && pick[1] === pipLastMsg && ++tries < 6);
+    pipLastMsg = pick && pick[1]; return pick || ['📿', 'سبحان الله'];
   }
   function pipExtras(d, $p, now, cfg, bub) {
     // راحة العين
@@ -1031,9 +1097,12 @@
       if (pipEyeUntil && Date.now() >= pipEyeUntil) { pipEyeUntil = 0; pipEyeDone = Date.now(); pipEyeNext = Date.now() + 20 * 60000; }
     }
     // الرسايل (سحابة)
-    if (cfg.msg && !pipFocus) {
-      if (!pipMsgNext) pipMsgNext = Date.now() + 90000;
-      if (Date.now() >= pipMsgNext) { pipMsg = { m: pipMessage(), until: Date.now() + 14000 }; pipMsgNext = Date.now() + cfg.mi * 60000; pipSig.cl = null; }
+    // سحابتين: ذكر (أخضر ودهبي) كل شوية، ونصيحة (أبيض وأزرق) كل شوية… وميطلعوش فوق بعض
+    if (!pipFocus && !pipMsg) {
+      if (!pipMsgNext) pipMsgNext = Date.now() + 60000;
+      if (!pipTipNext) pipTipNext = Date.now() + 4 * 60000;
+      if (cfg.mz && Date.now() >= pipMsgNext) { pipMsg = { m: pipMessage('z'), k: 'z', until: Date.now() + 14000 }; pipMsgNext = Date.now() + cfg.mz * 60000; pipTipNext = Math.max(pipTipNext, Date.now() + 45000); pipSig.cl = null; }
+      else if (cfg.mt && Date.now() >= pipTipNext) { pipMsg = { m: pipMessage('t'), k: 't', until: Date.now() + 14000 }; pipTipNext = Date.now() + cfg.mt * 60000; pipMsgNext = Math.max(pipMsgNext, Date.now() + 45000); pipSig.cl = null; }
     }
     if (pipMsg && Date.now() > pipMsg.until) { pipMsg = null; pipSig.cl = null; if (pipGrow) { const g = pipGrow; pipGrow = null; pipResizing = Date.now(); pipResize(g[0], g[1]); } }
     // في الفقاعة الصغيرة: النافذة بتكبر شوية عشان السحابة تبان، وبعدين ترجع لحجمها
@@ -1041,11 +1110,11 @@
       pipMsg.grew = 1; const w0 = pipWin.innerWidth, h0 = pipWin.innerHeight;
       if (h0 < 170) { pipGrow = [w0, h0]; pipResizing = Date.now(); pipResize(Math.max(w0, 300), h0 + 110); pipWin.setTimeout(() => { if (pipWin && pipWin.innerHeight < h0 + 40) pipGrow = null; }, 400); }
     }
-    const clHtml = pipMsg ? `<span>${pipMsg.m[0]}</span><b>${esc(pipMsg.m[1])}</b>` : '';
+    const clHtml = pipMsg ? `<span>${pipMsg.m[0]}</span><b>${esc(pipMsg.m[1])}</b>${!bub ? `<em>${pipMsg.k === 'z' ? 'ذكر' : 'نصيحة'}</em>` : ''}` : '';
     if (pipSig.cl !== clHtml + bub) {
       pipSig.cl = clHtml + bub;
       const el = $p(bub ? 'pBcl' : 'pCl'), other = $p(bub ? 'pCl' : 'pBcl');
-      other.hidden = true; el.hidden = !pipMsg; pipWin.setTimeout(() => { const b = el.querySelector('.mq b'); if (b && b.scrollWidth > b.parentNode.clientWidth + 4) { b.style.setProperty('--mq', `${b.scrollWidth - b.parentNode.clientWidth + 20}px`); b.style.animationDuration = `${Math.max(6, b.scrollWidth / 35)}s`; b.classList.add('run'); } }, 80); if (pipMsg) { el.innerHTML = clHtml.replace(/<b>(.*)<\/b>/, '<span class="mq"><b>$1</b></span>'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
+      other.hidden = true; el.hidden = !pipMsg; el.classList.toggle('z', !!pipMsg && pipMsg.k === 'z'); el.classList.toggle('t', !!pipMsg && pipMsg.k === 't'); pipWin.setTimeout(() => { const b = el.querySelector('.mq b'); if (b && b.scrollWidth > b.parentNode.clientWidth + 4) { b.style.setProperty('--mq', `${b.scrollWidth - b.parentNode.clientWidth + 20}px`); b.style.animationDuration = `${Math.max(6, b.scrollWidth / 35)}s`; b.classList.add('run'); } }, 80); if (pipMsg) { el.innerHTML = clHtml.replace(/<b>(.*)<\/b>/, '<span class="mq"><b>$1</b></span>'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
     }
     if (bub) return;
     // الكارت فوق كل حاجة: الصلاة أو راحة العين
@@ -1118,6 +1187,7 @@
         { const sz = pipCfg().open === 'bubble' ? PIP_BUB_GET() : PIP_FULL_GET(); pipWin = await documentPictureInPicture.requestWindow({ width: sz[0], height: sz[1] }); }
         const d = pipWin.document; d.title = 'Keep Awake';
         document.querySelectorAll('link[href*="fonts.googleapis"]').forEach(l => d.head.append(l.cloneNode()));
+        { const l = d.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Amiri:wght@700&display=swap'; d.head.append(l); }
         const st = d.createElement('style'); st.textContent = PIP_CSS; d.head.append(st);
         d.body.innerHTML = `<div class="deco" id="pDeco"></div>
           <div class="top"><div class="clk"><b id="pT"></b><small id="pD"></small></div><div style="display:flex;align-items:center"><div class="live" id="pL"><i></i><span id="pLt"></span></div></div></div>
@@ -1125,6 +1195,7 @@
           <div class="ov" id="pOv" hidden></div>
           <div class="sign" id="pSign" hidden></div>
           <div class="alert" id="pA" hidden></div>
+          <div class="card ims-c" id="pIms" hidden></div>
           <div class="card" id="pPr"><div class="np" id="pNp"><div><div class="nm" id="pN"></div><div class="at" id="pNa"></div></div><div class="cd" id="pC"></div></div><div class="bar"><i id="pB"></i></div><div class="pl" id="pPl"></div></div>
           <div class="card pin" id="pP" hidden></div>
           <div class="card wx-c" id="pW" hidden></div>
@@ -1133,7 +1204,7 @@
           <div class="cloud" id="pCl" hidden></div>
           <div class="tb"><button id="pMin" title="صغّرها لفقاعة صغيرة"><i>🫧</i><span>فقاعة</span></button><button id="pFoc" title="خبّي كل حاجة وركّز"><i>🎯</i><span>تركيز</span></button><button id="pTheme" title="فاتح / غامق"><i>🌓</i><span>الثيم</span></button><button id="pBack" title="ارجع للصفحة"><i>↩</i><span>الصفحة</span></button><button id="pStop" class="stop" title="وقّف منع القفل"><i>⏹</i><span>وقّف</span></button></div>
           <div class="ptour" id="pTour" hidden></div>
-          <div class="bub" id="pBubW"><button class="orb" id="pOrb" title="افتح النافذة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><g class="lid"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></g></svg><span class="bd" id="pBd" hidden></span></button><div class="bt" id="pBt"></div><button class="seen" id="pSeen" hidden>✓ قريت</button><button class="bth" id="pTheme2" title="فاتح / غامق">🌓</button></div>
+          <div class="bub" id="pBubW"><div class="bgar" id="pBg"></div><button class="orb" id="pOrb" title="افتح النافذة"><span class="oe" id="pOe"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><g class="lid"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></g></svg><span class="bd" id="pBd" hidden></span></button><div class="bt" id="pBt"></div><button class="seen" id="pSeen" hidden>✓ قريت</button><button class="bth" id="pTheme2" title="فاتح / غامق">🌓</button></div>
           <div class="bcl" id="pBcl" hidden></div>`;
         d.addEventListener('click', e => {
           const id = e.target.closest('button') && e.target.closest('button').id;
@@ -1330,7 +1401,7 @@
     $('famUp').hidden = !near.length;
     $('famUp').innerHTML = near.length ? `<div class="fu-h">💝 مناسبات قريبة متنساهاش</div>` + near.map(e => famRow(e, true)).join('') : '';
   }
-  $('fmEdit').addEventListener('click', () => { openSettings(false, 'me'); setTimeout(() => $('famSec').scrollIntoView({ behavior: 'smooth', block: 'start' }), 250); });
+  $('fmEdit').addEventListener('click', () => openSettings(false, 'fam'));
 
   // التذكرة المهمة (بتظهر قدامك مرة في كل مرحلة)
   let famQ = [];

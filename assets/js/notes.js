@@ -799,9 +799,27 @@
   // التوكن بيتحفظ (ساعة) عشان الريفرش ميطلبش منك تسجّل تاني
   try { const c = JSON.parse(store.get('gTokC') || 'null'); if (c && c.e > Date.now() + 60000 && store.get('gConnected')) { gTok = c.t; gTokExp = c.e; gTokScope = c.s || ''; } } catch (e) {}
   let gTapAsked = false;
+  // شارة المزامنة: بتظهر لما يبقى فيه تعديلات مش مترفعة ومحتاجة دوسة منك
+  let spOkT = 0;
+  function renderSyncPill(justSynced) {
+    const el = $('syncPill'); if (!el) return;
+    const con = !!store.get('gConnected'), dirty = !!store.get('gDirty');
+    try { renderSsProf(); } catch (e) {}
+    if (!con) { el.hidden = true; return; }
+    if (justSynced) { el.hidden = false; el.className = 'sync-pill ok'; el.textContent = '✓ اتزامن'; clearTimeout(spOkT); spOkT = setTimeout(() => renderSyncPill(), 2200); return; }
+    if (dirty && !navigator.onLine) { el.hidden = false; el.className = 'sync-pill off'; el.textContent = '📴 مفيش نت… هترفع أول ما يرجع'; return; }
+    if (dirty && !canSilent()) { el.hidden = false; el.className = 'sync-pill'; el.textContent = '☁️ عندك تعديلات… دوس وزامن'; return; }
+    el.hidden = true;
+  }
+  $('syncPill').addEventListener('click', async () => {
+    if (!navigator.onLine) return;
+    const el = $('syncPill'); el.textContent = '⏳ بزامن…';
+    try { await syncUp(''); renderNotesFoot(); renderSyncPill(true); } catch (e) { renderSyncPill(); toast('😕 المزامنة مكملتش… جرّب تاني'); }
+  });
+  setInterval(() => renderSyncPill(), 30000);
   function askSyncTap() {
-    if (gTapAsked || !store.get('gConnected')) return; gTapAsked = true;
-    setTimeout(() => toast('☁️ عشان أجيب آخر بياناتك من Drive', 12000, { label: 'زامن دلوقتي', fn: () => syncUp('').then(() => toast('✓ اتزامن')).catch(() => {}) }), 2500);
+    renderSyncPill();
+    if (gTapAsked || !store.get('gConnected') || !store.get('gDirty')) return; gTapAsked = true;
   }
   const tokenValid = () => gTok && Date.now() < gTokExp - 60000;
   function loadGIS() {
@@ -862,7 +880,7 @@
   function markDirty() {
     store.set('gDirty', '1');
     if (!store.get('gConnected')) return;
-    renderSyncLive(); clearTimeout(gDeb); gDeb = setTimeout(() => autoSync(false), 2500);
+    renderSyncLive(); renderSyncPill(); clearTimeout(gDeb); gDeb = setTimeout(() => autoSync(false), 2500);
   }
   async function syncUp(prompt = '') {
     if (gSyncing) return; gSyncing = true;
@@ -880,7 +898,7 @@
     if (gSyncing) { clearTimeout(gDeb); gDeb = setTimeout(autoSync, 3000); return; }
     if (!navigator.onLine) { renderSyncLive(); return; }
     if (!canSilent()) { askSyncTap(); return; }
-    try { await syncUp(''); } catch (e) {} renderSyncLive();
+    try { await syncUp(''); } catch (e) {} renderSyncLive(); renderSyncPill();
   }
   // نشوف لو جهاز تاني غيّر حاجة (طلب صغير بيجيب تاريخ آخر تعديل بس)
   async function pullIfChanged() {
@@ -895,7 +913,7 @@
     } catch (e) {}
   }
   addEventListener('online', () => { renderSyncLive(); if (store.get('gDirty')) autoSync(); else pullIfChanged(); });
-  addEventListener('offline', renderSyncLive);
+  addEventListener('offline', () => { renderSyncLive(); renderSyncPill(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) pullIfChanged(); });
   setInterval(pullIfChanged, 2 * 60 * 1000);
   function renderSyncLive() {
