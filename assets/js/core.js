@@ -8,7 +8,7 @@
   const DAYMS = 864e5, HOUR = 3600e3;
   // ⚙️ حط هنا الـ Client ID بتاع جوجل بعد ما تعمله (شوف الخطوات)، وساعتها مش هتحتاج تكتبه في أي جهاز
   const GOOGLE_CLIENT_ID = '454502816103-ld2bfqv3vmmem8oj02bmo3j6nl5m1cq0.apps.googleusercontent.com';
-  const APP_VERSION = '2026.12.27-0021';
+  const APP_VERSION = '2026.12.27-1023';
   let NICK = store.get('nick') || 'صاحبي', UNAME = store.get('uname') || '';
   const FLAG = '<svg class="flag" viewBox="0 0 30 20" aria-label="علم مصر"><rect width="30" height="20" fill="#000"/><rect width="30" height="13.34" fill="#fff"/><rect width="30" height="6.67" fill="#ce1126"/><circle cx="15" cy="10" r="2.3" fill="#c09300"/></svg>';
   // كاش: بيحفظ الرد في المتصفح وميطلبش من النت تاني غير لما المدة تخلص
@@ -894,23 +894,44 @@
 
   /* ========= الفهرس ========= */
   const navBtns = [...document.querySelectorAll('.nav-i')];
-  navBtns.forEach(b => b.addEventListener('click', () => {
-    const el = $(b.dataset.t); if (!el) return;
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
-    setTimeout(() => el.classList.remove('flash'), 1200);
+  // التنقل: سكرول ناعم بنعمله بإيدينا (أضمن على الموبايل والآيفون) + أنيميشن للمكان اللي وصلتله
+  let navLock = 0, navAnim = 0;
+  function centerNav(b) {
+    if (!b || innerWidth > 1000) return;
+    const nav = $('sideNav'); nav.scrollTo({ left: b.offsetLeft - nav.clientWidth / 2 + b.offsetWidth / 2, behavior: 'smooth' });
+  }
+  function goTo(el, b) {
+    cancelAnimationFrame(navAnim);
+    const targetY = () => Math.max(0, Math.min(el.getBoundingClientRect().top + scrollY - (innerWidth <= 1000 ? 14 : 24), document.documentElement.scrollHeight - innerHeight));
+    const y0 = scrollY, dist = Math.abs(targetY() - y0), dur = Math.min(900, 350 + dist * .25), t0 = performance.now();
+    navLock = Date.now() + dur + 300;
+    navBtns.forEach(x => x.classList.toggle('active', x === b)); centerNav(b);
+    const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    const step = now => {
+      const k = Math.min(1, (now - t0) / dur), y = y0 + (targetY() - y0) * ease(k);
+      window.scrollTo({ top: y, behavior: 'instant' });
+      if (k < 1) navAnim = requestAnimationFrame(step);
+      else { navLock = Infinity; el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1500); }
+    };
+    navAnim = requestAnimationFrame(step);
+  }
+  // لو صباعك لمس الشاشة وإحنا بنسكرول، نوقف عشان متتخانقش معاك
+  addEventListener('touchstart', () => { if (navLock > Date.now()) { cancelAnimationFrame(navAnim); navLock = 0; } }, { passive: true });
+  addEventListener('wheel', () => { if (navLock > Date.now()) { cancelAnimationFrame(navAnim); navLock = 0; } }, { passive: true });
+  navBtns.forEach(b => b.addEventListener('click', e => {
+    e.preventDefault();
+    const el = $(b.dataset.t); if (!el || el.hidden) return;
+    b.classList.remove('tap'); void b.offsetWidth; b.classList.add('tap');
+    goTo(el, b);
   }));
   const ratios = {};
   const io = new IntersectionObserver(entries => {
     entries.forEach(e => ratios[e.target.id] = e.isIntersecting ? e.intersectionRatio : 0);
     let best = null, max = 0;
     for (const k in ratios) if (ratios[k] > max) { max = ratios[k]; best = k; }
+    if (navLock > Date.now()) return;
     navBtns.forEach(b => b.classList.toggle('active', b.dataset.t === best));
-    const act = navBtns.find(b => b.dataset.t === best);
-    if (act && innerWidth <= 1000) {
-      const nav = $('sideNav');
-      nav.scrollTo({ left: act.offsetLeft - nav.clientWidth / 2 + act.offsetWidth / 2, behavior: 'smooth' });
-    }
+    centerNav(navBtns.find(b => b.dataset.t === best));
   }, { threshold: [0, .25, .5, .75, 1] });
   navBtns.forEach(b => { const el = $(b.dataset.t); if (el) io.observe(el); });
 
