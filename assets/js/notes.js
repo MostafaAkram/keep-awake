@@ -393,8 +393,25 @@
       saveNotes(); renderNotes(); fillDrawer(n); toast('🔓 اتشال القفل');
     }
   });
-  $('ndShare').addEventListener('click', async () => {
+  $('ndShare').addEventListener('click', e => {
+    e.stopPropagation(); const m = $('shareMenu'); m.hidden = !m.hidden;
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('#shareMenu')) $('shareMenu').hidden = true; });
+  $('shareMenu').addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b) return; $('shareMenu').hidden = true;
     const n = findNote(curId); if (!n) return;
+    if (b.dataset.s === 'img') {
+      const title = $('ndTitle').value.trim(), text = htmlText($('ndEd').innerHTML).trim();
+      if (!title && !text) return;
+      toast('🎨 بجهّز الصورة…', 1500);
+      const blob = await noteImage(title, text, n.color || N_COLORS[0], n.locked ? [] : tagsOf({ title, html: $('ndEd').innerHTML }));
+      const file = new File([blob], (title || 'note').replace(/[^\p{L}\p{N} _-]/gu, '').slice(0, 40) + '.png', { type: 'image/png' });
+      try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: title || 'نوت' }); return; } } catch (er) { if (er.name === 'AbortError') return; }
+      let copied = false; try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); copied = true; } catch (er) {}
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      toast(copied ? '🖼️ الصورة اتنسخت… الصقها في واتساب (Ctrl+V) واتنزلت كمان' : '🖼️ الصورة اتنزلت… ابعتها لأي حد', 5000);
+      return;
+    }
     const txt = [$('ndTitle').value, htmlText($('ndEd').innerHTML)].filter(Boolean).join('\n\n'); if (!txt) return;
     try { if (navigator.share) { await navigator.share({ title: $('ndTitle').value || 'نوت', text: txt }); return; } } catch (e) { if (e.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(txt); toast('📋 اتنسخت… الصقها في أي مكان'); } catch (e) { toast('😕 مقدرتش أنسخها'); }
@@ -426,6 +443,7 @@
     if (t.notes) p.push(`<span class="dim">📝</span>`);
     return p.join('');
   }
+  function swHintRender() { const h = $('swHint'); if (h) h.hidden = !!store.get('swHint') || !tasks.some(t => !t.done); }
   function taskRow(t) {
     const now = Date.now(), soon = !t.done && t.when && !t.fired && t.when - now < 3 * HOUR && t.when > now;
     return `<div class="tk-row${t.done ? ' done' : ''}${isLate(t) ? ' late' : ''}${soon ? ' soon' : ''}${tEdit === t.id ? ' editing' : ''}" data-id="${t.id}">
@@ -509,6 +527,7 @@
     setTimeout(() => { saveTasks(); renderTasks(); }, t.done ? 550 : 0);
     if (t.done) toast(`✅ عاش يا ${NICK}`, 4000, { label: 'تراجع', fn: () => { t.done = false; t.doneAt = null; t.upd = Date.now(); saveTasks(); renderTasks(); } });
   }
+  setTimeout(swHintRender, 500); setInterval(swHintRender, 5000);
   $('tList').addEventListener('click', e => {
     if (e.target.id === 'tClear') { tasks.filter(t => t.done).forEach(t => tomb(t.id)); tasks = tasks.filter(t => !t.done); saveTasks(); renderTasks(); toast('🧹 اتمسحوا'); return; }
     const row = e.target.closest('.tk-row, .tk-edit'); if (!row) return;
@@ -697,7 +716,7 @@
   function backupPayload() {
     return { app: 'keep-awake', v: 4, savedAt: Date.now(), name: UNAME, nick: NICK, bday: BDAY, family: FAM, profUpd: +store.get('profUpd') || 0,
              notes: notes.filter(n => !n._draft), tasks: tasks.map(({ _st, ...t }) => t), deleted: notesDel, lockMeta: lockMeta(), setUpd: +store.get('setUpd') || 0,
-             settings: { theme: root.dataset.theme, hoff: hOff, hcal: hMode, pip: store.get('pipCfg') || '', bell: bellOn, imsOpen, fx: store.get('fx') || 'on', gEvery: store.get('gEvery') || '6',
+             settings: { theme: root.dataset.theme, hoff: hOff, hcal: hMode, pip: store.get('pipCfg') || '', layout: store.get('layout') || '', bell: bellOn, imsOpen, fx: store.get('fx') || 'on', gEvery: store.get('gEvery') || '6',
                          nf: Object.fromEntries(Object.keys(NCAT).map(k => [k, store.get('nf-' + k) || 'on'])), cal: store.get('calSync') || '' } };
   }
   function mergeList(local, remote) {
@@ -726,6 +745,7 @@
       if (st.theme) setTheme(st.theme);
       if (typeof st.hoff === 'number') { hOff = st.hoff; store.set('hoff', hOff); }
       if (st.pip) store.set('pipCfg', st.pip);
+      if (st.layout !== undefined && st.layout !== store.get('layout')) { store.set('layout', st.layout); try { layApply(); } catch (e) {} }
       if (st.hcal && st.hcal !== hMode) { hMode = st.hcal; store.set('hcal', hMode); }
       if (typeof st.hoff === 'number' || st.hcal) hRefreshAll();
       if (typeof st.bell === 'boolean') { bellOn = st.bell; store.set('bell', bellOn ? '1' : '0'); renderBell(); }

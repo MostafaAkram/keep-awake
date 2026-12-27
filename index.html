@@ -13,7 +13,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#6c63ff">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/app.css?v=2026.12.27-2103">
+<link rel="stylesheet" href="assets/css/app.css?v=2026.12.27-2122">
 </head>
 <body>
 <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
@@ -56,6 +56,8 @@
 <button class="pip-btn" id="pipBtn" hidden aria-label="نافذة عائمة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="15" rx="2.5"/><rect x="12" y="11" width="7" height="5.5" rx="1.2" fill="currentColor" stroke="none"/></svg><span>نافذة عائمة</span></button>
 
 <div class="tour" id="tour" hidden><div class="tr-hole" id="trHole"></div><div class="tr-tip" id="trTip"></div></div>
+
+<div class="lay-bar" id="layBar" hidden><span>✏️ بتعدّل ترتيب الصفحة… اسحب أو استخدم الأسهم</span><button id="layReset">↺ الترتيب الأصلي</button><button class="pri" id="layDone">خلصت ✓</button></div>
 
 <nav class="side-nav" id="sideNav" aria-label="فهرس الصفحة">
   <button class="nav-i" data-t="s-top"><span>🕐</span><span class="lbl">الساعة والطقس والصلاة</span></button>
@@ -234,6 +236,7 @@
     <div class="nt-parse" id="tParse" hidden></div>
     <div class="fam-up" id="famUp" hidden></div>
     <div class="tk-list" id="tList"></div>
+    <div class="sw-hint" id="swHint" hidden>💡 اسحب المهمة <b>يمين ⏭️</b> تتأجل لبكرة، أو <b>شمال ✓</b> تخلص</div>
   </section>
 
   <!-- النوت -->
@@ -279,7 +282,7 @@
   <div class="nd-top">
     <div class="nd-colors" id="ndColors"></div>
     <div class="nd-tools">
-      <button id="ndShare" title="شارك / انسخ">📤</button>
+      <span class="share-wrap"><button id="ndShare" title="شارك">📤</button><div class="share-menu" id="shareMenu" hidden><button data-s="img">🖼️ كصورة شيك</button><button data-s="txt">📝 كنص</button></div></span>
       <button id="ndLockBtn" title="اقفلها برقم سري">🔓</button>
       <button id="ndPin" title="ثبّت فوق">📌</button>
       <button id="ndPip" title="اعرضها في النافذة العائمة (واحدة بس)"><svg class="ico-pip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="15" rx="2.5"/><rect x="12" y="11" width="7" height="5.5" rx="1.2" fill="currentColor" stroke="none"/></svg></button>
@@ -345,6 +348,7 @@
       <div class="mn-c"><h4>✅ مهامك</h4><div id="mnTk"></div></div>
       <div class="mn-c"><h4>✨ قريب</h4><div id="mnOcc"></div></div>
     </div>
+    <div class="mn-dua" id="mnDua"></div>
     <button class="m-btn pri big" id="mnGo">يلا نبدأ اليوم 🚀</button>
   </div>
 </div>
@@ -469,6 +473,7 @@
     <div class="set-pane" data-p="look" hidden>
       <div class="m-sec">
         <div class="m-row"><span>الثيم</span><div class="m-seg" id="themeSeg"><button data-th="light">☀️ فاتح</button><button data-th="dark">🌙 غامق</button></div></div>
+        <button class="m-btn lay-open" id="layBtn">✏️ رتّب أقسام الصفحة وخبّي اللي مش محتاجه</button>
         <div class="m-row" style="margin-bottom:0"><span>✨ الزينة والمؤثرات</span><div class="m-seg" id="fxSeg"><button data-fx="on">شغّالة</button><button data-fx="off">مقفولة</button></div></div>
       </div>
     </div>
@@ -533,9 +538,9 @@
 </div>
 
 <script src="assets/js/astronomy.min.js"></script>
-<script src="assets/js/core.js?v=2026.12.27-2103"></script>
-<script src="assets/js/notes.js?v=2026.12.27-2103"></script>
-<script src="assets/js/features.js?v=2026.12.27-2103"></script>
-<script src="assets/js/boot.js?v=2026.12.27-2103"></script>
+<script src="assets/js/core.js?v=2026.12.27-2122"></script>
+<script src="assets/js/notes.js?v=2026.12.27-2122"></script>
+<script src="assets/js/features.js?v=2026.12.27-2122"></script>
+<script src="assets/js/boot.js?v=2026.12.27-2122"></script>
 </body>
 </html>
