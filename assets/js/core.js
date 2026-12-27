@@ -8,7 +8,7 @@
   const DAYMS = 864e5, HOUR = 3600e3;
   // ⚙️ حط هنا الـ Client ID بتاع جوجل بعد ما تعمله (شوف الخطوات)، وساعتها مش هتحتاج تكتبه في أي جهاز
   const GOOGLE_CLIENT_ID = '454502816103-ld2bfqv3vmmem8oj02bmo3j6nl5m1cq0.apps.googleusercontent.com';
-  const APP_VERSION = '2026.12.27-2122';
+  const APP_VERSION = '2026.12.27-2253';
   let NICK = store.get('nick') || 'صاحبي', UNAME = store.get('uname') || '';
   const FLAG = '<svg class="flag" viewBox="0 0 30 20" aria-label="علم مصر"><rect width="30" height="20" fill="#000"/><rect width="30" height="13.34" fill="#fff"/><rect width="30" height="6.67" fill="#ce1126"/><circle cx="15" cy="10" r="2.3" fill="#c09300"/></svg>';
   // كاش: بيحفظ الرد في المتصفح وميطلبش من النت تاني غير لما المدة تخلص
@@ -961,6 +961,14 @@
   let imsOpen = store.get('imsOpen') === '1', imsData = null, imsLoading = false;
   const t5 = s => (s || '').slice(0, 5);
   const to12 = s => { const [h, m] = t5(s).split(':').map(Number); return isNaN(h) ? '--' : `${h % 12 || 12}:${pad(m)}`; };
+  /* ===== كلام رمضان والعيد: خفيف ومضحك + معلومات + دين ===== */
+  const RAM_FUN = ['لو الفول خلص أنا مش مسئول 🫘', 'الكنافة ولا القطايف؟ القرار صعب 🥮', 'اللهم إني صائم 😤', 'فين قمر الدين؟ 🧃', 'مدفع الإفطار… اضرب! 💥', 'المسحراتي عدّى ولا لسه؟ 🥁', 'الشوربة الأول… وبعدين نشوف 🍲', 'السمبوسك محتاجين كمان طبق 🥟', 'متكلمنيش قبل الفطار 😅', 'العزومة عند مين السنة دي؟ 🍽️', 'فانوسك لسه شغال؟ 🏮', 'الكركديه ساقع؟ 🧊', 'الزبادي في السحور… سلاح سري 🥛', 'مسلسل ولا تراويح؟ التراويح طبعاً 😇'];
+  const RAM_INFO = ['اشرب 8 كوبايات مية بين الفطار والسحور 💧', 'افطر على تمر… بيرفع السكر بهدوء 🌴', 'قلّل المخلل والملح في السحور عشان متعطشش 🥒', 'الفانوس المصري بدأ من أيام الفاطميين 🏮', 'الأكل بالراحة في الفطار… معدتك هتشكرك 🍽️', 'اتمشّى نص ساعة بعد الفطار 🚶', 'نام بدري شوية… السحور محتاجك صاحي ⏰'];
+  const RAM_DEEN = ['رمضان كريم… والله أكرم 🤲', 'للصائم فرحتان: فرحة عند فطره وفرحة عند لقاء ربه ✨', 'دعوة الصائم مبتترَدّش… ادعي 🤲', 'من صام رمضان إيماناً واحتساباً غُفر له ما تقدم من ذنبه 💚', 'خلّصت كام جزء؟ ولو صفحة في اليوم 📖', 'فطّر صائم… وليك زي أجره 🍽️', 'السحور بركة… ولو بُق مية 🥛'];
+  const RAM_LAST = ['العشر الأواخر ✨ شد حيلك', 'اللهم إنك عفو تحب العفو فاعف عنا 🤲', 'تحرّوا ليلة القدر في الوتر من العشر الأواخر 🌌', 'متنساش زكاة الفطر قبل صلاة العيد 💚', 'الكحك اتعمل ولا لسه؟ 🍪', 'البسكويت بالعجوة ولا بالسمسم؟ 🍪', 'هدوم العيد جاهزة؟ 👔', 'جهّز العيدية فكة 💸'];
+  const EID_FITR_PH = ['عيد فطر سعيد 🌙', 'الكحك اتعمل؟ 🍪', 'العيدية فين يا جماعة 💸', 'بسكويت بالسمسم 🥮', 'كل سنة وانت طيب 🎉', 'تقبّل الله منا ومنكم 🤲', 'البالونة والفسحة والملاهي 🎡', 'الرنجة؟ تقليد مش فرض 😄🐟', 'صلة الرحم في العيد أجرها عظيم 💚', 'زور قرايبك… وخد العيدية 😉'];
+  const EID_ADHA_PH = ['عيد أضحى مبارك 🐑', 'الخروف في البلكونة 🐑 متقربش', 'فتة ورقاق وكوارع 🍖', 'الجاموسة شايفاك 🐃', 'كل سنة وانت طيب 🎉', 'تقبّل الله منا ومنكم 🤲', 'الأضحية بتتقسم 3: ليك ولقرايبك وللمحتاجين 🥩', 'أيام التشريق أيام أكل وشرب وذكر لله 📿', 'الكبدة على الفطار 😋', 'متنساش تبعت للجيران 🍖'];
+  const mixPh = (...arrs) => { const out = [], L = Math.max(...arrs.map(a => a.length)); for (let i = 0; i < L; i++) arrs.forEach(a => a[i] && out.push(a[i])); return out; };
   function ramadanInfo() {
     if (!hNum || !hTable.length) return null;
     const t = hTable[0];
@@ -989,17 +997,36 @@
     imsLoading = false;
     return ok;
   }
+  // الإمساكية: بتظهر قبل رمضان بـ 44 يوم لحد صلاة العيد (أو دايماً من الإعدادات)
+  function imsState() {
+    const R = ramadanInfo(), t = hToday(), mode = store.get('imsShow') || 'auto';
+    let ep = null; try { ep = eidPrayerAt; } catch (e) {}
+    if (t && t.m === 10 && t.d === 1 && mode === 'auto' && (!ep || Date.now() < ep.getTime() + 3600e3)) return 'eid';
+    if (!R) return 'hide';
+    return mode === 'always' || R.inRam || (R.days > 0 && R.days <= 44) ? 'show' : 'hide';
+  }
+  let imsLastState = '';
+  setInterval(() => { const st = imsState(); if (st !== imsLastState) renderImsakiya(); }, 60000);
   function renderImsakiya() {
-    const R = ramadanInfo(), el = $('s-ims');
-    if (!R) { el.hidden = true; return; }
-    el.hidden = false;
+    const R = ramadanInfo(), el = $('s-ims'), st = imsState(); imsLastState = st;
+    const nb = document.querySelector('.nav-i[data-t="s-ims"]');
+    el.hidden = st === 'hide'; if (nb) nb.hidden = st === 'hide';
+    if (st === 'hide') return;
+    if (st === 'eid') {
+      const t = hToday(); let ep = null; try { ep = eidPrayerAt; } catch (e) {}
+      el.classList.remove('pinned', 'open'); $('imsPin').hidden = true; $('imsToday').hidden = true; $('imsWrap').innerHTML = '';
+      $('imsTitle').textContent = `إمساكية رمضان ${t.y - 0} هـ خلصت 🌙`;
+      $('imsSub').textContent = `تقبّل الله صيامك وقيامك يا ${NICK} 🤲 • صلاة العيد ${ep ? 'الساعة ' + fmt12(ep) : 'بعد الشروق بحوالي 25 دقيقة'}`;
+      $('imsFoot').textContent = 'الإمساكية هتختفي بعد صلاة العيد، وترجع قبل رمضان الجاي بـ 44 يوم 🌙';
+      return;
+    }
     const pinned = R.inRam;
     el.classList.toggle('pinned', pinned);
     el.classList.toggle('open', pinned || imsOpen);
     $('imsHead').setAttribute('aria-expanded', String(pinned || imsOpen));
     $('imsPin').hidden = !pinned;
     const end = new Date(R.start.getTime() + (R.len - 1) * DAYMS);
-    $('imsTitle').textContent = `إمساكية رمضان ${R.year} هـ`;
+    $('imsTitle').textContent = `إمساكية رمضان ${R.year} هـ • ${R.start.getFullYear()} م`;
     $('imsSub').textContent = pinned ? `رمضان كريم يا ${NICK} 🌙 النهارده ${R.day} رمضان • فاضل ${daysAr(R.len - R.day + 1)} على العيد`
       : `فاضل ${daysAr(R.days)} • من ${longDate(R.start)} لـ ${longDate(end)}${imsOpen ? '' : ' • دوس عشان تفتحها'}`;
     $('imsFoot').textContent = `حسب توقيت ${cityLabel} • الإمساك قبل الفجر بـ 10 دقايق` + (pinned ? '' : ' • التواريخ تقريبية لحد ما الرؤية تتعلن (وبتتظبط من زرار ضبط الهجري)');
@@ -1028,7 +1055,7 @@
   $('imsHead').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('imsHead').click(); } });
   $('imsHead').addEventListener('click', e => {
     if (e.target.closest('.rf')) return;
-    if ($('s-ims').classList.contains('pinned')) return;
+    if ($('s-ims').classList.contains('pinned') || imsLastState === 'eid') return;
     imsOpen = !imsOpen; store.set('imsOpen', imsOpen ? '1' : '0'); renderImsakiya();
   });
 

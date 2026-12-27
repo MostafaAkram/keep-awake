@@ -13,7 +13,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#6c63ff">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/app.css?v=2026.12.27-2122">
+<link rel="stylesheet" href="assets/css/app.css?v=2026.12.27-2253">
 </head>
 <body>
 <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
@@ -142,7 +142,7 @@
     <div class="eid-grid">
       <div class="eid-card hl" id="eidPrayer"></div>
       <div class="eid-card"><small>📿 التكبير</small><b id="eidTakWhen"></b></div>
-      <div class="eid-card"><small>✨ سنن العيد</small><ul id="eidTips"></ul></div>
+      <div class="eid-card"><small id="eidTipsH">✨ سنن العيد</small><ul id="eidTips"></ul></div>
     </div>
   </section>
 
@@ -271,6 +271,7 @@
     <div class="foot-brand"><b>Keep Awake</b> — صفحة بتمنع شاشتك تقفل، ومعاها لوحة يومك: الصلاة والأذكار، الطقس، المهام والتذكيرات، النوت والمناسبات.</div>
     <div class="foot-en" lang="en" dir="ltr">Keep Awake keeps your screen on and shows your day at a glance. Optional Google sign-in saves your notes and tasks to your own Google Drive and adds task reminders to your Google Calendar.</div>
     <a href="privacy.html">سياسة الخصوصية</a> • <a href="terms.html">شروط الاستخدام</a> • <span dir="ltr">© Keep Awake</span>
+    <div class="foot-made">اتعملت بـ <span class="fm-h">❤️</span> و☕ على يد <b>مصطفى أكرم (درش)</b></div>
   </footer>
 </div>
 
@@ -459,6 +460,7 @@
 
     <div class="set-pane" data-p="hijri" hidden>
       <div class="m-sec">
+        <div class="m-row"><span>🌙 الإمساكية تظهر</span><div class="m-seg" id="imsShowSeg"><button data-v="auto">قبل رمضان بـ 44 يوم</button><button data-v="always">دايماً</button></div></div>
         <div class="m-row"><span>الحساب على</span><div class="m-seg" id="hCalSeg"><button data-v="eg">مصر</button><button data-v="sa">السعودية</button></div></div>
         <div class="m-note" id="hCalNote"></div>
         <div class="m-row"><span id="hNow"></span><span class="adj-ctl"><button id="hMinus" title="ينقّص يوم">−</button><b id="hOffV">مظبوط</b><button id="hPlus" title="يزوّد يوم">+</button></span></div>
@@ -538,9 +540,9 @@
 </div>
 
 <script src="assets/js/astronomy.min.js"></script>
-<script src="assets/js/core.js?v=2026.12.27-2122"></script>
-<script src="assets/js/notes.js?v=2026.12.27-2122"></script>
-<script src="assets/js/features.js?v=2026.12.27-2122"></script>
-<script src="assets/js/boot.js?v=2026.12.27-2122"></script>
+<script src="assets/js/core.js?v=2026.12.27-2253"></script>
+<script src="assets/js/notes.js?v=2026.12.27-2253"></script>
+<script src="assets/js/features.js?v=2026.12.27-2253"></script>
+<script src="assets/js/boot.js?v=2026.12.27-2253"></script>
 </body>
 </html>

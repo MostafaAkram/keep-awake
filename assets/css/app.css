@@ -1101,6 +1101,7 @@
   .nf-perm { margin-bottom:8px; font-size:13px; font-weight:700; } .nf-perm .ok { color:var(--ok-text); } .nf-perm .bad { color:var(--red-text); }
 
   #hCalNote { margin-top:8px; line-height:1.8; }
+  .foot-made { margin-top:10px; font-size:12.5px; } .foot-made b { color:var(--text); } .fm-h { display:inline-block; animation:fmBeat 1.6s ease-in-out infinite; }
   .foot-brand { margin-bottom:4px; } .foot-brand b { color:var(--text); } .foot-en { font-size:11px; opacity:.75; margin-bottom:8px; }
   .pip-btn { position:fixed; top:22px; left:calc(50% + 148px); z-index:12; height:42px; display:flex; align-items:center; gap:6px; padding:0 14px 0 12px; border-radius:999px;
     border:1px solid var(--card-border); background:var(--card); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); box-shadow:0 8px 24px var(--shadow);

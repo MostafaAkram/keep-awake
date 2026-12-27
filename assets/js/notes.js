@@ -716,7 +716,7 @@
   function backupPayload() {
     return { app: 'keep-awake', v: 4, savedAt: Date.now(), name: UNAME, nick: NICK, bday: BDAY, family: FAM, profUpd: +store.get('profUpd') || 0,
              notes: notes.filter(n => !n._draft), tasks: tasks.map(({ _st, ...t }) => t), deleted: notesDel, lockMeta: lockMeta(), setUpd: +store.get('setUpd') || 0,
-             settings: { theme: root.dataset.theme, hoff: hOff, hcal: hMode, pip: store.get('pipCfg') || '', layout: store.get('layout') || '', bell: bellOn, imsOpen, fx: store.get('fx') || 'on', gEvery: store.get('gEvery') || '6',
+             settings: { theme: root.dataset.theme, hoff: hOff, hcal: hMode, imsShow: store.get('imsShow') || '', pip: store.get('pipCfg') || '', layout: store.get('layout') || '', bell: bellOn, imsOpen, fx: store.get('fx') || 'on', gEvery: store.get('gEvery') || '6',
                          nf: Object.fromEntries(Object.keys(NCAT).map(k => [k, store.get('nf-' + k) || 'on'])), cal: store.get('calSync') || '' } };
   }
   function mergeList(local, remote) {
@@ -745,6 +745,7 @@
       if (st.theme) setTheme(st.theme);
       if (typeof st.hoff === 'number') { hOff = st.hoff; store.set('hoff', hOff); }
       if (st.pip) store.set('pipCfg', st.pip);
+      if (st.imsShow !== undefined && st.imsShow !== (store.get('imsShow') || '')) { store.set('imsShow', st.imsShow); try { renderImsakiya(); } catch (e) {} }
       if (st.layout !== undefined && st.layout !== store.get('layout')) { store.set('layout', st.layout); try { layApply(); } catch (e) {} }
       if (st.hcal && st.hcal !== hMode) { hMode = st.hcal; store.set('hcal', hMode); }
       if (typeof st.hoff === 'number' || st.hcal) hRefreshAll();

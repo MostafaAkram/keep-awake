@@ -228,6 +228,12 @@
     'اللهم صلِّ على سيدنا محمد، وعلى آل سيدنا محمد'
   ];
   const FITR_TIPS = ['🍽️ كُل تمرات (وتر) قبل ما تنزل الصلاة', '💰 طلّع زكاة الفطر قبل صلاة العيد', '🚿 اغتسل والبس أحسن هدومك', '🔁 روح من طريق وارجع من طريق تاني'];
+  // تلبس إيه في صلاة العيد (وبنبص على الجو بتاع اليوم ده لو التوقعات وصلته)
+  function eidWear(adha, date) {
+    const L = ['🤍 البس أحسن وأنضف هدومك، والجديد لو عندك… التجمّل للعيد سُنّة', '👕 جلابية أو قميص فاتح، ومتنساش الطاقية لو بتحبها', '🧴 ريحة حلوة والسواك قبل ما تنزل', '🚿 اغتسل الصبح قبل الصلاة', '👟 جزمة مريحة عشان المشي للمصلّى', adha ? '⏳ متاكلش قبل الصلاة… كُل من أضحيتك بعدها' : '🌴 كُل تمرات (وتر) قبل ما تنزل', '🛣️ روح من طريق وارجع من طريق تاني', adha ? '' : '💚 زكاة الفطر قبل الصلاة'];
+    try { const D = wxData && wxData.daily, i = D ? D.time.indexOf(dayKey(date)) : -1; if (i >= 0) { const mn = Math.round(D.temperature_2m_min[i]); L.splice(2, 0, mn <= 15 ? `🧥 الصبح هيبقى حوالي ${mn}° … خد جاكيت أو شال` : mn >= 24 ? `☀️ الجو هيبقى دافي (${mn}° الصبح)… لبس خفيف وقطن` : `🌤️ الجو الصبح حوالي ${mn}° … قميص بكم كفاية`); } } catch (e) {}
+    return L.filter(Boolean);
+  }
   const ADHA_TIPS = ['🕌 متاكلش قبل الصلاة، وكُل من أضحيتك بعدها', '🐑 الدبح بعد صلاة العيد لحد آخر أيام التشريق', '📿 كبّر بعد كل صلاة لحد عصر 13 ذو الحجة', '🔁 روح من طريق وارجع من طريق تاني'];
   const GIFTS = ['💸 عيدية 100 جنيه… افتراضية بس من القلب 😂', '🍪 طبق كحك بالعجمية وبسكويت', '🎈 بلونة حمرا كبيرة', '🤲 دعوة حلوة: ربنا يفرّح قلبك ويرزقك من حيث لا تحتسب',
     '🍬 كيس ملبّس وبنبوني', '😎 يوم إجازة زيادة… في الحلم', '🎠 لفة مراجيح في الملاهي', '❤️ حضن كبير من أهلك', '📸 صورة عيد حلوة مع العيلة', '🍫 شيكولاتة كبيرة محدش يشاركك فيها'];
@@ -248,12 +254,18 @@
     if (t.m === 12 && t.d >= 10 && t.d <= 13) return { type: 'adha', day: t.d - 9, name: 'عيد الأضحى', last: t.d === 13, ended: t.d === 13 && afterAsr };
     if (t.m === 12 && t.d === 9) return { type: 'adha', eve: true, name: 'عيد الأضحى' };
     const f = findHijri(10, 1); if (f && f.days === 1) return { type: 'fitr', eve: true, name: 'عيد الفطر' };
+    // من 26 رمضان: العيد قرّب
+    if (t.m === 9 && t.d >= 26 && f && f.days > 1) return { type: 'fitr', soon: true, name: 'عيد الفطر', days: f.days };
+    // من 4 ذي الحجة: عرفة والعيد قرّبوا
+    if (t.m === 12 && t.d >= 4 && t.d <= 8) return { type: 'adha', soon: true, name: 'عيد الأضحى', days: 10 - t.d, arafah: 9 - t.d };
     return null;
   }
   async function renderEid() {
     const st = eidState(), el = $('s-eid');
     el.hidden = !st; $('navEid').hidden = !st;
-    festiveEid = !!st && !st.ended;
+    festiveEid = !!st && !st.ended && !st.soon;
+    $('eidGift').hidden = !!(st && st.soon);
+    $('s-eid').classList.toggle('soon', !!(st && st.soon));
     if (!st) { clearInterval(tkTimer); tkTimer = null; return; }
     if (st.ended) {
       clearInterval(tkTimer); tkTimer = null;
@@ -268,12 +280,15 @@
     const adha = st.type === 'adha';
     el.classList.toggle('adha', adha);
     $('eidEmoji').textContent = adha ? '🐑' : '🌙';
-    $('eidTitle').textContent = st.eve ? `بكرة ${st.name} يا ${NICK}! 🎉` : `${st.name} مبارك يا ${NICK} 🎉`;
-    $('eidSub').textContent = st.eve ? 'كل سنة وانت طيب… جهّز هدوم العيد 😄' : `${['', 'أول', 'تاني', 'تالت', 'رابع'][st.day]} يوم العيد • تقبّل الله منا ومنك`;
-    $('eidTips').innerHTML = (adha ? ADHA_TIPS : FITR_TIPS).map(x => `<li>${x}</li>`).join('');
-    $('eidTakWhen').textContent = adha ? 'شغالة من فجر يوم عرفة لحد عصر رابع يوم العيد 📿' : 'شغالة من ليلة العيد لحد عصر تالت يوم العيد 📿';
+    const eidDate = st.soon ? noon(new Date(Date.now() + st.days * DAYMS)) : null;
+    $('eidTitle').textContent = st.soon ? (adha ? `فاضل ${daysAr(st.arafah)} على يوم عرفة و${daysAr(st.days)} على العيد 🐑` : `فاضل ${daysAr(st.days)} على ${st.name} 🎉`) : st.eve ? `بكرة ${st.name} يا ${NICK}! 🎉` : `${st.name} مبارك يا ${NICK} 🎉`;
+    $('eidSub').textContent = st.soon ? `العيد يوم ${fullDate(eidDate)} إن شاء الله • جهّز نفسك يا ${NICK} 😄` : st.eve ? 'كل سنة وانت طيب… جهّز هدوم العيد 😄' : `${['', 'أول', 'تاني', 'تالت', 'رابع'][st.day]} يوم العيد • تقبّل الله منا ومنك`;
+    const wearDay = st.soon ? eidDate : st.eve ? noon(new Date(Date.now() + DAYMS)) : null;
+    $('eidTipsH').textContent = wearDay ? '👔 تلبس إيه في الصلاة؟' : '✨ سنن العيد';
+    $('eidTips').innerHTML = (wearDay ? eidWear(adha, wearDay) : (adha ? ADHA_TIPS : FITR_TIPS)).map(x => `<li>${x}</li>`).join('');
+    $('eidTakWhen').textContent = st.soon ? (adha ? 'بيبدأ من فجر يوم عرفة لحد عصر رابع يوم العيد 📿' : 'بيبدأ من مغرب ليلة العيد 📿') : adha ? 'شغالة من فجر يوم عرفة لحد عصر رابع يوم العيد 📿' : 'شغالة من ليلة العيد لحد عصر تالت يوم العيد 📿';
     if (!tkTimer) { showTak(); tkTimer = setInterval(showTak, 4200); }
-    const day1 = st.eve ? noon(new Date(Date.now() + DAYMS)) : noon(new Date(Date.now() - (st.day - 1) * DAYMS));
+    const day1 = st.soon ? eidDate : st.eve ? noon(new Date(Date.now() + DAYMS)) : noon(new Date(Date.now() - (st.day - 1) * DAYMS));
     try { eidPrayerAt = await eidPrayerTime(day1); } catch (e) { eidPrayerAt = null; }
     tickEid();
     if (festiveEid && !store.get('eidSeen-' + dayKey(new Date()))) {
@@ -287,14 +302,17 @@
     const now = new Date();
     if (!eidPrayerAt) { el.innerHTML = '<small>🕌 صلاة العيد</small><b>بعد الشروق بحوالي 20 لـ 25 دقيقة</b>'; return; }
     const left = Math.floor((eidPrayerAt - now) / 1000), today = noon(eidPrayerAt).getTime() === noon(now).getTime();
-    if (left > 0) el.innerHTML = `<small>🕌 صلاة العيد ${today ? 'النهارده' : 'بكرة'} الساعة ${fmt12(eidPrayerAt)} (تقريبي)</small><b class="eid-cd">${hms(left)}</b>`;
+    const dd = Math.round((noon(eidPrayerAt) - noon(now)) / DAYMS);
+    if (left > 0 && dd > 1) el.innerHTML = `<small>🕌 صلاة العيد يوم ${fullDate(eidPrayerAt)} الساعة ${fmt12(eidPrayerAt)} (تقريبي)</small><b class="eid-cd">بعد ${daysAr(dd)}</b>`;
+    else if (left > 0) el.innerHTML = `<small>🕌 صلاة العيد ${today ? 'النهارده' : 'بكرة'} الساعة ${fmt12(eidPrayerAt)} (تقريبي)</small><b class="eid-cd">${hms(left)}</b>`;
     else if (left > -3600 && today) el.innerHTML = '<small>🕌 صلاة العيد</small><b class="eid-cd">يلا على المصلّى 🏃</b>';
     else el.innerHTML = '<small>🕌 صلاة العيد</small><b class="eid-cd">تقبّل الله ✓</b>';
   }
   function showTak() {
     const el = $('eidTak'); if (!el || $('s-eid').hidden) return;
     const st = eidState(); if (st && st.ended) return;
-    const words = TAKBEERAT[tkI++ % TAKBEERAT.length].split(' ');
+    const pool = st && st.soon ? (st.type === 'adha' ? mixPh(EID_ADHA_PH, ['العشر الأوائل… أحب الأيام إلى الله 🕋', 'صيام يوم عرفة بيكفّر سنتين 🤲', 'لو ناوي تضحّي متاخدش من شعرك وضوافرك ✂️']) : mixPh(RAM_LAST, EID_FITR_PH)) : TAKBEERAT;
+    const words = pool[tkI++ % pool.length].split(' ');
     el.classList.add('out');
     setTimeout(() => { el.innerHTML = words.map((w, i) => `<span style="animation-delay:${i * 110}ms">${w}</span>`).join(' '); el.classList.remove('out'); }, 350);
   }
@@ -391,17 +409,17 @@
   function getOccasion() {
     const now = new Date(), m = now.getMonth() + 1, d = now.getDate(), t = hToday(), y = now.getFullYear();
     let es = null; try { es = eidState(); } catch (e) {}
-    if (es && !es.ended) {
+    if (es && !es.ended && !es.soon) {
       const adha = es.type === 'adha';
       return { key: adha ? 'adha' : 'fitr', sign: es.eve ? (adha ? 'وقفة عرفات 🕋 وبكرة العيد' : 'بكرة العيد 🎉') : (adha ? 'عيد أضحى مبارك 🐑' : 'عيد فطر سعيد 🌙'), fx: 'flowers', emo: adha ? ['🐑', '🐃', '🐄', '🥩', '🍖', '🎈'] : ['🍪', '🧁', '🍬', '🎈', '🥮', '🍩'], pal: 'eid', hang: adha ? ['🐑', '🎈', '🐃', '🥩'] : ['🍪', '🎈', '🧁', '🌙'],
-        phrases: adha ? ['عيد أضحى مبارك 🐑', 'الخروف في البلكونة 🐑 متقربش', 'فتة ورقاق وكوارع 🍖', 'الجاموسة شايفاك 🐃', 'كل سنة وانت طيب 🎉'] : ['عيد فطر سعيد 🌙', 'الكحك اتعمل؟ 🍪', 'العيدية فين يا جماعة 💸', 'بسكويت بالسمسم 🥮', 'كل سنة وانت طيب 🎉'] };
+        phrases: adha ? EID_ADHA_PH : EID_FITR_PH };
     }
     try { const fe = famEvents().find(e => e.days === 0); if (fe) { const ann = fe.kind === 'ann';
       return { key: 'birthday', sign: fe.wish, fx: 'confetti', pal: 'eid', hang: ann ? ['💕', '🌹', '💕', '💍'] : ['🎈', '🎁', '🎈', '🎂'], emo: ann ? ['❤️', '💕', '🌹', '💍', '💐'] : ['🎈', '🎁', '🎂', '🥳', '🎉'], mix: .35,
         phrases: ann ? [fe.wish, 'كل سنة وانتوا مع بعض ❤️', 'متنساش الورد 🌹'] : [fe.wish, 'التورتة فين؟ 🎂', 'هابي بيرث داي 🎉'] }; } } catch (e) {}
     const b = bdayInfo(); if (b && b.isToday) return { key: 'birthday', sign: `عيد ميلاد سعيد يا ${NICK} 🎂`, fx: 'confetti', pal: 'eid', hang: ['🎈', '🎁', '🎈', '🎂'], emo: ['🎈', '🎁', '🎂', '🥳', '🎉'], mix: .35 };
     if (t) { const rr = findHijri(9, 1); if (rr && rr.days === 1) return { key: 'ramadan', sign: 'بكرة رمضان 🌙 كل سنة وانت طيب', fx: 'sparkle', pal: 'ramadan', lanterns: true, skyline: true, double: true }; }
-    if (t && t.m === 9) return { key: 'ramadan', sign: t.d >= 21 ? 'العشر الأواخر ✨' : 'رمضان كريم 🌙', phrases: t.d >= 27 ? ['العشر الأواخر ✨', 'الكحك اتعمل ولا لسه؟ 🍪', 'البسكويت بالعجوة 🍪', 'لو الفول خلص أنا مش مسئول 🫘', 'اللهم إنك عفو تحب العفو ✨'] : t.d >= 21 ? ['العشر الأواخر ✨', 'اللهم إنك عفو تحب العفو فاعف عنا 🤲', 'لو الفول خلص أنا مش مسئول 🫘', 'متنساش زكاة الفطر 💚'] : ['رمضان كريم 🌙', 'لو الفول خلص أنا مش مسئول 🫘', 'الكنافة ولا القطايف؟ 🥮', 'اللهم إني صائم 😤', 'فين قمر الدين؟ 🧃', 'الزبادي في السحور مهم 🥛', 'متنساش تشرب مية 💧', 'الله أكرم 🤲'], emo: t.d >= 27 ? ['🍪', '🧁', '🍬', '🎈', '🥮', '🍩'] : ['🌙', '🏮', '⭐'], mix: t.d >= 27 ? .3 : .12, hang: t.d >= 27 ? ['🍪', '🧁', '🍪', '🥮'] : null, fx: 'sparkle', pal: 'ramadan', lanterns: true, skyline: true, double: true };
+    if (t && t.m === 9) return { key: 'ramadan', sign: t.d >= 21 ? 'العشر الأواخر ✨' : 'رمضان كريم 🌙', phrases: t.d >= 21 ? mixPh(RAM_LAST, RAM_FUN, RAM_DEEN) : mixPh(RAM_DEEN, RAM_FUN, RAM_INFO), emo: t.d >= 27 ? ['🍪', '🧁', '🍬', '🎈', '🥮', '🍩'] : ['🌙', '🏮', '⭐'], mix: t.d >= 27 ? .3 : .12, hang: t.d >= 27 ? ['🍪', '🧁', '🍪', '🥮'] : null, fx: 'sparkle', pal: 'ramadan', lanterns: true, skyline: true, double: true };
     if (m === 12 && d === 31) return { key: 'newyear', eve: true, sign: `أهلاً ${y + 1} 🎆`, fx: 'sparkle', pal: 'newyear', hang: ['✨', '🎆', '✨', '🎉'], emo: ['🎉', '🥳', '🎊', '✨', '🍾'], mix: .2 };
     if (m === 1 && d === 1) return { key: 'newyear', sign: `سنة سعيدة ${y} 🎉`, fx: 'sparkle', pal: 'newyear', hang: ['✨', '🎆', '✨', '🎉'], fireworks: true, emo: ['🎉', '🥳', '🎊', '✨', '🍾'], mix: .2 };
     if (t && t.m === 1 && t.d === 1) return { key: 'hijri', sign: `سنة هجرية سعيدة ${t.y} 🌙`, fx: 'sparkle', pal: 'mawlid', lanterns: true };
@@ -815,6 +833,7 @@
     .ir{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:7px 0}
     .ir div{text-align:center;background:var(--line);border-radius:9px;padding:3px 0;line-height:1.35}.ir small{display:block;font-size:9.5px;color:var(--mu)}.ir b{font-size:11.5px}
     .ir .if{background:linear-gradient(135deg,#ff9f43,#ffb020);color:#fff}.ir .if small{color:rgba(255,255,255,.9)}
+    .ie{margin-top:6px;font-size:11px;font-weight:800;text-align:center;padding:5px;border-radius:9px;background:linear-gradient(135deg,rgba(255,159,67,.25),rgba(255,122,182,.2))}
     .ic{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:700}.ic b{font-size:17px;direction:ltr;font-variant-numeric:tabular-nums;color:#ffb020}
     .zk{cursor:pointer;transition:transform .15s}.zk.tap{animation:zt .25s}.zk.done{box-shadow:0 0 0 2px #3ddc97,0 0 24px rgba(61,220,151,.4)}
     @keyframes zt{50%{transform:scale(.97)}}
@@ -1011,7 +1030,8 @@
       set('ims', dayKey(now) + (before ? 1 : 0), () => {
         $p('pIms').innerHTML = `<div class="ih"><b>🏮 ${R.day} رمضان</b><small>فاضل ${R.len - R.day + 1} يوم على العيد</small></div>
           <div class="ir"><div><small>الإمساك</small><b>${to12(tt.Imsak)}</b></div><div><small>الفجر</small><b>${to12(tt.Fajr)}</b></div><div class="if"><small>الفطار</small><b>${to12(tt.Maghrib)}</b></div><div><small>بكرة إمساك</small><b>${to12(tt2.Imsak)}</b></div></div>
-          <div class="ic"><span id="pImsL"></span><b id="pImsC"></b></div>`;
+          <div class="ic"><span id="pImsL"></span><b id="pImsC"></b></div>${R.day >= 26 ? `<div class="ie" id="pImsE">🕌 صلاة العيد…</div>` : ''}`;
+        if (R.day >= 26) { const ed = noon(new Date(Date.now() + (R.len - R.day + 1) * DAYMS)); eidPrayerTime(ed).then(t2 => { const e2 = pipWin && pipWin.document.getElementById('pImsE'); if (e2) e2.textContent = `🕌 صلاة العيد ${fullDate(ed)} الساعة ${fmt12(t2)} (تقريبي)`; }).catch(() => {}); }
       });
       $p('pImsL').textContent = lbl; $p('pImsC').textContent = hms(left);
     } $p('pPl').hidden = !cfg.plist;
@@ -1080,7 +1100,7 @@
     if (now.getDay() === 5) pool.push(['📖', 'متنساش سورة الكهف والصلاة على النبي ﷺ']);
     if (now.getDay() === 4 && h >= 18) pool.push(['📖', 'بكرة الجمعة… الكهف بقى 😉']);
     try { const P = prayers.length && nextPrayerInfo(now), m = P && Math.round((P.next.time - now) / 60000); if (P && m > 15 && m <= 45) pool.push(['🕌', `${P.next.name} كمان ${m} دقيقة… خلّص اللي في إيدك`]); } catch (e) {}
-    try { const R = ramadanInfo(); if (R && !R.inRam && R.days <= 60) pool.push(['🌙', `فاضل ${R.days} يوم على رمضان`]); if (R && R.inRam) pool.push(['🫘', 'لو الفول خلص أنا مش مسئول']); } catch (e) {}
+    try { const R = ramadanInfo(); if (R && !R.inRam && R.days <= 60) pool.push(['🌙', `فاضل ${R.days} يوم على رمضان`]); if (R && R.inRam) { RAM_FUN.forEach(x => pool.push(['🌙', x])); RAM_INFO.forEach(x => pool.push(['💡', x])); RAM_DEEN.forEach(x => pool.push(['📿', x])); if (R.day >= 21) RAM_LAST.forEach(x => pool.push(['✨', x])); } const es = eidState(); if (es && !es.ended && !es.soon) (es.type === 'adha' ? EID_ADHA_PH : EID_FITR_PH).forEach(x => pool.push(['🎉', x])); } catch (e) {}
     try { const t = tasks.filter(x => !x.done && nextTime(x) !== Infinity).sort((a, b) => nextTime(a) - nextTime(b))[0]; if (t) pool.push(['📝', `الجاي: ${t.title}`]); } catch (e) {}
     try { if (wxData) { const tmax = wxData.daily.temperature_2m_max[0]; if (tmax >= 33) pool.push(['🥵', 'الجو حر النهارده… مية كتير']); if (tmax <= 14) pool.push(['🧥', 'الجو برد… البس تقيل']); } } catch (e) {}
     try { const fe = famEvents().find(e => e.days <= 3); if (fe) pool.push([fe.ico, `${fe.title} ${famWhen(fe.days)}… متنساش 😉`]); } catch (e) {}
@@ -1512,21 +1532,22 @@
     cx.direction = 'rtl';
     const wrap = (txt, f, maxW) => { cx.font = f; const out = []; txt.split('\n').forEach(par => { if (!par.trim()) { out.push(''); return; } let line = ''; par.split(/\s+/).forEach(w => { const t = line ? line + ' ' + w : w; if (cx.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; }); out.push(line); }); return out; };
     const tl = title ? wrap(title, font(800, 58), W - P * 2) : [], bl = wrap(text.slice(0, 1400), font(500, 38), W - P * 2).slice(0, 26);
-    const H = Math.max(720, P * 2 + 120 + tl.length * 80 + (tl.length ? 30 : 0) + bl.length * 64 + (tags.length ? 90 : 0) + 110);
+    const H = Math.max(760, P * 2 + 120 + tl.length * 80 + (tl.length ? 30 : 0) + bl.length * 64 + (tags.length ? 90 : 0) + 150);
     c.width = W; c.height = H; cx.direction = 'rtl'; // تغيير المقاس بيرجّع الإعدادات، فبنرجّع الاتجاه
     const g = cx.createLinearGradient(0, 0, W, H); g.addColorStop(0, color); g.addColorStop(1, shade(color, -28)); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
     // دواير ديكور
     cx.globalAlpha = .12; cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(W - 60, 80, 220, 0, 7); cx.fill(); cx.beginPath(); cx.arc(80, H - 60, 160, 0, 7); cx.fill(); cx.globalAlpha = 1;
     // الكارت
-    const cxp = 44, cy = 44, cw = W - 88, ch = H - 150; cx.fillStyle = 'rgba(255,255,255,.94)'; rr(cx, cxp, cy, cw, ch, 44); cx.fill();
+    const cxp = 44, cy = 44, cw = W - 88, ch = H - 190; cx.fillStyle = 'rgba(255,255,255,.94)'; rr(cx, cxp, cy, cw, ch, 44); cx.fill();
     cx.textAlign = 'right'; cx.textBaseline = 'top'; let y = cy + 60; const xr = W - P;
     cx.fillStyle = color; cx.font = font(800, 30); cx.fillText('📝 نوت', xr, y); y += 70;
     cx.fillStyle = '#1d1b3a'; cx.font = font(800, 58); tl.forEach(l => { cx.fillText(l, xr, y); y += 80; }); if (tl.length) y += 30;
     cx.fillStyle = '#3c3a5c'; cx.font = font(500, 38); bl.forEach(l => { cx.fillText(l, xr, y); y += 64; });
     if (tags.length) { y += 24; let x = xr; cx.font = font(700, 30); tags.forEach(t => { const s = '#' + t, w = cx.measureText(s).width + 36; cx.fillStyle = shade(color, 70); rr(cx, x - w, y, w, 52, 26); cx.fill(); cx.fillStyle = shade(color, -40); cx.fillText(s, x - 18, y + 8); x -= w + 12; }); }
     cx.textAlign = 'center'; cx.fillStyle = 'rgba(255,255,255,.92)'; cx.font = font(700, 30);
-    cx.fillText(new Date().toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }), W / 2 + 120, H - 78);
-    cx.direction = 'ltr'; cx.fillText('Keep Awake  •', W / 2 - 130, H - 78);
+    cx.fillText(new Date().toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }), W / 2 + 120, H - 118);
+    cx.font = font(600, 26); cx.fillStyle = 'rgba(255,255,255,.85)'; cx.fillText('اتعملت بـ ❤️ و☕ على يد مصطفى أكرم (درش)', W / 2, H - 66);
+    cx.direction = 'ltr'; cx.font = font(700, 30); cx.fillStyle = 'rgba(255,255,255,.92)'; cx.fillText('Keep Awake  •', W / 2 - 130, H - 118);
     return new Promise(r => c.toBlob(r, 'image/png'));
   }
   function rr(cx, x, y, w, h, r) { cx.beginPath(); cx.moveTo(x + r, y); cx.arcTo(x + w, y, x + w, y + h, r); cx.arcTo(x + w, y + h, x, y + h, r); cx.arcTo(x, y + h, x, y, r); cx.arcTo(x, y, x + w, y, r); cx.closePath(); }
