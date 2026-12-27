@@ -446,7 +446,7 @@
       ${t.when ? `<div class="nd-row"><span>🔁 يتكرر</span><div class="nd-seg" data-g="rep">${[['none', 'مرة'], ['daily', 'كل يوم'], ['weekly', 'كل أسبوع'], ['days', 'أيام']].map(([k, l]) => `<button data-v="${k}" class="${rt === k ? 'sel' : ''}">${l}</button>`).join('')}</div></div>
       ${rt === 'days' ? `<div class="n-wdays" data-g="days">${[6, 0, 1, 2, 3, 4, 5].map(d => `<button data-v="${d}" class="${t.repeat.days.includes(d) ? 'sel' : ''}">${'سحنثرخج'[[6, 0, 1, 2, 3, 4, 5].indexOf(d)]}</button>`).join('')}</div>` : ''}
       <div class="nd-row"><span>⏳ نبّهني قبلها</span><div class="nd-seg" data-g="lead">${[['0', 'لأ'], ['5', '5 د'], ['10', '10 د'], ['15', '15 د'], ['30', '30 د'], ['60', 'ساعة']].map(([k, l]) => `<button data-v="${k}" class="${ld === k ? 'sel' : ''}">${l}</button>`).join('')}</div></div>` : ''}
-      <div class="tk-edit-foot"><button class="tk-del" data-a="del">🗑️ امسح</button><span><button class="tk-pip${(() => { try { const pp = pipPinGet(); return pp && pp.t === 'task' && pp.id === t.id ? ' on' : ''; } catch (e) { return ''; } })()}" data-a="pip">🪟 في النافذة العائمة</button><button class="tk-ok" data-a="close">تمام ✓</button></span></div>
+      <div class="tk-edit-foot"><button class="tk-del" data-a="del">🗑️ امسح</button><span><button class="tk-pip${(() => { try { const pp = pipPinGet(); return pp && pp.t === 'task' && pp.id === t.id ? ' on' : ''; } catch (e) { return ''; } })()}" data-a="pip"><svg class="ico-pip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="15" rx="2.5"/><rect x="12" y="11" width="7" height="5.5" rx="1.2" fill="currentColor" stroke="none"/></svg> في النافذة العائمة</button><button class="tk-ok" data-a="close">تمام ✓</button></span></div>
     </div>`;
   }
   function taskGroups(list) {
@@ -697,7 +697,7 @@
   function backupPayload() {
     return { app: 'keep-awake', v: 4, savedAt: Date.now(), name: UNAME, nick: NICK, bday: BDAY, family: FAM, profUpd: +store.get('profUpd') || 0,
              notes: notes.filter(n => !n._draft), tasks: tasks.map(({ _st, ...t }) => t), deleted: notesDel, lockMeta: lockMeta(), setUpd: +store.get('setUpd') || 0,
-             settings: { theme: root.dataset.theme, hoff: hOff, hcal: hMode, bell: bellOn, imsOpen, fx: store.get('fx') || 'on', gEvery: store.get('gEvery') || '6',
+             settings: { theme: root.dataset.theme, hoff: hOff, hcal: hMode, pip: store.get('pipCfg') || '', bell: bellOn, imsOpen, fx: store.get('fx') || 'on', gEvery: store.get('gEvery') || '6',
                          nf: Object.fromEntries(Object.keys(NCAT).map(k => [k, store.get('nf-' + k) || 'on'])), cal: store.get('calSync') || '' } };
   }
   function mergeList(local, remote) {
@@ -725,6 +725,7 @@
       const st = b.settings;
       if (st.theme) setTheme(st.theme);
       if (typeof st.hoff === 'number') { hOff = st.hoff; store.set('hoff', hOff); }
+      if (st.pip) store.set('pipCfg', st.pip);
       if (st.hcal && st.hcal !== hMode) { hMode = st.hcal; store.set('hcal', hMode); }
       if (typeof st.hoff === 'number' || st.hcal) hRefreshAll();
       if (typeof st.bell === 'boolean') { bellOn = st.bell; store.set('bell', bellOn ? '1' : '0'); renderBell(); }

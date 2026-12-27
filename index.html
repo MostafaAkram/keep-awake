@@ -13,7 +13,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#6c63ff">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/app.css?v=2026.12.27-1618">
+<link rel="stylesheet" href="assets/css/app.css?v=2026.12.27-1627">
 </head>
 <body>
 <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
@@ -279,7 +279,7 @@
       <button id="ndShare" title="شارك / انسخ">📤</button>
       <button id="ndLockBtn" title="اقفلها برقم سري">🔓</button>
       <button id="ndPin" title="ثبّت فوق">📌</button>
-      <button id="ndPip" title="اعرضها في النافذة العائمة (واحدة بس)">🪟</button>
+      <button id="ndPip" title="اعرضها في النافذة العائمة (واحدة بس)"><svg class="ico-pip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="15" rx="2.5"/><rect x="12" y="11" width="7" height="5.5" rx="1.2" fill="currentColor" stroke="none"/></svg></button>
       <button id="ndDel" title="امسح">🗑️</button>
       <button id="ndClose" title="قفل (Esc)">✕</button>
     </div>
@@ -437,6 +437,13 @@
         <div class="nf-perm" id="nfPerm"></div>
         <div id="nfList"></div>
       </div>
+      <div class="m-sec" id="pipSec">
+        <div class="m-sec-h"><svg class="ico-pip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="15" rx="2.5"/><rect x="12" y="11" width="7" height="5.5" rx="1.2" fill="currentColor" stroke="none"/></svg> النافذة العائمة</div>
+        <div class="m-note">اختار إيه اللي يظهرلك فيها. ولو صغّرت النافذة أوي بتتحول لفقاعة فيها رقم باللي جاي قريب.</div>
+        <div id="pipCfgList"></div>
+        <div class="m-row"><span>📿 الذكر يتغير كل</span><div class="m-seg" id="pipZSeg"><button data-v="15">15 ث</button><button data-v="25">25 ث</button><button data-v="60">دقيقة</button></div></div>
+        <div class="m-row"><span>تفتح وهي</span><div class="m-seg" id="pipOpenSeg"><button data-v="full">كاملة</button><button data-v="bubble">فقاعة</button></div></div>
+      </div>
       <div class="m-sec">
         <div class="m-sec-h">📲 الأبليكيشن</div>
         <button class="m-btn" id="installBtn" hidden style="width:100%;margin-bottom:8px">📲 نزّل الصفحة كبرنامج على الجهاز</button>
@@ -493,9 +500,9 @@
 </div>
 
 <script src="assets/js/astronomy.min.js"></script>
-<script src="assets/js/core.js?v=2026.12.27-1618"></script>
-<script src="assets/js/notes.js?v=2026.12.27-1618"></script>
-<script src="assets/js/features.js?v=2026.12.27-1618"></script>
-<script src="assets/js/boot.js?v=2026.12.27-1618"></script>
+<script src="assets/js/core.js?v=2026.12.27-1627"></script>
+<script src="assets/js/notes.js?v=2026.12.27-1627"></script>
+<script src="assets/js/features.js?v=2026.12.27-1627"></script>
+<script src="assets/js/boot.js?v=2026.12.27-1627"></script>
 </body>
 </html>
