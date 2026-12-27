@@ -681,7 +681,10 @@
   $('pipMSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setPipCfg('mi', +b.dataset.v); });
   $('pipOpenSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setPipCfg('open', b.dataset.v); });
   let pipBubble = false;
-  const PIP_FULL = [330, 600], PIP_BUB = [190, 240];
+  // الفقاعة = شريط صغير (أصغر حاجة Chrome بيسمح بيها)
+  const PIP_FULL = [330, 600], PIP_BUB = [320, 64];
+  // resizeTo بياخد مقاس النافذة كلها (بشريط العنوان)، فبنزوّد فرق شريط العنوان
+  const pipResize = (w, h) => { try { const dw = pipWin.outerWidth - pipWin.innerWidth || 0, dh = pipWin.outerHeight - pipWin.innerHeight || 0; pipWin.resizeTo(w + dw, h + dh); } catch (e) {} };
   // الرقم اللي على الفقاعة: صلاة قربت، مهمة قربت أو فاتت، تنبيه جديد، مناسبة النهارده
   const pipSeenKey = () => 'pipSeen-' + dayKey(new Date());
   const pipSeen = () => { try { return JSON.parse(store.get(pipSeenKey()) || '[]'); } catch (e) { return []; } };
@@ -701,7 +704,7 @@
 
   function pipSetBubble(on, byUser) {
     pipBubble = on; pipSig = {};
-    if (byUser && pipWin) { try { const [w, h] = on ? PIP_BUB : PIP_FULL; pipWin.resizeTo(w, h); } catch (e) {} }
+    if (byUser && pipWin) { const [w, h] = on ? PIP_BUB : PIP_FULL; pipResize(w, h); }
     pipRender();
   }
   const pipPinGet = () => { try { return JSON.parse(store.get('pipPin') || 'null'); } catch (e) { return null; } };
@@ -1132,7 +1135,7 @@
         });
         d.getElementById('pQi').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.value.trim()) { pipQuickAdd(e.target.value.trim()); e.target.value = ''; } });
         pipEyeNext = Date.now() + 20 * 60000; pipMsgNext = Date.now() + 90000;
-        pipSig = {}; pipZAt = 0; pipBubble = pipCfg().open === 'bubble'; if (pipBubble) { try { pipWin.resizeTo(...PIP_BUB); } catch (e) {} }
+        pipSig = {}; pipZAt = 0; pipBubble = pipCfg().open === 'bubble'; if (pipBubble) pipResize(...PIP_BUB);
         pipTimer = pipWin.setInterval(pipRender, 1000);
         pipWin.addEventListener('pagehide', () => { try { pipLock && pipLock.release(); } catch (e) {} pipLock = null; pipWin = null; renderPipBtn(); if (window.__updPending) { window.__updPending = false; setTimeout(() => checkUpdate(false), 1200); } });
         d.addEventListener('visibilitychange', () => { if (pipWin && d.visibilityState === 'visible') pipLockOn(); });
