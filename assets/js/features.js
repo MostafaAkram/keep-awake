@@ -682,7 +682,7 @@
   $('pipOpenSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setPipCfg('open', b.dataset.v); });
   let pipBubble = false;
   // الفقاعة = شريط صغير (أصغر حاجة Chrome بيسمح بيها)
-  const PIP_FULL = [330, 600], PIP_BUB = [320, 64];
+  const PIP_FULL = [330, 600], PIP_BUB = [150, 56]; // بنطلب أصغر من المسموح، وChrome بيوقفها عند أصغر مقاس عنده
   // resizeTo بياخد مقاس النافذة كلها (بشريط العنوان)، فبنزوّد فرق شريط العنوان
   const pipResize = (w, h) => { try { const dw = pipWin.outerWidth - pipWin.innerWidth || 0, dh = pipWin.outerHeight - pipWin.innerHeight || 0; pipWin.resizeTo(w + dw, h + dh); } catch (e) {} };
   // الرقم اللي على الفقاعة: صلاة قربت، مهمة قربت أو فاتت، تنبيه جديد، مناسبة النهارده
@@ -840,6 +840,11 @@
     body.strip .bth{position:static;flex-shrink:0}
     body.strip .bcl{top:4px;bottom:4px;left:auto;right:64px;max-width:calc(100% - 110px)}
     body.strip .bcl::after{display:none}
+    .mq{flex:1;min-width:0;overflow:hidden;display:block}
+    body.strip .bcl{left:62px;right:40px;max-width:none}
+    body.strip .bcl .mq b{display:inline-block;white-space:nowrap}
+    .mq b.run{animation:mq linear infinite alternate}
+    @keyframes mq{0%,15%{transform:translateX(0)}85%,100%{transform:translateX(var(--mq))}}
     .orb{position:relative;width:min(84px,60vw,60vh);aspect-ratio:1;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;color:#fff;
       background:radial-gradient(circle at 30% 25%,#9d97ff,#6c63ff 45%,#2ec5c7);box-shadow:0 10px 30px rgba(108,99,255,.45),inset 0 -6px 14px rgba(0,0,0,.18);transition:transform .25s}
     .orb:hover{transform:scale(1.06)}.orb:active{transform:scale(.95)}
@@ -986,7 +991,7 @@
   const prayedKey = () => 'prayed-' + dayKey(new Date());
   const prayedList = () => { try { return JSON.parse(store.get(prayedKey()) || '[]'); } catch (e) { return []; } };
   function markPrayed(k) { const l = prayedList(); if (!l.includes(k)) { l.push(k); store.set(prayedKey(), JSON.stringify(l)); } pipSig = {}; }
-  let pipSnz = {}, pipFocus = 0, pipQueue = [], pipEyeNext = 0, pipEyeUntil = 0, pipEyeDone = 0, pipZCount = 0, pipMsg = null, pipMsgNext = 0, pipMsgI = 0;
+  let pipGrow = null, pipSnz = {}, pipFocus = 0, pipQueue = [], pipEyeNext = 0, pipEyeUntil = 0, pipEyeDone = 0, pipZCount = 0, pipMsg = null, pipMsgNext = 0, pipMsgI = 0;
   // الصلاة اللي وقتها دخل ولسه معلّمتش عليها (لحد 20 دقيقة بعد الأذان وبعدين بتختفي)
   function currentPrayer(now) {
     if (!prayers.length || !pipCfg().pray) return null;
@@ -1027,12 +1032,17 @@
       if (!pipMsgNext) pipMsgNext = Date.now() + 90000;
       if (Date.now() >= pipMsgNext) { pipMsg = { m: pipMessage(), until: Date.now() + 14000 }; pipMsgNext = Date.now() + cfg.mi * 60000; pipSig.cl = null; }
     }
-    if (pipMsg && Date.now() > pipMsg.until) { pipMsg = null; pipSig.cl = null; }
+    if (pipMsg && Date.now() > pipMsg.until) { pipMsg = null; pipSig.cl = null; if (pipGrow) { const g = pipGrow; pipGrow = null; pipResize(g[0], g[1]); } }
+    // في الفقاعة الصغيرة: النافذة بتكبر شوية عشان السحابة تبان، وبعدين ترجع لحجمها
+    if (pipMsg && bub && !pipGrow && !pipMsg.grew) {
+      pipMsg.grew = 1; const w0 = pipWin.innerWidth, h0 = pipWin.innerHeight;
+      if (h0 < 170) { pipGrow = [w0, h0]; pipResize(Math.max(w0, 300), h0 + 110); pipWin.setTimeout(() => { if (pipWin && pipWin.innerHeight < h0 + 40) pipGrow = null; }, 400); }
+    }
     const clHtml = pipMsg ? `<span>${pipMsg.m[0]}</span><b>${esc(pipMsg.m[1])}</b>` : '';
     if (pipSig.cl !== clHtml + bub) {
       pipSig.cl = clHtml + bub;
       const el = $p(bub ? 'pBcl' : 'pCl'), other = $p(bub ? 'pCl' : 'pBcl');
-      other.hidden = true; el.hidden = !pipMsg; if (pipMsg) { el.innerHTML = clHtml; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
+      other.hidden = true; el.hidden = !pipMsg; pipWin.setTimeout(() => { const b = el.querySelector('.mq b'); if (b && b.scrollWidth > b.parentNode.clientWidth + 4) { b.style.setProperty('--mq', `${b.scrollWidth - b.parentNode.clientWidth + 20}px`); b.style.animationDuration = `${Math.max(6, b.scrollWidth / 35)}s`; b.classList.add('run'); } }, 80); if (pipMsg) { el.innerHTML = clHtml.replace(/<b>(.*)<\/b>/, '<span class="mq"><b>$1</b></span>'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
     }
     if (bub) return;
     // الكارت فوق كل حاجة: الصلاة أو راحة العين
