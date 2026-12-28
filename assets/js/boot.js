@@ -30,7 +30,7 @@
     renderHijri();
     zTotal = +(store.get(zKey()) || 0); $('zTotal').textContent = zTotal;
     zPeriod = null; buildAzkar();
-    rainWarned = false; fcWarned = false; selDay = 0; try { renderFam(); } catch (e) {}
+    rainWarned = false; fcWarned = false; selDay = 0; try { renderFam(); renderCoptic(); } catch (e) {}
     loadWeather(true); loadAir(true); loadFx(true); // الصلاة بتتجدد لوحدها لما اليوم يتغير
   }
 

@@ -1187,7 +1187,15 @@
   .shot-prev { flex:1; min-height:0; overflow:auto; border-radius:18px; background:var(--soft); padding:10px; scrollbar-width:thin; }
   .shot-prev img { width:100%; display:block; border-radius:12px; box-shadow:0 10px 30px var(--shadow); animation:mIn .4s ease; }
   .shot-acts { display:flex; gap:8px; margin-top:14px; flex-wrap:wrap; } .shot-acts .m-btn { flex:1; min-width:140px; }
-  .h-item { position:relative; cursor:pointer; }
+  .h-item { position:relative; }
+  .cop { display:flex; gap:12px; align-items:center; padding:12px 14px; margin-bottom:12px; border-radius:16px; background:linear-gradient(135deg, color-mix(in srgb,#c9a227 16%, var(--soft)), var(--soft)); border:1px solid color-mix(in srgb,#c9a227 30%, transparent); animation:paneIn .5s ease; }
+  .cop-i { font-size:30px; animation:fl 4s ease-in-out infinite; }
+  .cop div { display:flex; flex-direction:column; line-height:1.6; } .cop small { font-size:11.5px; color:var(--muted); } .cop small b { color:var(--text); }
+  .cop-p { font-size:14px; font-weight:800; color:color-mix(in srgb,#a07c10 70%, var(--text)); }
+  .cop-n { font-size:11px !important; }
+  .h-long { display:inline-block; margin-top:5px; font-size:11px; line-height:1.5; font-weight:800; padding:4px 10px; border-radius:999px; color:#fff; background:linear-gradient(135deg,#ff7ab6,#ffb020); box-shadow:0 4px 12px rgba(255,122,182,.3); animation:hLong 2.4s ease-in-out infinite; }
+  .h-long.maybe { background:linear-gradient(135deg,#6c63ff,#22c1c3); box-shadow:0 4px 12px rgba(108,99,255,.25); }
+  @keyframes hLong { 50% { transform:translateY(-2px); } }
   .h-item.h-boom { animation:hBoom 1.2s cubic-bezier(.3,1.5,.5,1); z-index:3; }
   @keyframes hBoom { 0% { transform:scale(1); } 20% { transform:scale(1.06) rotate(-1deg); box-shadow:0 0 0 3px var(--accent1), 0 16px 40px color-mix(in srgb, var(--accent1) 45%, transparent); } 40% { transform:scale(1.03) rotate(1deg); } 60% { transform:scale(1.04); box-shadow:0 0 0 3px var(--accent2), 0 14px 34px color-mix(in srgb, var(--accent2) 40%, transparent); } 100% { transform:scale(1); } }
   .h-item.h-boom .h-ico { animation:hIco .9s ease 2; } @keyframes hIco { 30% { transform:scale(1.4) rotate(-12deg); } 60% { transform:scale(1.2) rotate(10deg); } }

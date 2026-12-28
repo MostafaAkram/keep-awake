@@ -8,7 +8,7 @@
   const DAYMS = 864e5, HOUR = 3600e3;
   // ⚙️ حط هنا الـ Client ID بتاع جوجل بعد ما تعمله (شوف الخطوات)، وساعتها مش هتحتاج تكتبه في أي جهاز
   const GOOGLE_CLIENT_ID = '454502816103-ld2bfqv3vmmem8oj02bmo3j6nl5m1cq0.apps.googleusercontent.com';
-  const APP_VERSION = '2026.12.28-1221';
+  const APP_VERSION = '2026.12.28-1434';
   let NICK = store.get('nick') || 'صاحبي', UNAME = store.get('uname') || '';
   const FLAG = '<svg class="flag" viewBox="0 0 30 20" aria-label="علم مصر"><rect width="30" height="20" fill="#000"/><rect width="30" height="13.34" fill="#fff"/><rect width="30" height="6.67" fill="#ce1126"/><circle cx="15" cy="10" r="2.3" fill="#c09300"/></svg>';
   // كاش: بيحفظ الرد في المتصفح وميطلبش من النت تاني غير لما المدة تخلص
@@ -181,13 +181,15 @@
     buildHTable();
     const today = hTable[0];
     inRamadan = today.m === 9;
-    const chip = $('ramChip'); chip.hidden = false;
+    // الشريحة: قبل رمضان بـ 44 يوم، وفي رمضان العيد الصغير، وقبل العيد الكبير بـ 44 يوم… وبس
+    const chip = $('ramChip'); chip.hidden = true;
     if (inRamadan) {
       const eid = findHijri(10, 1);
-      chip.textContent = `🌙 رمضان كريم — النهارده ${today.d} رمضان${eid ? ` • فاضل ${daysAr(eid.days)} على العيد` : ''}`;
+      chip.hidden = false; chip.textContent = `🌙 النهارده ${today.d} رمضان${eid ? ` • فاضل ${daysAr(eid.days)} على العيد الصغير 🍪` : ''}`;
     } else {
-      const r = findHijri(9, 1);
-      if (r) chip.textContent = r.days === 1 ? '🌙 رمضان بكرة إن شاء الله!' : `🌙 فاضل ${daysAr(r.days)} على رمضان (${longDate(r.date)})`;
+      const r = findHijri(9, 1), ad = findHijri(12, 10);
+      if (r && r.days <= 44) { chip.hidden = false; chip.textContent = r.days === 1 ? '🌙 رمضان بكرة إن شاء الله!' : `🌙 فاضل ${daysAr(r.days)} على رمضان (${longDate(r.date)})`; }
+      else if (ad && ad.days <= 44 && !(today.m === 12 && today.d >= 10)) { chip.hidden = false; chip.textContent = ad.days === 1 ? '🐑 العيد الكبير بكرة!' : `🐑 فاضل ${daysAr(ad.days)} على العيد الكبير (${longDate(ad.date)})`; }
     }
     const list = OCC.map(o => ({ ...o, r: findHijri(o.m, o.d) })).filter(o => o.r).sort((a, b) => a.r.days - b.r.days).slice(0, 5);
     $('occ').innerHTML = list.map(o => {
@@ -319,8 +321,8 @@
     $('wFeel').textContent = `${Math.round(h.apparent_temperature[i0])}°`;
     $('wHum').textContent = `${h.relative_humidity_2m[i0]}%`;
     $('wWind').textContent = `${Math.round(h.wind_speed_10m[i0])} كم/س`;
-    $('wUpd').textContent = `اتحدث ${fmt12(new Date(wxTime))}`;
-    $('fcUpd').textContent = `🕐 آخر تحديث ${fmt12(new Date(wxTime))} • بيتحدث لوحده كل 6 ساعات`;
+    $('wUpd').textContent = `🕐 آخر تحديث ${fmt12(new Date(wxTime))}`;
+    $('fcUpd').textContent = `🕐 آخر تحديث ${fmt12(new Date(wxTime))}`;
     // نتأكد إن ساعة اللاب ماشية على نفس توقيت المكان (الصيفي والشتوي)
     const locOff = wxData.utc_offset_seconds, pcOff = -now.getTimezoneOffset() * 60, tw = $('tzWarn');
     if (locOff != null && locOff !== pcOff) {
@@ -372,7 +374,7 @@
     });
     if (fcDays[0]) $('wMinMax').textContent = `${Math.round(fcDays[0].max)}°/${Math.round(fcDays[0].min)}°`;
     renderForecast();
-    renderDayInfo();
+    renderDayInfo(); renderCoptic();
     try { renderDecor(); } catch (e) {}
   }
 
@@ -413,6 +415,31 @@
     return s;
   }
 
+  /* ===== الشهور القبطي (الفلاحي) وأمثالها ===== */
+  const COPTIC = [
+    ['توت', '🌾', 'توت… يقول للحر موت', 'بداية السنة القبطية والجو بيبدأ يروق'],
+    ['بابه', '🚪', 'بابه… خش واقفل البوابة', 'البرد بيبدأ يدخل بالليل'],
+    ['هاتور', '🌱', 'هاتور… أبو الدهب المنتور', 'موسم زراعة القمح'],
+    ['كيهك', '🌙', 'كيهك… صباحك مساك، تقوم من فطورك تحضّر عشاك', 'أقصر نهار في السنة… والليل طويل'],
+    ['طوبة', '🥶', 'طوبة… تخلي العجوزة كركوبة من البرد والرطوبة', 'أبرد شهر… البس تقيل'],
+    ['أمشير', '🌪️', 'أمشير… أبو الزعابيب الكتير، ياخد العجوزة ويطير', 'شهر الرياح والتراب… خلّي بالك'],
+    ['برمهات', '🌼', 'برمهات… روح الغيط وهات', 'الربيع جه والخير كتير'],
+    ['برمودة', '🌾', 'برمودة… دُق بالعمودة', 'موسم حصاد القمح'],
+    ['بشنس', '🧹', 'بشنس… يكنس الغيط كنس', 'الغيط بيتنضف بعد الحصاد'],
+    ['بؤونة', '🔥', 'بؤونة… تكتر فيه الحرارة الملعونة', 'الصيف بجد… مية كتير'],
+    ['أبيب', '🍇', 'أبيب… فيه العنب يطيب', 'موسم العنب والحر لسه شغال'],
+    ['مسرى', '🌊', 'مسرى… تجري فيها كل ترعة عسرة', 'أيام فيضان النيل زمان'],
+    ['نسيء', '⏳', 'أيام النسيء… آخر أيام السنة القبطية', 'خمس أو ست أيام بين السنتين']
+  ];
+  function renderCoptic() {
+    try {
+      const p = new Intl.DateTimeFormat('en-u-ca-coptic', { day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date());
+      const g = t => +((p.find(x => x.type === t) || {}).value || 0), m = g('month'), d = g('day'), y = g('year') || g('relatedYear');
+      const c = COPTIC[m - 1]; if (!c) return;
+      $('copCard').hidden = false;
+      $('copCard').innerHTML = `<span class="cop-i">${c[1]}</span><div><small>إحنا في <b>${d} ${c[0]}</b> ${y ? `${y} قبطي` : ''}</small><b class="cop-p">«${c[2]}»</b><small class="cop-n">${c[3]}</small></div>`;
+    } catch (e) {}
+  }
   function renderDayInfo() {
     const x = fcDays[0]; if (!x) return;
     $('iSun').textContent = `${fmt12(x.sr)} / ${fmt12(x.ss)}`;
@@ -853,16 +880,29 @@
   let pastOpen = false;
   const NO_MOVE = ['عيد الفطر المبارك', 'وقفة عرفات وعيد الأضحى', 'شم النسيم', 'عيد الميلاد المجيد'];
   const mayMove = h => !h.past && !NO_MOVE.includes(h.n) && [0, 1, 2, 3].includes(h.date.getDay());
+  // إجازة جت خميس أو حد (أو ممكن تترحّل للخميس) = ويك إند طويل 🎉
+  const LONG_PH = ['خميس وجمعة وسبت… هيّص يا عم', 'ويك إند 3 أيام… جهّز الشنطة 🧳', '3 أيام راحة… المصيف بيندهلك 🏖️', '3 أيام من غير شغل ولا اجتماعات 😎', 'إجازة طويلة… السفرية جاهزة؟ 🚗'];
+  function longWeekend(h) {
+    if (h.past) return '';
+    const dw = h.date.getDay(), endDw = new Date(h.date.getTime() + (h.len - 1) * DAYMS).getDay(), pick = LONG_PH[[...h.n].reduce((a, c) => a + c.charCodeAt(0), 0) % LONG_PH.length];
+    if (h.len === 1 && dw === 4) return `<span class="h-long">🎉 ${pick}</span>`;
+    if (h.len === 1 && dw === 0) return `<span class="h-long">😎 جمعة وسبت وحد… ويك إند 3 أيام!</span>`;
+    if (h.len > 1 && (endDw === 4 || dw === 0)) return `<span class="h-long">🎉 لازقة في الجمعة والسبت… هيّص!</span>`;
+    if (mayMove(h)) return `<span class="h-long maybe">↪️ ممكن تترحّل للخميس… 3 أيام 🤞</span>`;
+    return '';
+  }
   function holItem(h) {
     if (h.past) return `<li class="h-item done"><span class="h-ico">${h.i}</span><div class="h-main"><b>${h.n}</b><small>${fullDate(h.date)} • ${durAr(h.len)}</small></div><span class="h-done">خلصت ✓</span></li>`;
     const now = h.days <= 0;
     const cls = now ? 'h-item now' : h.days <= 3 ? 'h-item near soon' : h.days <= 10 ? 'h-item near' : 'h-item';
     const left = now ? '<b class="txt">النهارده 🎊</b>' : h.days === 1 ? '<b class="txt">بكرة</b>' : h.days === 2 ? '<b class="txt">بعد يومين</b>'
                : `<b>${h.days}</b><small>${h.days <= 10 ? 'أيام' : 'يوم'}</small>`;
-    return `<li class="${cls}" data-hn="${esc(h.n)}"><span class="h-ico">${h.i}</span><div class="h-main"><b>${h.n}</b><small>${fullDate(h.date)} • ${durAr(h.len)}${h.hijri ? (hConfirmed(h.date) ? ' • ✅ رسمي' : ' • تقريبي') : ''}</small>${mayMove(h) ? '<span class="h-move">↪️ جاية نص الأسبوع، ممكن تترحّل للخميس</span>' : ''}</div><div class="h-left">${left}</div></li>`;
+    return `<li class="${cls}" data-hn="${esc(h.n)}"><span class="h-ico">${h.i}</span><div class="h-main"><b>${h.n}</b><small>${fullDate(h.date)} • ${durAr(h.len)}${h.hijri ? (hConfirmed(h.date) ? ' • ✅ رسمي' : ' • تقريبي') : ''}</small>${longWeekend(h)}</div><div class="h-left">${left}</div></li>`;
   }
   function renderHolidays() {
-    const all = getHolidays(), list = all.filter(h => !h.past), past = all.filter(h => h.past).reverse();
+    const all = getHolidays(), list = all.filter(h => !h.past), yNow = new Date().getFullYear();
+    // لو السنة دي خلاص مفيهاش إجازات تانية، منعرضش اللي خلصت… ونبدأ السنة الجديدة على نضافة
+    const past = list.some(h => h.date.getFullYear() === yNow) ? all.filter(h => h.past).reverse() : [];
     const yrs = [...new Set(list.map(h => h.date.getFullYear()))].sort();
     $('holYears').textContent = yrs.length > 1 ? `${yrs[0]} – ${yrs[yrs.length - 1]}` : (yrs[0] || '');
     const recent = past.find(h => h.days + h.len - 1 >= -21); // آخر إجازة خلصت من قريب
@@ -907,7 +947,6 @@
     scrollTo({ top: y, behavior: 'smooth' });
     setTimeout(() => li ? holCelebrate(li) : null, 650);
   });
-  document.addEventListener('click', e => { const li = e.target.closest('#hlist li.h-item:not(.done)'); if (li && !e.target.closest('.h-fun')) holCelebrate(li); });
 
   /* ========= الفهرس ========= */
   const navBtns = [...document.querySelectorAll('.nav-i')];

@@ -96,7 +96,7 @@
     if ($('calTgl').checked) {
       if (!store.get('gConnected')) { $('calTgl').checked = false; toast('سجّل دخول بجوجل الأول من نفس الصفحة 👆'); return; }
       store.set('calSync', 'on'); settingsChanged();
-      try { await getToken(''); await calSync(true); toast('📅 تمام! المهام اللي ليها ميعاد بقت في Google Calendar، وهيوصلك إيميل وإشعار على الموبايل', 7000); }
+      try { await getToken(''); await calSync(true); toast('📅 تمام! التذكيرات اللي ليها ميعاد بقت في Google Calendar، وهيوصلك إيميل وإشعار على الموبايل', 7000); }
       catch (e) { store.set('calSync', ''); $('calTgl').checked = false; toast('😕 مقدرتش أوصل لـ Google Calendar'); }
     } else { store.set('calSync', ''); settingsChanged(); toast('اتقفلت المزامنة مع Calendar'); }
   });
@@ -659,7 +659,7 @@
   renderDecor(true);
 
 
-  renderNotes(); renderTasks(); setPlaceholder();
+  renderNotes(); renderTasks(); setPlaceholder(); try { renderCoptic(); } catch (e) {}
   setInterval(checkReminders, 1000);
   setInterval(renderNotes, 60000);
   if (!store.get('nick')) setTimeout(() => openSettings(true), 700);
@@ -685,8 +685,8 @@
     $('mnPr').innerHTML = pr;
     // المهام
     const g = taskGroups(tasks.filter(t => !t.done)), today = g.late.concat(g.today);
-    $('mnTk').innerHTML = today.length ? `<div class="mn-big">${today.length}<small> ${today.length === 1 ? 'مهمة' : today.length === 2 ? 'مهمتين' : 'مهام'} النهارده</small></div>` + today.slice(0, 4).map(t => `<small>• ${esc(t.title)}${t.when ? ' — ' + fmt12(new Date(nextTime(t) === Infinity ? t.when : nextTime(t))) : ''}</small>`).join('')
-      : '<div class="mn-big">🎉<small> مفيش مهام النهارده</small></div><small>يوم رايق… استمتع</small>';
+    $('mnTk').innerHTML = today.length ? `<div class="mn-big">${today.length}<small> ${today.length === 1 ? 'تذكير' : today.length === 2 ? 'تذكيرين' : 'تذكيرات'} النهارده</small></div>` + today.slice(0, 4).map(t => `<small>• ${esc(t.title)}${t.when ? ' — ' + fmt12(new Date(nextTime(t) === Infinity ? t.when : nextTime(t))) : ''}</small>`).join('')
+      : '<div class="mn-big">🎉<small> مفيش تذكيرات النهارده</small></div><small>يوم رايق… استمتع</small>';
     // المناسبات
     const occ = [];
     const R = ramadanInfo && ramadanInfo(); if (R) occ.push(R.inRam ? `🌙 النهارده ${R.day} رمضان` : `🌙 فاضل ${daysAr(R.days)} على رمضان`);
@@ -713,7 +713,7 @@
   const hasDocPip = 'documentPictureInPicture' in window;
   const hasVidPip = !!document.pictureInPictureEnabled;
   let pipWin = null, pipLock = null, pipVid = null, pipTimer = 0, pipSig = {}, pipZ = 0, pipZAt = 0, pipLastPr = '', pipAlerts = [];
-  const PIP_ITEMS = [['alert', '🔔 التنبيهات (مهام، أذان، مناسبات)'], ['prayer', '🕌 الصلاة الجاية'], ['plist', '🗓️ مواعيد صلوات اليوم'], ['pin', '📌 النوت أو المهمة المثبتة'], ['wx', '🌤️ الطقس'], ['zikr', '📿 الأذكار'], ['deco', '✨ زينة المناسبات'], ['ims', '🌙 إمساكية اليوم في رمضان'], ['pray', '🕌 كارت وقت الصلاة (صليت ✓)'], ['qa', '💡 نوت سريعة (افتكرت حاجة؟)'], ['eye', '👀 راحة العين كل 20 دقيقة'], ['cor', '🙈 اقفلها لوحدها لما أرجع للصفحة']];
+  const PIP_ITEMS = [['alert', '🔔 التنبيهات (تذكيرات، أذان، مناسبات)'], ['prayer', '🕌 الصلاة الجاية'], ['plist', '🗓️ مواعيد صلوات اليوم'], ['pin', '📌 النوت أو التذكير المثبت'], ['wx', '🌤️ الطقس'], ['zikr', '📿 الأذكار'], ['deco', '✨ زينة المناسبات'], ['ims', '🌙 إمساكية اليوم في رمضان'], ['pray', '🕌 كارت وقت الصلاة (صليت ✓)'], ['qa', '💡 نوت سريعة (افتكرت حاجة؟)'], ['eye', '👀 راحة العين كل 20 دقيقة'], ['cor', '🙈 اقفلها لوحدها لما أرجع للصفحة']];
   const PIP_DEF = { mz: 10, mt: 15, ims: 1, theme: 'auto', cor: 0, alert: 1, prayer: 1, plist: 1, pin: 1, wx: 1, zikr: 1, deco: 1, pray: 1, qa: 1, eye: 1, msg: 1, mi: 10, z: 25, open: 'full' };
   const pipCfg = () => { try { return { ...PIP_DEF, ...JSON.parse(store.get('pipCfg') || '{}') }; } catch (e) { return { ...PIP_DEF }; } };
   function setPipCfg(k, v) { const c = pipCfg(); c[k] = v; store.set('pipCfg', JSON.stringify(c)); settingsChanged(); pipSig = {}; try { pipRender(); } catch (e) {} renderPipCfg(); }
@@ -756,6 +756,14 @@
   function pipBadge() { const seen = pipSeen(); return pipBadgeAll().filter(x => !seen.includes(x.k)).map(x => x.t); }
   function pipMarkSeen() { const s = new Set(pipSeen()); pipBadgeAll().forEach(x => s.add(x.k)); store.set(pipSeenKey(), JSON.stringify([...s].slice(-200))); pipSig = {}; }
 
+  // الفقاعة من غير تنبيهات: اسم الصلاة الجاية صغير، وتحته فاضل قد إيه
+  function pipNextHtml(now) {
+    let P = null; try { P = prayers.length && nextPrayerInfo(now); } catch (e) {}
+    const live = `<i class="lv${active ? '' : ' off'}" title="${active ? 'الشاشة صاحية' : 'منع القفل واقف'}"></i>`;
+    if (!P) return `<small>${live}${active ? 'صاحية' : 'واقفة'}</small><b>Keep Awake</b>`;
+    const left = Math.max(0, Math.floor((P.next.time - now) / 1000)), h = Math.floor(left / 3600), m = Math.floor(left / 60) % 60, sec = left % 60;
+    return `<small>${live}${P.next.icon} ${P.next.name}</small><b class="cdn">${h ? `${h}:${pad(m)}:${pad(sec)}` : `${pad(m)}:${pad(sec)}`}</b>`;
+  }
   function pipSetBubble(on, byUser) {
     pipBubble = on; pipSig = {};
     if (byUser && pipWin) { pipResizing = Date.now(); const [w, h] = on ? PIP_BUB_GET() : PIP_FULL_GET(); pipResize(w, h); }
@@ -914,6 +922,11 @@
     .tk{display:inline-block;white-space:nowrap;font-weight:800;color:var(--tx);font-size:12px;animation:tkIn .45s cubic-bezier(.3,1.4,.5,1)}
     .bt:hover .tk.run{animation-play-state:paused}
     @keyframes tkIn{from{opacity:0;transform:translateY(10px)}}
+    .bt small{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--mu);font-weight:700}
+    .bt .cdn{font-size:15px;direction:ltr;font-variant-numeric:tabular-nums;background:linear-gradient(135deg,var(--a1),var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent}
+    .lv{width:7px;height:7px;border-radius:50%;background:#3ddc97;box-shadow:0 0 0 0 rgba(61,220,151,.6);animation:lp 2s infinite;flex-shrink:0}.lv.off{background:#ff6b6b;animation:none}
+    body.strip .bt{flex-direction:column;align-items:flex-start;gap:0}
+    body.strip .bt:has(.tkw){flex-direction:row;align-items:center;gap:6px}
     .tkn{font-style:normal;font-size:9.5px;font-weight:800;color:var(--mu);flex-shrink:0}
     body.strip .bcl{top:4px;bottom:4px;left:auto;right:64px;max-width:calc(100% - 110px)}
     body.strip .bcl::after{display:none}
@@ -997,14 +1010,15 @@
           pipWin.setTimeout(() => {
             const t = bt.querySelector('.tk'), w = bt.querySelector('.tkw'); if (!t || !w) return;
             const dist = t.scrollWidth - w.clientWidth + 14; if (dist <= 4) return;
-            const run = dist / 28, hold1 = 1.2, hold2 = 2, dur = hold1 + run + hold2;
-            pipTickAnim = t.animate([{ transform: 'translateX(0)', offset: 0 }, { transform: 'translateX(0)', offset: hold1 / dur }, { transform: `translateX(${dist}px)`, offset: (hold1 + run) / dur }, { transform: `translateX(${dist}px)`, offset: 1 }], { duration: dur * 1000, easing: 'linear', iterations: bi.length > 1 ? 1 : Infinity });
-            pipTickUntil = Date.now() + dur * 1000 + 300;
+            const pass = Math.max(9, 3 + 2 * dist / 30), run = (pass - 3) / 2, h1 = 1.5;
+            pipTickAnim = t.animate([{ transform: 'translateX(0)', offset: 0 }, { transform: 'translateX(0)', offset: h1 / pass }, { transform: `translateX(${dist}px)`, offset: (h1 + run) / pass }, { transform: `translateX(${dist}px)`, offset: (h1 + run + 1.5) / pass }, { transform: 'translateX(0)', offset: 1 }], { duration: pass * 1000, easing: 'ease-in-out', iterations: Infinity });
+            pipTickUntil = Date.now() + pass * (bi.length > 1 ? 2 : 1) * 1000 + 300;
           }, 80);
         }
-      } else if (bt.dataset.sig !== 'full' + bi.join() + (bi.length ? '' : now.getMinutes())) {
-        bt.dataset.sig = 'full' + bi.join() + (bi.length ? '' : now.getMinutes());
-        bt.innerHTML = bi.length ? bi.slice(0, 2).map(x => `<b>${esc(x)}</b>`).join('') : `<b>${now.toLocaleTimeString('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit' })}</b>${active ? 'الشاشة صاحية 👁' : ''}`;
+      } else if (!bi.length) { bt.dataset.sig = ''; bt.innerHTML = pipNextHtml(now);
+      } else if (bt.dataset.sig !== 'full' + bi.join()) {
+        bt.dataset.sig = 'full' + bi.join();
+        bt.innerHTML = bi.length ? bi.slice(0, 2).map(x => `<b>${esc(x)}</b>`).join('') : pipNextHtml(now);
       }
       if (active && !pipLock) pipLockOn();
       pipExtras(d, $p, now, cfg, true);
@@ -1113,7 +1127,7 @@
         else { const tmp = d.createElement('div'); tmp.innerHTML = clean ? clean(item.html || '') : (item.html || ''); tmp.querySelectorAll('li,p,div,h1,h2,br').forEach(e => e.append('\n')); body = tmp.textContent.replace(/\n{3,}/g, '\n\n').trim(); }
         $p('pP').innerHTML = `<div class="ph">📝 نوت مثبتة<button id="pPx" title="شيلها">×</button></div><div class="pt">${esc(item.title || 'من غير عنوان')}</div><div class="pb">${esc(body)}</div>`;
       } else {
-        $p('pP').innerHTML = `<div class="ph">✅ مهمة مثبتة<button id="pPx" title="شيلها">×</button></div>
+        $p('pP').innerHTML = `<div class="ph">🔔 تذكير مثبت<button id="pPx" title="شيلها">×</button></div>
           <div class="pt"><button class="ck" id="pPc" title="خلصت">${item.done ? '✓' : ''}</button><span>${esc(item.title)}</span></div>
           ${item.when ? `<div class="pw">🔔 ${whenAr(nextTime(item) === Infinity ? item.when : nextTime(item))}</div>` : ''}${item.notes ? `<div class="pb">${esc(item.notes)}</div>` : ''}`;
       }
@@ -1171,10 +1185,7 @@
     }
     if (pipMsg && !pipMsg.hold && Date.now() > pipMsg.until) { pipMsg = null; pipSig.cl = null; if (pipGrow) { const g = pipGrow; pipGrow = null; pipResizing = Date.now(); pipResize(g[0], g[1]); } }
     // في الفقاعة الصغيرة: النافذة بتكبر شوية عشان السحابة تبان، وبعدين ترجع لحجمها
-    if (pipMsg && bub && !pipGrow && !pipMsg.grew) {
-      pipMsg.grew = 1; const w0 = pipWin.innerWidth, h0 = pipWin.innerHeight;
-      if (h0 < 170) { pipGrow = [w0, h0]; pipResizing = Date.now(); pipResize(Math.max(w0, 300), h0 + 110); pipWin.setTimeout(() => { if (pipWin && pipWin.innerHeight < h0 + 40) pipGrow = null; }, 400); }
-    }
+
     const clHtml = pipMsg ? `<span>${pipMsg.m[0]}</span><b>${esc(pipMsg.m[1])}</b>${!bub ? `<em>${pipMsg.k === 'z' ? 'ذكر' : 'نصيحة'}</em>` : ''}` : '';
     if (pipSig.cl !== clHtml + bub) {
       pipSig.cl = clHtml + bub;
@@ -1184,9 +1195,9 @@
         const b = el.querySelector('.mq b'); if (!pipMsg) return;
         if (pipCloudAnim) { pipCloudAnim.cancel(); pipCloudAnim = null; }
         if (b && b.scrollWidth > b.parentNode.clientWidth + 4) {
-          const dist = b.scrollWidth - b.parentNode.clientWidth + 16, run = dist / 26, h1 = 1.5, h2 = 1.5, pass = h1 + run + h2 + run;
+          const dist = b.scrollWidth - b.parentNode.clientWidth + 16, pass = Math.max(9, 3 + 2 * dist / 30), run = (pass - 3) / 2, h1 = 1.5, h2 = 1.5;
           pipCloudAnim = b.animate([{ transform: 'translateX(0)', offset: 0 }, { transform: 'translateX(0)', offset: h1 / pass }, { transform: `translateX(${dist}px)`, offset: (h1 + run) / pass }, { transform: `translateX(${dist}px)`, offset: (h1 + run + h2) / pass }, { transform: 'translateX(0)', offset: 1 }], { duration: pass * 1000, iterations: Infinity, easing: 'ease-in-out' });
-          pipMsg.until = Date.now() + Math.max(14000, Math.max(9, pass) * 2000);
+          pipMsg.until = Date.now() + pass * 3000 + 400;
         } else pipMsg.until = Date.now() + 12000;
         el.onmouseenter = () => { if (pipCloudAnim) pipCloudAnim.pause(); if (pipMsg) pipMsg.hold = 1; };
         el.onmouseleave = () => { if (pipCloudAnim) pipCloudAnim.play(); if (pipMsg) { pipMsg.hold = 0; pipMsg.until = Math.max(pipMsg.until, Date.now() + 5000); } };
@@ -1359,9 +1370,9 @@
     { el: '#pipBtn', t: '📌 النافذة العائمة', d: 'هتشتغل في برنامج تاني (PDF، Word، اجتماع)؟ افتحها… هتفضل فوق أي برنامج والشاشة صاحية، وفيها الصلاة والأذكار والتنبيهات.' },
     { el: '#nextBox', t: '🕌 الصلاة الجاية', d: 'عدّاد للأذان الجاي ومواعيد اليوم حسب مكانك. الجرس 🔔 اللي جنبها بيشغّل صوت الأذان.' },
     { el: '.hero-col.hw', t: '🌤️ الطقس', d: 'الجو دلوقتي وكل ساعة، وتحت في الصفحة توقعات 14 يوم وهل اليوم ينفع خروج ولا لأ.' },
-    { el: '#s-tasks', t: '✅ المهام والتذكيرات', d: 'اكتب زي ما بتتكلم: «اجتماع بكرة الساعة 10» وأنا هفهم الميعاد وأفكرك قبلها.' },
+    { el: '#s-tasks', t: '✅ التذكيرات', d: 'اكتب زي ما بتتكلم: «اجتماع بكرة الساعة 10» وأنا هفهم الميعاد وأفكرك قبلها.' },
     { el: '#s-notes', t: '📝 النوت', d: 'اكتب براحتك: عناوين وألوان وقوايم وإيموجي، وتقدر تقفل أي نوت برقم سري 🔒 وتعمل تاجات زي #شغل.' },
-    { el: '#remBell', t: '🔔 جاي قريب', d: 'كل اللي جاي خلال 24 ساعة: مهام، مناسبات العيلة، الفطار في رمضان… والرقم الأحمر = حاجات النهارده.' },
+    { el: '#remBell', t: '🔔 جاي قريب', d: 'كل اللي جاي خلال 24 ساعة: تذكيرات، مناسبات العيلة، الفطار في رمضان… والرقم الأحمر = حاجات النهارده.' },
     { el: '#sideNav', t: '🧭 التنقل السريع', d: 'دوسة واحدة توديك لأي قسم في الصفحة.' },
     { el: '#setBtn', t: '⚙️ الإعدادات', d: 'اسمك، تسجيل الدخول بجوجل عشان بياناتك تتحفظ على Drive وتلاقيها على أي جهاز، الإشعارات، الهجري، ومناسبات العيلة.' },
     { el: '#themeBtn', t: '🌙 فاتح ولا غامق؟', d: 'غيّر شكل الصفحة على مزاجك.' }
@@ -1438,7 +1449,7 @@
     const d = new Date(), tm = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 9, 0);
     if (t.when) { const w = new Date(t.when); tm.setHours(w.getHours(), w.getMinutes(), 0, 0); if (t.when > Date.now()) tm.setTime(t.when + DAYMS); }
     t.when = tm.getTime(); t.fired = false; t.snoozeAt = null; t.upd = Date.now();
-    if (!quiet) { saveTasks(); renderTasks(); toast(`⏭️ اتأجلت لـ ${whenAr(t.when)}`, 5000); }
+    if (!quiet) { saveTasks(); renderTasks(); toast(`⏭️ اتأجل لـ ${whenAr(t.when)}`, 5000); }
   }
   (() => {
     let sw = null;
@@ -1478,9 +1489,9 @@
     const left = tasks.filter(t => !t.done && !t.repeat && t.when && t.when < Date.now() && sameDay(new Date(t.when), d));
     if (!left.length) return;
     store.set(k, '1');
-    const n = left.length, msg = n === 1 ? `فاضلك مهمة مخلصتش: «${left[0].title}»` : `عندك ${n} مهام مخلصوش النهارده`;
+    const n = left.length, msg = n === 1 ? `فاضلك تذكير مخلصش: «${left[0].title}»` : `عندك ${n} تذكيرات مخلصوش النهارده`;
     notify('rem', '🌙 قبل ما اليوم يخلص', msg + '… أنقلهم لبكرة؟', { tag: 'eod' });
-    toast(`🌙 ${msg}… أنقلهم لبكرة؟`, 20000, { label: 'انقلهم لبكرة ⏭️', fn: () => { left.forEach(t => postponeTask(t, true)); saveTasks(); renderTasks(); toast(`✓ ${n === 1 ? 'اتنقلت' : 'اتنقلوا'} لبكرة`); } });
+    toast(`🌙 ${msg}… أنقلهم لبكرة؟`, 20000, { label: 'انقلهم لبكرة ⏭️', fn: () => { left.forEach(t => postponeTask(t, true)); saveTasks(); renderTasks(); toast(`✓ ${n === 1 ? 'اتنقل' : 'اتنقلوا'} لبكرة`); } });
   }
   const sameDay = (a, b) => a.toDateString() === b.toDateString();
   setInterval(endOfDayCheck, 60000); setTimeout(endOfDayCheck, 8000);
@@ -1522,7 +1533,7 @@
   const duaToday = () => { const d = new Date(), doy = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / DAYMS); return DUAS[doy % DUAS.length]; };
 
   /* ========= تخصيص الصفحة: رتّب وخبّي الأقسام ========= */
-  const LAY_IDS = { 's-azkar': '📿 الأذكار', 's-tasks': '✅ المهام', 's-notes': '📝 النوت', 's-fc': '🌦️ الطقس 14 يوم', 's-hol': '🏖️ الإجازات', 's-fam': '💝 مناسباتك', 's-day': '✨ النهارده' };
+  const LAY_IDS = { 's-azkar': '📿 الأذكار', 's-tasks': '🔔 التذكيرات', 's-notes': '📝 النوت', 's-fc': '🌦️ الطقس 14 يوم', 's-hol': '🏖️ الإجازات', 's-fam': '💝 مناسباتك', 's-day': '✨ النهارده' };
   const layGet = () => { try { return JSON.parse(store.get('layout') || 'null'); } catch (e) { return null; } };
   function layApply() {
     const L = layGet(), main = document.querySelector('.col-main'), side = document.querySelector('.col-side');
@@ -1798,10 +1809,11 @@
       (f.kids || []).forEach(k => { const nm = k.name || (k.g === 'g' ? 'بنتك' : 'ابنك'), boy = k.g !== 'g';
         add('kid-' + k.id, k.bday, { ico: boy ? '👦' : '👧', kind: 'kid', boy, name: nm, title: `عيد ميلاد ${nm}`, wish: `كل سنة و${nm} ${boy ? 'طيب' : 'طيبة'} 🎈`, tip: 'بالونات وتورتة وهدية 🎈🎁' }); });
     }
+    if (BDAY) add('me-bday', BDAY, { ico: '🎂', kind: 'me', name: NICK, title: 'عيد ميلادك', wish: `كل سنة وانت طيب يا ${NICK} 🎂`, tip: 'يومك… دلّع نفسك 🎁' });
     (f.custom || []).forEach(c => add('c-' + c.id, c.date, { ico: c.emo || '⭐', kind: 'custom', title: c.name || 'مناسبة', wish: `${c.emo || '⭐'} النهارده ${c.name || 'مناسبتك'}`, tip: 'متنساش 😉' }));
     return out.sort((a, b) => a.days - b.days);
   }
-  const famSub = e => e.kind === 'kid' ? `${e.name} ${e.boy ? 'هيكمّل' : 'هتكمّل'} ${yearsAr(e.n)}` : e.kind === 'bday' ? `${e.name} ${e.n > 0 ? 'بتكمّل ' + yearsAr(e.n) : ''}` : e.kind === 'ann' && e.n > 0 ? `${yearsAr(e.n)} 💕` : '';
+  const famSub = e => e.kind === 'me' ? `هتكمّل ${yearsAr(e.n)} 🎉` : e.kind === 'kid' ? `${e.name} ${e.boy ? 'هيكمّل' : 'هتكمّل'} ${yearsAr(e.n)}` : e.kind === 'bday' ? `${e.name} ${e.n > 0 ? 'بتكمّل ' + yearsAr(e.n) : ''}` : e.kind === 'ann' && e.n > 0 ? `${yearsAr(e.n)} 💕` : '';
   const famWhen = d => d === 0 ? 'النهارده 🎉' : d === 1 ? 'بكرة' : d === 2 ? 'بعد بكرة' : `بعد ${daysAr(d)}`;
   function famRow(e, big) {
     const soon = e.days <= FAM.lead, dt = e.next.toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -1834,7 +1846,7 @@
   $('fpLater').addEventListener('click', () => { store.set($('famPop').dataset.k, ''); store.set('famSnooze-' + $('famPop').dataset.k, dayKey(new Date())); $('famPop').hidden = true; toast('تمام 👌 هفكرك تاني بكرة'); setTimeout(famNext, 600); });
   function famChecks() {
     const d = new Date(); if (d.getHours() < 8) return;
-    famEvents().forEach(e => {
+    famEvents().filter(e => e.kind !== 'me').forEach(e => {
       const stage = e.days === 0 ? 0 : e.days === 1 ? 1 : e.days <= FAM.lead ? 'L' : null;
       if (stage === null) return;
       const k = `famN-${e.id}-${e.next.getFullYear()}-${stage}`;
@@ -1900,7 +1912,7 @@
   // مزامنة مناسبات العيلة مع Google Calendar (حدث سنوي طول اليوم + تذكير قبلها)
   async function calSyncFam(base) {
     const map = JSON.parse(store.get('famCal') || '{}'), want = {};
-    for (const e of famEvents()) {
+    for (const e of famEvents().filter(x => x.kind !== 'me')) {
       const nx = e.next, end = new Date(nx.getTime() + DAYMS), lead = FAM.lead;
       const ev = { summary: `${e.ico} ${e.title}`, description: (famSub(e) ? famSub(e) + '\n' : '') + e.tip + '\n\n— من Keep Awake',
         start: { date: dayKey(nx) }, end: { date: dayKey(end) }, recurrence: ['RRULE:FREQ=YEARLY'], transparency: 'transparent',

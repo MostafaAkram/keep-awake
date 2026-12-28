@@ -80,7 +80,7 @@
   window.addEventListener('scroll', positionPicker, { passive: true });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && dtpS) closePicker(); });
 
-  /* ========= النوت (كتابة حرة) + المهام والتذكيرات ========= */
+  /* ========= النوت (كتابة حرة) + التذكيرات ========= */
   const N_COLORS = ['#6c63ff', '#22c1c3', '#ff7a8a', '#ffb020', '#2ecc8f', '#a06cff', '#8a8fa3'];
   const WD_AR = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -102,7 +102,7 @@
       const lines = (n.text || '').split('\n'), title = (n.title || '').trim() || (n.items ? '' : lines[0]);
       if (n.remindAt || n.repeat) {
         const notesTxt = n.items ? n.items.map(i => (i.d ? '✓ ' : '• ') + i.t).join('\n') : (n.title ? n.text : lines.slice(1).join('\n'));
-        T.push({ id: n.id, title: title || 'مهمة', notes: notesTxt || '', when: n.remindAt || null, repeat: n.repeat || null, lead: n.lead ?? 10, done: !!n.done, created: n.created, upd: n.upd || n.created, fired: !!n.fired, snoozeAt: n.snoozeAt || null, star: !!n.pinned });
+        T.push({ id: n.id, title: title || 'تذكير', notes: notesTxt || '', when: n.remindAt || null, repeat: n.repeat || null, lead: n.lead ?? 10, done: !!n.done, created: n.created, upd: n.upd || n.created, fired: !!n.fired, snoozeAt: n.snoozeAt || null, star: !!n.pinned });
       } else {
         const body = n.items ? `<ul class="chk">${n.items.map(i => `<li${i.d ? ' data-done="1"' : ''}>${esc(i.t)}</li>`).join('')}</ul>`
           : esc(n.title ? n.text : lines.slice(1).join('\n')).replace(/\n/g, '<br>');
@@ -186,7 +186,7 @@
   const notePreview = n => n.locked ? 'دوس عشان تفتحها بالرقم السري' : (n.title ? htmlText(n.html) : htmlText(n.html).slice(40)).slice(0, 110);
   const isEmptyNote = n => !n.locked && !(n.title || '').trim() && !htmlText(n.html);
   const hl = s => { const t = esc(s); if (!nQuery) return t; const q = esc(nQuery).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); return t.replace(new RegExp(q, 'gi'), m => `<mark>${m}</mark>`); };
-  function setPlaceholder() { $('tQuick').placeholder = `مهمة جديدة… جرّب "اجتماع بكرة الساعة 10" يا ${NICK}`; }
+  function setPlaceholder() { $('tQuick').placeholder = `تذكير جديد… جرّب "اجتماع بكرة الساعة 10" يا ${NICK}`; }
 
   function noteRow(n) {
     const tags = tagsOf(n).slice(0, 3).map(t => `<span class="tg" style="--tc:${tagColor(t)}">#${esc(t)}</span>`).join('');
@@ -423,7 +423,7 @@
   $('ndBack').addEventListener('click', closeNote);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && curId && !dtpS && $('pinModal').hidden) closeNote(); });
 
-  /* ================= المهام والتذكيرات ================= */
+  /* ================= التذكيرات ================= */
   let tFilter = 'open', tEdit = null, tQWhen = null, tParse = null, tSkip = false, alerts = [], hiddenPre = new Set(), lastTaskDel = null;
   const findTask = id => tasks.find(t => t.id === id);
   const nextTime = t => Math.min(t.snoozeAt || Infinity, t.when && !t.fired && !t.done ? t.when : Infinity);
@@ -445,13 +445,13 @@
     return `<div class="tk-row${t.done ? ' done' : ''}${isLate(t) ? ' late' : ''}${soon ? ' soon' : ''}${tEdit === t.id ? ' editing' : ''}" data-id="${t.id}">
       <button class="tk-cb" data-a="done" aria-label="خلصت">${t.done ? '✓' : ''}</button>
       <div class="tk-main" data-a="edit"><b>${esc(t.title)}</b><small>${taskSub(t)}</small></div>
-      <button class="tk-star${t.star ? ' on' : ''}" data-a="star" title="مهمة مهمة">${t.star ? '★' : '☆'}</button>
+      <button class="tk-star${t.star ? ' on' : ''}" data-a="star" title="تذكير مهم">${t.star ? '★' : '☆'}</button>
     </div>${tEdit === t.id ? taskEditor(t) : ''}`;
   }
   function taskEditor(t) {
     const rt = (t.repeat && t.repeat.type) || 'none', ld = String(t.lead ?? 10);
     return `<div class="tk-edit" data-id="${t.id}">
-      <input class="tk-in" data-f="title" value="${esc(t.title)}" placeholder="المهمة">
+      <input class="tk-in" data-f="title" value="${esc(t.title)}" placeholder="التذكير">
       <textarea class="tk-in tk-notes" data-f="notes" placeholder="تفاصيل (اختياري)">${esc(t.notes || '')}</textarea>
       <div class="tk-when"><b>${t.when ? '🔔 ' + whenAr(t.when) : '⏰ من غير ميعاد'}</b></div>
       <div class="nd-chips">
@@ -483,7 +483,7 @@
     if (tFilter === 'open') {
       const g = taskGroups(open), sec = (k, title) => { if (g[k].length) html += `<div class="nt-grp ${k === 'late' ? 'late' : ''}">${title}<i>${g[k].length}</i></div>` + g[k].map(taskRow).join(''); };
       sec('late', '⏰ فات ميعادها'); sec('today', '📅 النهارده'); sec('tmr', '🌅 بكرة'); sec('week', '🗓️ الأسبوع ده'); sec('later', '🔭 بعد كده'); sec('none', '📝 من غير ميعاد');
-      if (!html) html = '<div class="nt-empty"><span>🎯</span>مفيش مهام… اكتب أول واحدة فوق<br><small>جرّب: "كلم ماما الخميس بالليل"</small></div>';
+      if (!html) html = '<div class="nt-empty"><span>🎯</span>مفيش تذكيرات… اكتب أول واحد فوق<br><small>جرّب: "كلم ماما الخميس بالليل"</small></div>';
     } else {
       done.sort((a, b) => (b.doneAt || updOf(b)) - (a.doneAt || updOf(a)));
       html = done.length ? done.map(taskRow).join('') + '<button class="tk-clear" id="tClear">🧹 امسح كل اللي خلص</button>' : '<div class="nt-empty"><span>💪</span>لسه مفيش حاجة خلصت</div>';
@@ -514,7 +514,7 @@
     const p = !tSkip && !tQWhen && tParse, when = tSkip ? null : (tQWhen || (p && p.ms) || null);
     const t = addTask((p && p.clean) || v, when);
     $('tQuick').value = ''; tQWhen = null; tParse = null; tSkip = false; $('tParse').hidden = true;
-    toast(when ? `🔔 تمام، هفكرك ${whenAr(when)}` : '✅ اتضافت', 4000, { label: when ? 'عدّل' : 'ضيف ميعاد', fn: () => { tEdit = t.id; tFilter = 'open'; renderTasks(); } });
+    toast(when ? `🔔 تمام، هفكرك ${whenAr(when)}` : '✅ اتضاف', 4000, { label: when ? 'عدّل' : 'ضيف ميعاد', fn: () => { tEdit = t.id; tFilter = 'open'; renderTasks(); } });
   });
   function completeTask(t, el) {
     if (!t.done && t.repeat && t.when) { t.when = nextOcc(t, Math.max(Date.now(), t.when)); t.fired = false; t.snoozeAt = null; t.upd = Date.now(); saveTasks(); renderTasks(); toast(`👌 عاش! الجاية ${whenAr(t.when)}`); return; }
@@ -621,7 +621,7 @@
   /* ---- الجرس: كل اللي جاي ---- */
   function upcoming(hours = 24) {
     const now = Date.now(), end = now + hours * HOUR, ev = [];
-    tasks.forEach(t => { const w = nextTime(t); if (w < end) ev.push({ t: w, ico: '🔔', title: t.title, sub: (t.repeat ? '🔁 ' + repAr(t.repeat, t.when) : 'مهمة'), id: t.id }); });
+    tasks.forEach(t => { const w = nextTime(t); if (w < end) ev.push({ t: w, ico: '🔔', title: t.title, sub: (t.repeat ? '🔁 ' + repAr(t.repeat, t.when) : 'تذكير'), id: t.id }); });
     const ht = hToday && hToday();
     if (ht && ht.m === 9 && prayers.length) { const mg = prayers.find(p => p.k === 'Maghrib').time; if (mg > now) ev.push({ t: mg.getTime(), ico: '🍽️', title: 'الفطار', sub: 'رمضان كريم' }); }
     const d = new Date(); if (d.getDay() === 4 && notifOn('kahf')) { const k = new Date(); k.setHours(21, 0, 0, 0); if (k > now) ev.push({ t: k.getTime(), ico: '📖', title: 'تذكير سورة الكهف', sub: 'ليلة الجمعة' }); }
@@ -640,7 +640,7 @@
     const fn = famEvents().filter(e => e.days <= Math.max(FAM.lead, 1));
     if (fn.length) html += '<div class="rp-h">💝 مناسبات قريبة</div>' + fn.map(e => `<button class="rp-item fam"><span class="rp-t">${e.ico} ${famWhen(e.days)}</span><span class="rp-m"><b>${esc(e.title)}</b><small>${esc(famSub(e) || e.tip)}</small></span></button>`).join('');
     if (ev.length) html += '<div class="rp-h">جاي في الـ 24 ساعة الجاية</div>' + ev.map(x => `<button class="rp-item" ${x.id ? `data-id="${x.id}"` : ''}><span class="rp-t">${x.ico} ${fmt12(new Date(x.t))}</span><span class="rp-m"><b>${esc(x.title)}</b><small>${dayLbl(x.t)} • ${esc(x.sub)}</small></span></button>`).join('');
-    $('remPopList').innerHTML = html || '<div class="rp-empty">🎉 مفيش حاجة جاية<br><small>ضيف مهمة بميعاد وأنا أفكرك</small></div>';
+    $('remPopList').innerHTML = html || '<div class="rp-empty">🎉 مفيش حاجة جاية<br><small>ضيف تذكير بميعاد وأنا أفكرك</small></div>';
   }
   $('remBell').addEventListener('click', e => { e.stopPropagation(); const p = $('remPop'); p.hidden = !p.hidden; if (!p.hidden) renderRemPop(); });
   $('remPop').addEventListener('click', e => {
@@ -653,7 +653,7 @@
   document.addEventListener('click', () => { $('remPop').hidden = true; });
 
   /* ---- مركز الإشعارات ---- */
-  const NCAT = { rem: '🔔 المهام والتذكيرات', adhan: '🕌 الأذان', kahf: '📖 سورة الكهف (ليلة الجمعة)', ramadan: '🍽️ الفطار والسحور في رمضان', occ: '🎉 المناسبات والإجازات وعيد الميلاد', weather: '🌧️ المطر', fam: '💝 مناسبات العيلة' };
+  const NCAT = { rem: '🔔 التذكيرات', adhan: '🕌 الأذان', kahf: '📖 سورة الكهف (ليلة الجمعة)', ramadan: '🍽️ الفطار والسحور في رمضان', occ: '🎉 المناسبات والإجازات وعيد الميلاد', weather: '🌧️ المطر', fam: '💝 مناسبات العيلة' };
   const notifOn = c => c === 'adhan' ? bellOn : store.get('nf-' + c) !== 'off';
   function softBeep() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.12, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + .6); o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + .6); } catch (e) {} }
   async function notify(cat, title, body, o = {}) {
