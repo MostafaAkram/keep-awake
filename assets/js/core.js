@@ -8,7 +8,7 @@
   const DAYMS = 864e5, HOUR = 3600e3;
   // ⚙️ حط هنا الـ Client ID بتاع جوجل بعد ما تعمله (شوف الخطوات)، وساعتها مش هتحتاج تكتبه في أي جهاز
   const GOOGLE_CLIENT_ID = '454502816103-ld2bfqv3vmmem8oj02bmo3j6nl5m1cq0.apps.googleusercontent.com';
-  const APP_VERSION = '2026.12.27-2306';
+  const APP_VERSION = '2026.12.28-1131';
   let NICK = store.get('nick') || 'صاحبي', UNAME = store.get('uname') || '';
   const FLAG = '<svg class="flag" viewBox="0 0 30 20" aria-label="علم مصر"><rect width="30" height="20" fill="#000"/><rect width="30" height="13.34" fill="#fff"/><rect width="30" height="6.67" fill="#ce1126"/><circle cx="15" cy="10" r="2.3" fill="#c09300"/></svg>';
   // كاش: بيحفظ الرد في المتصفح وميطلبش من النت تاني غير لما المدة تخلص
@@ -320,6 +320,7 @@
     $('wHum').textContent = `${h.relative_humidity_2m[i0]}%`;
     $('wWind').textContent = `${Math.round(h.wind_speed_10m[i0])} كم/س`;
     $('wUpd').textContent = `اتحدث ${fmt12(new Date(wxTime))}`;
+    $('fcUpd').textContent = `🕐 آخر تحديث ${fmt12(new Date(wxTime))} • بيتحدث لوحده كل 6 ساعات`;
     // نتأكد إن ساعة اللاب ماشية على نفس توقيت المكان (الصيفي والشتوي)
     const locOff = wxData.utc_offset_seconds, pcOff = -now.getTimezoneOffset() * 60, tw = $('tzWarn');
     if (locOff != null && locOff !== pcOff) {
@@ -858,7 +859,7 @@
     const cls = now ? 'h-item now' : h.days <= 3 ? 'h-item near soon' : h.days <= 10 ? 'h-item near' : 'h-item';
     const left = now ? '<b class="txt">النهارده 🎊</b>' : h.days === 1 ? '<b class="txt">بكرة</b>' : h.days === 2 ? '<b class="txt">بعد يومين</b>'
                : `<b>${h.days}</b><small>${h.days <= 10 ? 'أيام' : 'يوم'}</small>`;
-    return `<li class="${cls}"><span class="h-ico">${h.i}</span><div class="h-main"><b>${h.n}</b><small>${fullDate(h.date)} • ${durAr(h.len)}${h.hijri ? (hConfirmed(h.date) ? ' • ✅ رسمي' : ' • تقريبي') : ''}</small>${mayMove(h) ? '<span class="h-move">↪️ جاية نص الأسبوع، ممكن تترحّل للخميس</span>' : ''}</div><div class="h-left">${left}</div></li>`;
+    return `<li class="${cls}" data-hn="${esc(h.n)}"><span class="h-ico">${h.i}</span><div class="h-main"><b>${h.n}</b><small>${fullDate(h.date)} • ${durAr(h.len)}${h.hijri ? (hConfirmed(h.date) ? ' • ✅ رسمي' : ' • تقريبي') : ''}</small>${mayMove(h) ? '<span class="h-move">↪️ جاية نص الأسبوع، ممكن تترحّل للخميس</span>' : ''}</div><div class="h-left">${left}</div></li>`;
   }
   function renderHolidays() {
     const all = getHolidays(), list = all.filter(h => !h.past), past = all.filter(h => h.past).reverse();
@@ -887,10 +888,26 @@
       }
     } else b.hidden = true;
   }
+  // دوسة على الإجازة: ننزل عليها هي بالظبط + احتفال وكلمة حلوة
+  const HOL_FUN = ['إجازة أخيراً… ريّح جسمك 😴', 'نوم للضهر؟ مسموح 😎', 'المنبه في الإجازة ممنوع ⏰🚫', 'خروجة ولا نوم؟ الاتنين 😄', 'الشغل مش هيطير… استمتع 🏖️', 'اقفل الإيميل يا عم 📵', 'جهّز الفشار والمسلسل 🍿', 'يوم من غير اجتماعات 🙌'];
+  const holFun = n => /الفطر|الأضحى|عرفات/.test(n) ? ['العيدية جاهزة؟ 💸', 'كحك ولا لحمة؟ 😋', 'كل سنة وانت طيب 🎉'] : /شم النسيم/.test(n) ? ['الفسيخ مستنيك 🐟', 'لوّن البيض 🥚🎨', 'يلا على الجنينة 🌳'] : /ثورة|تحرير|القوات|الشرطة/.test(n) ? ['تحيا مصر 🇪🇬', 'العلم في البلكونة؟ 🇪🇬', 'إجازة وطنية… افتكر الأبطال 🫡'] : /الميلاد/.test(n) ? ['كل سنة والمصريين بخير 🎄', 'إجازة شتوية… بطانية وشاي ☕'] : /المولد/.test(n) ? ['حلاوة المولد فين؟ 🍬', 'العروسة ولا الحصان؟ 🪆🐴'] : /الهجرية/.test(n) ? ['سنة هجرية سعيدة 🌙', 'كل سنة وانت أقرب لربنا 🤲'] : [];
+  function holCelebrate(li) {
+    if (!li) return;
+    const name = li.dataset.hn || '', pool = [...holFun(name), ...HOL_FUN], msg = pool[Math.floor(Math.random() * pool.length)];
+    li.classList.remove('h-boom'); void li.offsetWidth; li.classList.add('h-boom');
+    document.querySelectorAll('.h-fun').forEach(x => x.remove());
+    const r = li.getBoundingClientRect(), b = document.createElement('div'); b.className = 'h-fun'; b.textContent = msg;
+    b.style.left = (r.left + r.width / 2 + scrollX) + 'px'; b.style.top = (r.top + scrollY - 12) + 'px'; document.body.append(b); confetti(40, r.left + r.width / 2, r.top + r.height / 2);
+    setTimeout(() => { b.classList.add('out'); setTimeout(() => b.remove(), 400); }, 4200);
+  }
   $('holBanner').addEventListener('click', () => {
-    const el = $('s-hol'); el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+    const nx = getHolidays().find(h => !h.past), li = nx && document.querySelector(`#hlist li[data-hn="${CSS.escape(nx.n)}"]`);
+    const target = li || $('s-hol');
+    const y = target.getBoundingClientRect().top + scrollY - innerHeight / 2 + target.offsetHeight / 2;
+    scrollTo({ top: y, behavior: 'smooth' });
+    setTimeout(() => li ? holCelebrate(li) : null, 650);
   });
+  document.addEventListener('click', e => { const li = e.target.closest('#hlist li.h-item:not(.done)'); if (li && !e.target.closest('.h-fun')) holCelebrate(li); });
 
   /* ========= الفهرس ========= */
   const navBtns = [...document.querySelectorAll('.nav-i')];

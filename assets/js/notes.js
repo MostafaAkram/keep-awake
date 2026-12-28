@@ -834,6 +834,15 @@
     try { await syncUp(''); renderNotesFoot(); renderSyncPill(true); } catch (e) { renderSyncPill(); toast('😕 المزامنة مكملتش… جرّب تاني'); }
   });
   setInterval(() => renderSyncPill(), 30000);
+  // جوجل محتاج دوسة كل ساعة… فبنستغل أي دوسة منك في الصفحة ونزامن لوحدنا
+  let autoAuthAt = 0;
+  document.addEventListener('pointerdown', e => {
+    if (!store.get('gConnected') || !store.get('gDirty') || !navigator.onLine || canSilent() || gSyncing) return;
+    if (e.target.closest('#syncPill, #gConnect, #gSync, #gOut')) return;
+    if (Date.now() - autoAuthAt < 5 * 60000) return;
+    autoAuthAt = Date.now();
+    syncUp('').then(() => { renderNotesFoot(); renderSyncPill(true); }).catch(() => renderSyncPill());
+  }, true);
   function askSyncTap() {
     renderSyncPill();
     if (gTapAsked || !store.get('gConnected') || !store.get('gDirty')) return; gTapAsked = true;

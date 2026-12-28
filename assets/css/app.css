@@ -1187,6 +1187,17 @@
   .shot-prev { flex:1; min-height:0; overflow:auto; border-radius:18px; background:var(--soft); padding:10px; scrollbar-width:thin; }
   .shot-prev img { width:100%; display:block; border-radius:12px; box-shadow:0 10px 30px var(--shadow); animation:mIn .4s ease; }
   .shot-acts { display:flex; gap:8px; margin-top:14px; flex-wrap:wrap; } .shot-acts .m-btn { flex:1; min-width:140px; }
+  .h-item { position:relative; cursor:pointer; }
+  .h-item.h-boom { animation:hBoom 1.2s cubic-bezier(.3,1.5,.5,1); z-index:3; }
+  @keyframes hBoom { 0% { transform:scale(1); } 20% { transform:scale(1.06) rotate(-1deg); box-shadow:0 0 0 3px var(--accent1), 0 16px 40px color-mix(in srgb, var(--accent1) 45%, transparent); } 40% { transform:scale(1.03) rotate(1deg); } 60% { transform:scale(1.04); box-shadow:0 0 0 3px var(--accent2), 0 14px 34px color-mix(in srgb, var(--accent2) 40%, transparent); } 100% { transform:scale(1); } }
+  .h-item.h-boom .h-ico { animation:hIco .9s ease 2; } @keyframes hIco { 30% { transform:scale(1.4) rotate(-12deg); } 60% { transform:scale(1.2) rotate(10deg); } }
+  .h-fun { position:absolute; transform:translate(-50%,-100%); z-index:30; white-space:nowrap; padding:9px 16px; border-radius:18px; font-size:14px; font-weight:800; color:#fff;
+    background:linear-gradient(135deg,#ff7ab6,#ff9f43); box-shadow:0 12px 28px rgba(255,122,182,.45); animation:hFun .55s cubic-bezier(.3,1.7,.5,1); pointer-events:none; }
+  .h-fun::after { content:""; position:absolute; top:100%; left:50%; transform:translateX(-50%); border:8px solid transparent; border-top-color:#ff9f43; }
+  .h-fun.out { animation:hFunOut .4s ease forwards; }
+  @keyframes hFun { from { opacity:0; transform:translate(-50%,-70%) scale(.6); } }
+  @keyframes hFunOut { to { opacity:0; transform:translate(-50%,-130%) scale(.9); } }
+  .hol-w, #hlist, .hlist { overflow:visible; }
   .sync-live { font-size:12px; font-weight:700; color:var(--ok-text); } .sync-live.off { color:var(--red-text); } .sync-live.wait { color:var(--amber-text); }
   /* ========= مناسباتك ========= */
   .fm-list { display:flex; flex-direction:column; gap:6px; }

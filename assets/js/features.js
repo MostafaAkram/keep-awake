@@ -1706,6 +1706,29 @@
     setTimeout(() => { try { renderImsakiya(); } catch (e) {} const el = $(map[h]); if (el && !el.hidden) { const b = document.querySelector(`.nav-i[data-t="${map[h]}"]`); goTo(el, b); } }, 1800);
   })();
 
+  /* ========= ريفرش يومي الساعة 9 الصبح + ملخص الصبح ========= */
+  const pageLoadedAt = Date.now();
+  function nineCheck() {
+    const now = new Date(), nine = new Date(now); nine.setHours(9, 0, 0, 0);
+    const k = 'nine-' + dayKey(now);
+    if (now < nine || pageLoadedAt >= nine.getTime() || store.get(k)) return;
+    store.set(k, '1');
+    let pipOpen = false; try { pipOpen = !!pipWin; } catch (e) {}
+    // لو بتكتب أو النافذة العائمة مفتوحة: نحدّث الداتا من غير ريفرش (عشان متتقفلش)
+    if (pipOpen || curId || tEdit || !$('setModal').hidden) {
+      try { midnightRefresh(); renderNotes(); renderTasks(); renderFam(); renderHolidays(); renderImsakiya(); } catch (e) {}
+      openMorning(true);
+      if (pipOpen) try { pipAlert('occ', `☀️ صباح الفل يا ${NICK}`, 'ملخص النهارده مستنيك في الصفحة'); } catch (e) {}
+      return;
+    }
+    sessionStorage.setItem('morning9', '1');
+    if (active) sessionStorage.setItem('resumeAwake', '1');
+    location.reload();
+  }
+  setInterval(nineCheck, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) nineCheck(); });
+  if (sessionStorage.getItem('morning9')) { sessionStorage.removeItem('morning9'); setTimeout(() => openMorning(true), 2500); }
+
   /* ========= العيلة والمناسبات ========= */
   const FAM_DEF = { married: false, spouse: { name: '', g: 'f', bday: '', engage: '', fatha: '', wedding: '' }, kids: [], custom: [], lead: 3 };
   let FAM = FAM_DEF;
