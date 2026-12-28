@@ -710,7 +710,7 @@
 
   /* ---- النسخة الاحتياطية + الدمج بين الأجهزة ---- */
   function backupPayload() {
-    return { app: 'keep-awake', v: 4, savedAt: Date.now(), name: UNAME, nick: NICK, bday: BDAY, family: FAM, meG: store.get('meG') || 'm', payDays: store.get('payDays') ?? '1,15', profUpd: +store.get('profUpd') || 0,
+    return { app: 'keep-awake', v: 4, savedAt: Date.now(), name: UNAME, nick: NICK, bday: BDAY, family: FAM, meG: store.get('meG') || undefined, payDays: store.get('payDays') ?? '1,15', profUpd: +store.get('profUpd') || 0,
              notes: notes.filter(n => !n._draft), tasks: tasks.map(({ _st, ...t }) => t), deleted: notesDel, lockMeta: lockMeta(), setUpd: +store.get('setUpd') || 0,
              settings: { theme: root.dataset.theme, hoff: hOff, hcal: hMode, imsShow: store.get('imsShow') || '', pip: store.get('pipCfg') || '', layout: store.get('layout') || '', bell: bellOn, imsOpen, fx: store.get('fx') || 'on', gEvery: store.get('gEvery') || '6',
                          nf: Object.fromEntries(Object.keys(NCAT).map(k => [k, store.get('nf-' + k) || 'on'])), cal: store.get('calSync') || '' } };
@@ -734,7 +734,7 @@
       if (b.nick) { UNAME = b.name || ''; NICK = b.nick; store.set('uname', UNAME); store.set('nick', NICK); }
       if (b.bday !== undefined) { BDAY = b.bday || ''; store.set('bday', BDAY); }
       if (b.family) { try { FAM = { ...FAM_DEF, ...b.family }; saveFam(); renderFam(); } catch (e) {} }
-      if (b.meG) { store.set('meG', b.meG); try { renderMeG(); } catch (e) {} }
+      if (b.meG === 'm' || b.meG === 'f') { store.set('meG', b.meG); try { renderMeG(); const c = $('meGAsk'); if (c) c.remove(); } catch (e) {} }
       if (b.payDays != null) { store.set('payDays', b.payDays); try { $('fPay').value = b.payDays.replace(/,/g, '، '); } catch (e) {} }
       store.set('profUpd', String(b.profUpd || Date.now()));
     }

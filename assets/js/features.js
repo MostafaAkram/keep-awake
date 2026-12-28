@@ -26,17 +26,26 @@
   const meFem = () => store.get('meG') === 'f';
   const G = (m, f) => meFem() ? f : m;
   const renderMeG = () => { const v = store.get('meG'); $('fMeG').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.v === v)); const c = $('meGAsk'); if (c && v) c.remove(); };
-  $('fMeG').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; store.set('meG', b.dataset.v); store.set('profUpd', String(Date.now())); renderMeG(); toast(b.dataset.v === 'f' ? '👑 تمام يا برنسيسة ❤' : '👑 تمام يا برنس'); });
+  $('fMeG').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; store.set('meG', b.dataset.v); store.set('profUpd', String(Date.now())); renderMeG(); toast(b.dataset.v === 'f' ? '👸 تمام يا برنسيسة ❤' : '🧔 تمام يا أسطى'); });
   renderMeG();
-  // لسه مقولتليش إنت راجل ولا ست؟ نسألك مرة واحدة بلطف
+  // أول مرة: لازم نعرف بنتعامل مع مين… ومفيش هروب من السؤال 😄
   function askMeG() {
-    if (store.get('meG') || !store.get('nick') || $('meGAsk')) return;
-    const c = document.createElement('div'); c.id = 'meGAsk'; c.className = 'meg-ask';
-    c.innerHTML = `<b>🙋 أكلّمك إزاي يا ${esc(NICK)}؟</b><span><button data-v="m">👨 راجل</button><button data-v="f">👩 ست</button></span>`;
-    c.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; store.set('meG', b.dataset.v); store.set('profUpd', String(Date.now())); renderMeG(); c.remove(); toast(b.dataset.v === 'f' ? `👑 أهلاً ${hey()}` : `👑 أهلاً ${hey()}`, 4000); });
-    document.body.append(c);
+    if (store.get('meG') || $('meGAsk')) return;
+    const c = document.createElement('div'); c.id = 'meGAsk'; c.className = 'meg-ov';
+    c.innerHTML = `<div class="meg-box" role="dialog" aria-modal="true">
+      <div class="meg-spy">🕵️</div>
+      <h3>استنى بس قبل ما نبدأ… أنا بتعامل مع مين؟</h3>
+      <p>عشان مقولش «يا معلم» لبرنسيسة… وتبقى فضيحة بجلاجل 😂</p>
+      <div class="meg-ch"><button data-v="m"><i>🧔</i><b>أسطى</b><small>راجل</small></button><button data-v="f"><i>👸</i><b>برنسيسة</b><small>ست</small></button></div>
+      <small class="meg-n">تقدر تغيّرها بعدين من الإعدادات ← إنت</small></div>`;
+    c.addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return;
+      store.set('meG', b.dataset.v); store.set('profUpd', String(Date.now())); renderMeG();
+      c.classList.add('out'); setTimeout(() => c.remove(), 350);
+      toast(b.dataset.v === 'f' ? '👸 أهلاً يا برنسيسة… نورتي ❤' : '🧔 أهلاً يا أسطى… نوّرت 💪', 4000); });
+    c.addEventListener('keydown', e => { if (e.key === 'Escape') e.stopPropagation(); }, true);
+    document.body.append(c); setTimeout(() => c.querySelector('button').focus(), 100);
   }
-  setTimeout(askMeG, 4000);
+  askMeG();
   const payDays = () => (store.get('payDays') ?? '1,15').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).split(/[^0-9]+/).map(Number).filter(n => n >= 1 && n <= 31);
   $('fPay').value = (store.get('payDays') ?? '1,15').replace(/,/g, '، ');
   $('fPay').addEventListener('input', e => { store.set('payDays', e.target.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).split(/[^0-9]+/).filter(Boolean).join(',')); store.set('profUpd', String(Date.now())); });
