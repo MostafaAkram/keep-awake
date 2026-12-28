@@ -1123,7 +1123,7 @@
   const prayedKey = () => 'prayed-' + dayKey(new Date());
   const prayedList = () => { try { return JSON.parse(store.get(prayedKey()) || '[]'); } catch (e) { return []; } };
   function markPrayed(k) { const l = prayedList(); if (!l.includes(k)) { l.push(k); store.set(prayedKey(), JSON.stringify(l)); } pipSig = {}; }
-  let pipTick = 0, pipTickUntil = 0, pipTickAnim = null, pipLastMsg = '', pipTipNext = 0, pipResizing = 0, pipGrow = null, pipSnz = {}, pipFocus = 0, pipQueue = [], pipEyeNext = 0, pipEyeUntil = 0, pipEyeDone = 0, pipZCount = 0, pipMsg = null, pipMsgNext = 0, pipMsgI = 0;
+  let pipCloudAnim = null, pipTick = 0, pipTickUntil = 0, pipTickAnim = null, pipLastMsg = '', pipTipNext = 0, pipResizing = 0, pipGrow = null, pipSnz = {}, pipFocus = 0, pipQueue = [], pipEyeNext = 0, pipEyeUntil = 0, pipEyeDone = 0, pipZCount = 0, pipMsg = null, pipMsgNext = 0, pipMsgI = 0;
   // الصلاة اللي وقتها دخل ولسه معلّمتش عليها (لحد 20 دقيقة بعد الأذان وبعدين بتختفي)
   function currentPrayer(now) {
     if (!prayers.length || !pipCfg().pray) return null;
@@ -1169,7 +1169,7 @@
       if (cfg.mz && Date.now() >= pipMsgNext) { pipMsg = { m: pipMessage('z'), k: 'z', until: Date.now() + 14000 }; pipMsgNext = Date.now() + cfg.mz * 60000; pipTipNext = Math.max(pipTipNext, Date.now() + 45000); pipSig.cl = null; }
       else if (cfg.mt && Date.now() >= pipTipNext) { pipMsg = { m: pipMessage('t'), k: 't', until: Date.now() + 14000 }; pipTipNext = Date.now() + cfg.mt * 60000; pipMsgNext = Math.max(pipMsgNext, Date.now() + 45000); pipSig.cl = null; }
     }
-    if (pipMsg && Date.now() > pipMsg.until) { pipMsg = null; pipSig.cl = null; if (pipGrow) { const g = pipGrow; pipGrow = null; pipResizing = Date.now(); pipResize(g[0], g[1]); } }
+    if (pipMsg && !pipMsg.hold && Date.now() > pipMsg.until) { pipMsg = null; pipSig.cl = null; if (pipGrow) { const g = pipGrow; pipGrow = null; pipResizing = Date.now(); pipResize(g[0], g[1]); } }
     // في الفقاعة الصغيرة: النافذة بتكبر شوية عشان السحابة تبان، وبعدين ترجع لحجمها
     if (pipMsg && bub && !pipGrow && !pipMsg.grew) {
       pipMsg.grew = 1; const w0 = pipWin.innerWidth, h0 = pipWin.innerHeight;
@@ -1179,7 +1179,18 @@
     if (pipSig.cl !== clHtml + bub) {
       pipSig.cl = clHtml + bub;
       const el = $p(bub ? 'pBcl' : 'pCl'), other = $p(bub ? 'pCl' : 'pBcl');
-      other.hidden = true; el.hidden = !pipMsg; el.classList.toggle('z', !!pipMsg && pipMsg.k === 'z'); el.classList.toggle('t', !!pipMsg && pipMsg.k === 't'); pipWin.setTimeout(() => { const b = el.querySelector('.mq b'); if (b && b.scrollWidth > b.parentNode.clientWidth + 4) { b.style.setProperty('--mq', `${b.scrollWidth - b.parentNode.clientWidth + 20}px`); b.style.animationDuration = `${Math.max(6, b.scrollWidth / 35)}s`; b.classList.add('run'); } }, 80); if (pipMsg) { el.innerHTML = clHtml.replace(/<b>(.*)<\/b>/, '<span class="mq"><b>$1</b></span>'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
+      other.hidden = true; el.hidden = !pipMsg; el.classList.toggle('z', !!pipMsg && pipMsg.k === 'z'); el.classList.toggle('t', !!pipMsg && pipMsg.k === 't'); pipWin.setTimeout(() => {
+        // السحابة: لو الكلام طويل بيروح وييجي ببطء، والسحابة بتفضل لحد ما تتقري كويس (9 ثواني على الأقل لكل لفة)
+        const b = el.querySelector('.mq b'); if (!pipMsg) return;
+        if (pipCloudAnim) { pipCloudAnim.cancel(); pipCloudAnim = null; }
+        if (b && b.scrollWidth > b.parentNode.clientWidth + 4) {
+          const dist = b.scrollWidth - b.parentNode.clientWidth + 16, run = dist / 26, h1 = 1.5, h2 = 1.5, pass = h1 + run + h2 + run;
+          pipCloudAnim = b.animate([{ transform: 'translateX(0)', offset: 0 }, { transform: 'translateX(0)', offset: h1 / pass }, { transform: `translateX(${dist}px)`, offset: (h1 + run) / pass }, { transform: `translateX(${dist}px)`, offset: (h1 + run + h2) / pass }, { transform: 'translateX(0)', offset: 1 }], { duration: pass * 1000, iterations: Infinity, easing: 'ease-in-out' });
+          pipMsg.until = Date.now() + Math.max(14000, Math.max(9, pass) * 2000);
+        } else pipMsg.until = Date.now() + 12000;
+        el.onmouseenter = () => { if (pipCloudAnim) pipCloudAnim.pause(); if (pipMsg) pipMsg.hold = 1; };
+        el.onmouseleave = () => { if (pipCloudAnim) pipCloudAnim.play(); if (pipMsg) { pipMsg.hold = 0; pipMsg.until = Math.max(pipMsg.until, Date.now() + 5000); } };
+      }, 80); if (pipMsg) { el.innerHTML = clHtml.replace(/<b>(.*)<\/b>/, '<span class="mq"><b>$1</b></span>'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
     }
     if (bub) return;
     // الكارت فوق كل حاجة: الصلاة أو راحة العين
