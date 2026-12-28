@@ -762,7 +762,9 @@
     const live = `<i class="lv${active ? '' : ' off'}" title="${active ? 'الشاشة صاحية' : 'منع القفل واقف'}"></i>`;
     if (!P) return `<small>${live}${active ? 'صاحية' : 'واقفة'}</small><b>Keep Awake</b>`;
     const left = Math.max(0, Math.floor((P.next.time - now) / 1000)), h = Math.floor(left / 3600), m = Math.floor(left / 60) % 60, sec = left % 60;
-    return `<small>${live}${P.next.icon} ${P.next.name}</small><b class="cdn">${h ? `${h}:${pad(m)}:${pad(sec)}` : `${pad(m)}:${pad(sec)}`}</b>`;
+    const span = Math.max(1, P.next.time - P.prev.time), pr = Math.min(100, Math.max(0, (now - P.prev.time) / span * 100));
+    const hot = left <= 600 ? ' hot' : '';
+    return `<small>${live}${P.next.icon} ${P.next.name}<em class="at">${fmt12(P.next.time)}</em></small><b class="cdn${hot}">${h ? `${h}:${pad(m)}:${pad(sec)}` : `${pad(m)}:${pad(sec)}`}</b><span class="pbar"><i style="width:${pr.toFixed(1)}%"></i></span>`;
   }
   function pipSetBubble(on, byUser) {
     pipBubble = on; pipSig = {};
@@ -924,6 +926,11 @@
     @keyframes tkIn{from{opacity:0;transform:translateY(10px)}}
     .bt small{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--mu);font-weight:700}
     .bt .cdn{font-size:15px;direction:ltr;font-variant-numeric:tabular-nums;background:linear-gradient(135deg,var(--a1),var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent}
+    .bt .at{font-style:normal;font-weight:600;opacity:.75;margin-inline-start:2px;direction:rtl}.bt .at::before{content:'•';margin-inline-end:4px;opacity:.6}
+    .bt .cdn.hot{background:linear-gradient(135deg,#ff9f43,#ff5e7e);-webkit-background-clip:text;background-clip:text;animation:hotp 1.4s ease-in-out infinite}
+    @keyframes hotp{50%{opacity:.6}}
+    .bt .pbar{display:block;width:100%;min-width:60px;height:3px;border-radius:3px;background:rgba(127,127,127,.22);overflow:hidden;margin-top:2px}
+    .bt .pbar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--a1),var(--a2));transition:width 1s linear}
     .lv{width:7px;height:7px;border-radius:50%;background:#3ddc97;box-shadow:0 0 0 0 rgba(61,220,151,.6);animation:lp 2s infinite;flex-shrink:0}.lv.off{background:#ff6b6b;animation:none}
     body.strip .bt{flex-direction:column;align-items:flex-start;gap:0}
     body.strip .bt:has(.tkw){flex-direction:row;align-items:center;gap:6px}
