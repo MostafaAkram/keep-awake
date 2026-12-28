@@ -908,6 +908,13 @@
     body.strip .bt{text-align:right;flex:1;min-width:0;white-space:nowrap;text-overflow:ellipsis}
     body.strip .bt b{overflow:hidden;text-overflow:ellipsis}
     body.strip .bth{position:static;flex-shrink:0}
+    body.strip .seen{padding:3px 8px;flex-shrink:0} body.strip .seen .sl{display:none}
+    body.strip .bt{display:flex;align-items:center;gap:6px;overflow:hidden;cursor:default}
+    .tkw{flex:1;min-width:0;overflow:hidden;display:block;mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 10px),transparent)}
+    .tk{display:inline-block;white-space:nowrap;font-weight:800;color:var(--tx);font-size:12px;animation:tkIn .45s cubic-bezier(.3,1.4,.5,1)}
+    .bt:hover .tk.run{animation-play-state:paused}
+    @keyframes tkIn{from{opacity:0;transform:translateY(10px)}}
+    .tkn{font-style:normal;font-size:9.5px;font-weight:800;color:var(--mu);flex-shrink:0}
     body.strip .bcl{top:4px;bottom:4px;left:auto;right:64px;max-width:calc(100% - 110px)}
     body.strip .bcl::after{display:none}
     .mq{flex:1;min-width:0;overflow:hidden;display:block}
@@ -972,7 +979,21 @@
       const ocH = oc && (oc.hang || (oc.lanterns ? ['🏮', '🌙', '⭐'] : null));
       set('boc', oc ? oc.key + oc.sign : '', () => { $p('pOe').textContent = ocH ? ocH[0] : ''; $p('pBg').innerHTML = ocH ? Array.from({ length: 7 }, (_, i) => `<span style="animation-delay:-${(i * .37).toFixed(2)}s">${ocH[i % ocH.length] === 'EGG' ? '🥚' : ocH[i % ocH.length]}</span>`).join('') : ''; });
       $p('pOrb').classList.toggle('has', bi.length > 0); $p('pSeen').hidden = !bi.length; $p('pOrb').classList.toggle('off', !active);
-      $p('pBt').innerHTML = bi.length ? bi.slice(0, 2).map(x => `<b>${esc(x)}</b>`).join('') : `<b>${now.toLocaleTimeString('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit' })}</b>${active ? 'الشاشة صاحية 👁' : ''}`;
+      // في الشريط: حاجة واحدة كل مرة بتتبدّل كل 4 ثواني، ولو طويلة بتتحرك عشان تتقري كلها، ولو وقفت عليها بالماوس بتقف وتظهر كاملة
+      const strip = pipWin.innerHeight < 130, bt = $p('pBt');
+      bt.title = bi.join('\n');
+      if (strip && bi.length) {
+        if (!bt.matches(':hover')) pipTick = (Math.floor(Date.now() / 4500)) % bi.length;
+        const item = bi[pipTick % bi.length], sig = item + '|' + bi.length;
+        if (bt.dataset.sig !== sig) {
+          bt.dataset.sig = sig;
+          bt.innerHTML = `<span class="tkw"><span class="tk">${esc(item)}</span></span>${bi.length > 1 ? `<i class="tkn">${pipTick % bi.length + 1}/${bi.length}</i>` : ''}`;
+          pipWin.setTimeout(() => { const t = bt.querySelector('.tk'), w = bt.querySelector('.tkw'); if (t && w && t.scrollWidth > w.clientWidth + 2) { t.style.setProperty('--mq', `${t.scrollWidth - w.clientWidth + 12}px`); t.style.animation = `mq ${Math.max(3, t.scrollWidth / 45)}s linear .6s infinite alternate`; t.classList.add('run'); } }, 60);
+        }
+      } else if (bt.dataset.sig !== 'full' + bi.join() + (bi.length ? '' : now.getMinutes())) {
+        bt.dataset.sig = 'full' + bi.join() + (bi.length ? '' : now.getMinutes());
+        bt.innerHTML = bi.length ? bi.slice(0, 2).map(x => `<b>${esc(x)}</b>`).join('') : `<b>${now.toLocaleTimeString('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit' })}</b>${active ? 'الشاشة صاحية 👁' : ''}`;
+      }
       if (active && !pipLock) pipLockOn();
       pipExtras(d, $p, now, cfg, true);
       return;
@@ -1090,7 +1111,7 @@
   const prayedKey = () => 'prayed-' + dayKey(new Date());
   const prayedList = () => { try { return JSON.parse(store.get(prayedKey()) || '[]'); } catch (e) { return []; } };
   function markPrayed(k) { const l = prayedList(); if (!l.includes(k)) { l.push(k); store.set(prayedKey(), JSON.stringify(l)); } pipSig = {}; }
-  let pipLastMsg = '', pipTipNext = 0, pipResizing = 0, pipGrow = null, pipSnz = {}, pipFocus = 0, pipQueue = [], pipEyeNext = 0, pipEyeUntil = 0, pipEyeDone = 0, pipZCount = 0, pipMsg = null, pipMsgNext = 0, pipMsgI = 0;
+  let pipTick = 0, pipLastMsg = '', pipTipNext = 0, pipResizing = 0, pipGrow = null, pipSnz = {}, pipFocus = 0, pipQueue = [], pipEyeNext = 0, pipEyeUntil = 0, pipEyeDone = 0, pipZCount = 0, pipMsg = null, pipMsgNext = 0, pipMsgI = 0;
   // الصلاة اللي وقتها دخل ولسه معلّمتش عليها (لحد 20 دقيقة بعد الأذان وبعدين بتختفي)
   function currentPrayer(now) {
     if (!prayers.length || !pipCfg().pray) return null;
@@ -1236,7 +1257,7 @@
           <div class="cloud" id="pCl" hidden></div>
           <div class="tb"><button id="pMin" title="صغّرها لفقاعة صغيرة"><i>🫧</i><span>فقاعة</span></button><button id="pFoc" title="خبّي كل حاجة وركّز"><i>🎯</i><span>تركيز</span></button><button id="pTheme" title="فاتح / غامق"><i>🌓</i><span>الثيم</span></button><button id="pBack" title="ارجع للصفحة"><i>↩</i><span>الصفحة</span></button><button id="pStop" class="stop" title="وقّف منع القفل"><i>⏹</i><span>وقّف</span></button></div>
           <div class="ptour" id="pTour" hidden></div>
-          <div class="bub" id="pBubW"><div class="bgar" id="pBg"></div><button class="orb" id="pOrb" title="افتح النافذة"><span class="oe" id="pOe"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><g class="lid"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></g></svg><span class="bd" id="pBd" hidden></span></button><div class="bt" id="pBt"></div><button class="seen" id="pSeen" hidden>✓ قريت</button><button class="bth" id="pTheme2" title="فاتح / غامق">🌓</button></div>
+          <div class="bub" id="pBubW"><div class="bgar" id="pBg"></div><button class="orb" id="pOrb" title="افتح النافذة"><span class="oe" id="pOe"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><g class="lid"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></g></svg><span class="bd" id="pBd" hidden></span></button><div class="bt" id="pBt"></div><button class="seen" id="pSeen" hidden title="قريت… شيل الرقم"><span class="sx">✓</span><span class="sl"> قريت</span></button><button class="bth" id="pTheme2" title="فاتح / غامق">🌓</button></div>
           <div class="bcl" id="pBcl" hidden></div>`;
         d.addEventListener('click', e => {
           const id = e.target.closest('button') && e.target.closest('button').id;
