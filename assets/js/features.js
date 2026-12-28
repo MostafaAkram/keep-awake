@@ -24,15 +24,25 @@
   $('fNick').addEventListener('input', updatePreview); $('fName').addEventListener('input', updatePreview);
   // راجل ولا ست + يوم القبض: بيتحفظوا على طول
   const meFem = () => store.get('meG') === 'f';
-  const renderMeG = () => $('fMeG').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.v === (meFem() ? 'f' : 'm')));
-  $('fMeG').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; store.set('meG', b.dataset.v); store.set('profUpd', String(Date.now())); renderMeG(); toast(b.dataset.v === 'f' ? '👑 تمام يا ست الكل' : '👑 تمام يا برنس العالم'); });
+  const G = (m, f) => meFem() ? f : m;
+  const renderMeG = () => { const v = store.get('meG'); $('fMeG').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.v === v)); const c = $('meGAsk'); if (c && v) c.remove(); };
+  $('fMeG').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; store.set('meG', b.dataset.v); store.set('profUpd', String(Date.now())); renderMeG(); toast(b.dataset.v === 'f' ? '👑 تمام يا برنسيسة ❤' : '👑 تمام يا برنس'); });
   renderMeG();
+  // لسه مقولتليش إنت راجل ولا ست؟ نسألك مرة واحدة بلطف
+  function askMeG() {
+    if (store.get('meG') || !store.get('nick') || $('meGAsk')) return;
+    const c = document.createElement('div'); c.id = 'meGAsk'; c.className = 'meg-ask';
+    c.innerHTML = `<b>🙋 أكلّمك إزاي يا ${esc(NICK)}؟</b><span><button data-v="m">👨 راجل</button><button data-v="f">👩 ست</button></span>`;
+    c.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; store.set('meG', b.dataset.v); store.set('profUpd', String(Date.now())); renderMeG(); c.remove(); toast(b.dataset.v === 'f' ? `👑 أهلاً ${hey()}` : `👑 أهلاً ${hey()}`, 4000); });
+    document.body.append(c);
+  }
+  setTimeout(askMeG, 4000);
   const payDays = () => (store.get('payDays') ?? '1,15').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).split(/[^0-9]+/).map(Number).filter(n => n >= 1 && n <= 31);
   $('fPay').value = (store.get('payDays') ?? '1,15').replace(/,/g, '، ');
   $('fPay').addEventListener('input', e => { store.set('payDays', e.target.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).split(/[^0-9]+/).filter(Boolean).join(',')); store.set('profUpd', String(Date.now())); });
   // ألقاب حلوة بتتبدّل
-  const TITLES_M = ['يا برنس العالم', 'يا عم الكون', 'يا بطل مصر', 'يا وحش الكون'], TITLES_F = ['يا ست الكل', 'يا برنسيسة العالم', 'يا وحش الكون', 'يا بطلة مصر'];
-  const hey = seed => { const t = meFem() ? TITLES_F : TITLES_M, all = [`يا ${NICK}`, ...t]; return all[seed != null ? Math.abs(Math.floor(seed / 1000)) % all.length : Math.floor(Math.random() * all.length)]; };
+  const TITLES_M = ['يا أسطى', 'يا برنس', 'يا عالمي', 'يا عم الكون', 'يا معلم', 'يا عمهم', 'يا قائد', 'يا بطل'], TITLES_F = ['يا وحش الكون', 'يا برنسيسة 👑', 'يا أستاذة', 'يا عالمية', 'يا جميلة', 'يا قمرية ❤', 'يا نجمة ⭐', 'يا سكر 🍬', 'يا قمر 🌙'];
+  const hey = seed => { const g = store.get('meG'), t = g === 'f' ? TITLES_F : g === 'm' ? TITLES_M : [], all = [`يا ${NICK}`, ...t]; return all[seed != null ? Math.abs(Math.floor(seed / 1000)) % all.length : Math.floor(Math.random() * all.length)]; };
   const PANES = { me: ['👤', 'إنت', 'اسمك ولقبك وعيد ميلادك… عشان نكلمك بالاسم اللي تحبه'], fam: ['💝', 'العيلة والمناسبات', 'أعياد الميلاد والذكريات… وأنا أفكرك قبلها'], data: ['☁️', 'بياناتك والمزامنة', 'كل حاجة بتتحفظ في Google Drive بتاعك وتلاقيها على أي جهاز'], notif: ['🔔', 'الإشعارات', 'اختار إيه اللي يوصلك وإيه لأ'], pip: ['📌', 'النافذة العائمة', 'اللوحة الصغيرة اللي بتفضل فوق أي برنامج'], hijri: ['🌙', 'الهجري ورمضان والعيد', 'الحساب على طريقة مصر أو السعودية'], look: ['🎨', 'الشكل', 'فاتح ولا غامق، والزينة'], app: ['📲', 'الأبليكيشن', 'التحديثات، الجولة، وتنزيل البرنامج'], cloud: ['☁️', 'احفظ بياناتك', ''] };
   const SAVE_PANES = ['me', 'fam'];
   if (!PANES.prefs) PANES.prefs = PANES.look;
@@ -1046,7 +1056,7 @@
         const st = cpb.stage, sig = `pq-${cpb.k}-${st}-${st === 'urgent' ? cpb.leftMin : ''}`;
         if (bt.dataset.sig !== sig) {
           bt.dataset.sig = sig; if (pipTickAnim) { pipTickAnim.cancel(); pipTickAnim = null; }
-          const q = st === 'adhan' ? `${cpb.name} بيأذّن` : st === 'ask' ? `صليت ${cpb.name}؟` : `⏳ فاضل ${cpb.leftMin} د`;
+          const q = st === 'adhan' ? `${cpb.name} بيأذّن` : st === 'ask' ? `${G('صليت', 'صليتي')} ${cpb.name}؟` : `⏳ فاضل ${cpb.leftMin} د`;
           bt.title = st === 'adhan' ? `${cpb.name} بيأذّن… قوم صلّي 🤍` : st === 'ask' ? `صليت ${cpb.name}؟ لو لسه قوم دلوقتي` : `فاضل ${minsAr(cpb.leftMin)} على ${NEXT_NAME[cpb.k]}… ${cpb.name} لسه ما اتصلاش`;
           const btns = st === 'adhan' ? `<button class="pqy" id="pPGo" title="قايم أصلّي… فكّرني بعد 10 د">🚶</button><button class="pqo" id="pPrayed" title="صليت">✓</button>`
             : st === 'ask' ? `<button class="pqo" id="pPrayed" title="صليت، الحمد لله">✓</button><button class="pqn" id="pPLater" title="لسه… فكّرني بعد 10 دقايق">✗</button>`
@@ -1240,10 +1250,10 @@
   function pipMessage(kind) {
     const now = new Date(), h = now.getHours(), pool = [];
     pool.push(...MSG_ZIKR.map(t => ['📿', t]));
-    pool.push(['💧', 'اشرب بُق مية… جسمك هيشكرك'], ['🧘', 'فرد ضهرك وكتافك… كده أحسن'], ['🚶', 'قوم اتمشى دقيقتين وارجع'], ['😊', 'ابتسم… النهارده هيعدي حلو إن شاء الله'], ['🎯', 'حاجة واحدة بس… خلّصها وبعدين اللي بعدها'], ['📵', 'سيب الموبايل شوية وركّز'], ['🤍', `صليت على النبي النهارده يا ${NICK}؟ ﷺ`], ['🌿', 'خد نفس عميق… واحد… اتنين… تلاتة'], ['💪', 'إنت قدها… كمّل'], ['👀', 'بص لحاجة بعيدة 20 ثانية… عينك هتشكرك'], ['👁️', 'رمّش كذا مرة وحرّك عينك يمين وشمال'], ['🪑', 'اقعد مفرود… ضهرك هيشكرك'], ['🤸', 'قوم اعمل إطالة لإيدك ورقبتك'], ['💧', 'آخر مرة شربت مية إمتى؟'], ['🌬️', 'افتح الشباك شوية وخد هوا'], ['🍎', 'كُل حاجة خفيفة… تفاحة مثلاً'], ['🧴', 'اغسل وشك… هتصحصح'], ['🙏', 'الحمد لله على نعمة الصحة'], ['📞', 'فيه حد وحشك؟ ابعتله رسالة'], ['⏸️', 'خد بريك 5 دقايق… الشغل مش هيطير']);
+    pool.push(['💧', 'اشرب بُق مية… جسمك هيشكرك'], ['🧘', 'فرد ضهرك وكتافك… كده أحسن'], ['🚶', 'قوم اتمشى دقيقتين وارجع'], ['😊', 'ابتسم… النهارده هيعدي حلو إن شاء الله'], ['🎯', 'حاجة واحدة بس… خلّصها وبعدين اللي بعدها'], ['📵', 'سيب الموبايل شوية وركّز'], ['🤍', `${G('صليت', 'صليتي')} على النبي النهارده يا ${NICK}؟ ﷺ`], ['🌿', 'خد نفس عميق… واحد… اتنين… تلاتة'], ['💪', 'إنت قدها… كمّل'], ['👀', 'بص لحاجة بعيدة 20 ثانية… عينك هتشكرك'], ['👁️', 'رمّش كذا مرة وحرّك عينك يمين وشمال'], ['🪑', 'اقعد مفرود… ضهرك هيشكرك'], ['🤸', 'قوم اعمل إطالة لإيدك ورقبتك'], ['💧', 'آخر مرة شربت مية إمتى؟'], ['🌬️', 'افتح الشباك شوية وخد هوا'], ['🍎', 'كُل حاجة خفيفة… تفاحة مثلاً'], ['🧴', 'اغسل وشك… هتصحصح'], ['🙏', 'الحمد لله على نعمة الصحة'], ['📞', 'فيه حد وحشك؟ ابعتله رسالة'], ['⏸️', 'خد بريك 5 دقايق… الشغل مش هيطير']);
     if (h < 11) pool.push(['☀️', `صباح الفل يا ${NICK}… فطرت؟`]);
     pool.push(...pipFunTips(now));
-    pool.push(['👑', meFem() ? `إنتي قدها ${hey()}… كمّلي 💪` : `إنت قدها ${hey()}… كمّل 💪`], ['🌟', `النهارده يومك ${hey()} ✨`]);
+    pool.push(['👑', G(`إنت قدها ${hey()}… كمّل 💪`, `إنتي قدها ${hey()}… كمّلي 💪`)], ['🌟', `النهارده يومك ${hey()} ✨`]);
     if (h >= 23 || h < 3) pool.push(['🌙', 'الوقت اتأخر… متسهرش كتير']);
     if (now.getDay() === 5) pool.push(['📖', 'متنساش سورة الكهف والصلاة على النبي ﷺ']);
     if (now.getDay() === 4 && h >= 18) pool.push(['📖', 'بكرة الجمعة… الكهف بقى 😉']);
@@ -1263,35 +1273,35 @@
   const TUK_TUK = ['متبصليش بعين ردية… بص للي اتدفع فيا 😂', 'العين صابتني ورب العرش نجاني 🧿', 'سيبها على الله… هي كده كده ماشية 🛺', 'ياما دقت على الراس طبول 🥁', 'متنساش الأجرة يا أسطى 😂', 'اصحى للي يغفلك 😂', 'الصبر حلو… بس الكشري أحلى 😂', 'اللي يبصلي يبقى عايز يركب 🚐', 'الدنيا دوّارة… والتوكتوك كمان 🛺', 'كله ماشي… بس على مهله 🐢', 'خليك جدع… الجدعنة مش بتموت 💪', 'متزعلش… بكرة أحلى إن شاء الله 🌤️'];
   function pipFunTips(now) {
     const h = now.getHours(), dw = now.getDay(), out = [];
-    out.push(['💧', 'شربت مية كتير النهارده؟ الكوباية جنبك 😉']);
+    out.push(['💧', G('شربت مية كتير النهارده؟ الكوباية جنبك 😉', 'شربتي مية كتير النهارده؟ الكوباية جنبك 😉')]);
     // الضحى: من بعد الشروق بتلت ساعة لحد قبل الضهر بربع ساعة
-    try { const g = k => (prayers.find(x => x.k === k) || {}).time; const sr = g('Sunrise'), dh = g('Dhuhr'); if (sr && dh && now - sr > 20 * 60000 && dh - now > 15 * 60000) out.push(['📿', 'صليت الضحى؟ ركعتين بس والأجر كبير ☀️']); } catch (e) {}
-    if (h >= 22 || h < 2) out.push(['📖', 'خمس دقايق قرآن قبل النوم… وتنام مرتاح 🤍']);
-    try { const pp = wxData && wxData.daily.precipitation_probability_max; if (pp && pp[0] >= 50) out.push(['☔', `هتمطر النهارده (${pp[0]}%)… خد شمسية ☔`]); else if (pp && pp[1] >= 50 && h >= 17) out.push(['☔', 'بكرة فيه مطر… جهّز الشمسية من دلوقتي ☔']); } catch (e) {}
+    try { const g = k => (prayers.find(x => x.k === k) || {}).time; const sr = g('Sunrise'), dh = g('Dhuhr'); if (sr && dh && now - sr > 20 * 60000 && dh - now > 15 * 60000) out.push(['📿', G('صليت الضحى؟', 'صليتي الضحى؟') + ' ركعتين بس والأجر كبير ☀️']); } catch (e) {}
+    if (h >= 22 || h < 2) out.push(['📖', G('خمس دقايق قرآن قبل النوم… وتنام مرتاح 🤍', 'خمس دقايق قرآن قبل النوم… وتنامي مرتاحة 🤍')]);
+    try { const pp = wxData && wxData.daily.precipitation_probability_max; if (pp && pp[0] >= 50) out.push(['☔', `هتمطر النهارده (${pp[0]}%)… ${G('خد', 'خدي')} شمسية ☔`]); else if (pp && pp[1] >= 50 && h >= 17) out.push(['☔', G('بكرة فيه مطر… جهّز الشمسية من دلوقتي ☔', 'بكرة فيه مطر… جهّزي الشمسية من دلوقتي ☔')]); } catch (e) {}
     try {
       const pd = payDays(), d = now.getDate(), dim = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
       const dist = pd.map(x => { const t = Math.min(x, dim); return t >= d ? t - d : dim - d + Math.min(x, new Date(now.getFullYear(), now.getMonth() + 2, 0).getDate()); });
       const since = pd.map(x => { const t = Math.min(x, dim); return d >= t ? d - t : 99; });
-      if (dist.includes(0)) out.push(['🤑', `النهارده القبض ${hey()} 🤑… متصرفش كله 😂`], ['🤑', 'القبض نزل… افتكر الادخار قبل الصرف 😉']);
-      else if (dist.some(x => x <= 2)) out.push(['💸', 'يوم القبض قرّب… استحمل شوية 😂'], ['💸', 'القبض على الباب… متشتريش حاجة دلوقتي 😂']);
-      else if (since.some(x => x <= 2)) out.push(['💰', 'القبض لسه نازل… متصرفش كله 😂']);
+      if (dist.includes(0)) out.push(['🤑', `النهارده القبض ${hey()} 🤑… ${G('متصرفش', 'متصرفيش')} كله 😂`], ['🤑', 'القبض نزل… افتكر الادخار قبل الصرف 😉']);
+      else if (dist.some(x => x <= 2)) out.push(['💸', G('يوم القبض قرّب… استحمل شوية 😂', 'يوم القبض قرّب… استحملي شوية 😂')], ['💸', G('القبض على الباب… متشتريش حاجة دلوقتي 😂', 'القبض على الباب… متشتريش حاجة دلوقتي يا قمر 😂')]);
+      else if (since.some(x => x <= 2)) out.push(['💰', G('القبض لسه نازل… متصرفش كله 😂', 'القبض لسه نازل… متصرفيش كله 😂')]);
     } catch (e) {}
-    if (h >= 8 && h < 13) out.push(['☕', 'ضربت قهوتك ولا لسه؟ ☕']);
-    if (h >= 13 && h < 18) out.push(['🍝', 'لو قولونك تمام… اضرب طبق كشري 😂']);
-    if (dw === 4 && h >= 12) out.push(['🥳', 'بكرة إجازة بقى… خلّص اللي وراك وروّق 🥳'], ['🥳', 'الخميس يا معلم… الويك إند على الباب 🎉']);
-    if (dw === 5 || dw === 6 || h >= 18) out.push(['🌳', 'فكّر تخرج تغيّر مود… حتى لو مشوار صغير 🚶']);
-    if (h >= 19) out.push(['🎬', 'نزل فيلم جديد؟ افصل شوية واتفرّج 🍿']);
+    if (h >= 8 && h < 13) out.push(['☕', G('ضربت قهوتك ولا لسه؟ ☕', 'شربتي قهوتك ولا لسه يا قمر؟ ☕')]);
+    if (h >= 13 && h < 18) out.push(['🍝', G('لو قولونك تمام… اضرب طبق كشري 😂', 'لو قولونك تمام… اضربي طبق كشري 😂')]);
+    if (dw === 4 && h >= 12) out.push(['🥳', G('بكرة إجازة بقى… خلّص اللي وراك وروّق 🥳', 'بكرة إجازة بقى… خلّصي اللي وراكي وروّقي 🥳')], ['🥳', 'الخميس يا معلم… الويك إند على الباب 🎉']);
+    if (dw === 5 || dw === 6 || h >= 18) out.push(['🌳', G('فكّر تخرج تغيّر مود… حتى لو مشوار صغير 🚶', 'فكّري تخرجي تغيّري مود… حتى لو مشوار صغير 🛍️')]);
+    if (h >= 19) out.push(['🎬', G('نزل فيلم جديد؟ افصل شوية واتفرّج 🍿', 'نزل فيلم جديد؟ افصلي شوية واتفرّجي 🍿')]);
     out.push(...TUK_TUK.map(t => ['🛺', t]));
     try {
       const f = FAM || {};
       if (f.married) {
         const sp = f.spouse || {}, m = sp.g === 'm', n = sp.name || (m ? 'جوزك' : 'مراتك');
-        out.push(['💕', `ابعت لـ${n} كلمة حلوة… هتفرق ${m ? 'معاه' : 'معاها'} 💕`], ['🛒', `اسأل ${n} ${m ? 'محتاج' : 'محتاجة'} حاجة وانت راجع؟`]);
+        out.push(['💕', `${G('ابعت', 'ابعتي')} لـ${n} كلمة حلوة… هتفرق ${m ? 'معاه' : 'معاها'} 💕`], ['🛒', `${G('اسأل', 'اسألي')} ${n} ${m ? 'محتاج' : 'محتاجة'} حاجة ${G('وانت راجع', 'وانتي راجعة')}؟`]);
         const kids = f.kids || [], age = k => k.bday ? Math.floor((now - new Date(k.bday)) / (365.25 * DAYMS)) : null;
-        if (kids.length && kids.length < 3) out.push(['👶', kids.length === 1 ? `مش ناوي تخاوي ${kids[0].name || (kids[0].g === 'g' ? 'بنتك' : 'ابنك')}؟ 😄` : 'مش ناوي تجيب التالت؟ 😄']);
+        if (kids.length && kids.length < 3) out.push(['👶', kids.length === 1 ? `${G('مش ناوي تخاوي', 'مش ناوية تخاوي')} ${kids[0].name || (kids[0].g === 'g' ? 'بنتك' : 'ابنك')}؟ 😄` : G('مش ناوي تجيب التالت؟ 😄', 'مش ناوية تجيبي التالت؟ 😄')]);
         const big = kids.filter(k => age(k) >= 8), small = kids.filter(k => age(k) !== null && age(k) < 8);
-        if (big.length) out.push(['👀', `اطّمن على ${big.length > 1 ? 'العيال' : (big[0].name || (big[0].g === 'g' ? 'بنتك' : 'ابنك'))} وشوف ${big.length > 1 ? 'بيعملوا' : big[0].g === 'g' ? 'بتعمل' : 'بيعمل'} إيه 📱`]);
-        small.forEach(k => { const g = k.g === 'g', nm = k.name || (g ? 'بنتك' : 'ابنك'); out.push(['🍫', `${nm} ${g ? 'مستنياك' : 'مستنيك'}… هات معاك حاجة حلوة وانت راجع 🍫`], ['😘', `بوسة لـ${nm} أول ما تروّح 😘`]); });
+        if (big.length) out.push(['👀', `${G('اطّمن', 'اطّمني')} على ${big.length > 1 ? 'العيال' : (big[0].name || (big[0].g === 'g' ? 'بنتك' : 'ابنك'))} وشوف ${big.length > 1 ? 'بيعملوا' : big[0].g === 'g' ? 'بتعمل' : 'بيعمل'} إيه 📱`]);
+        small.forEach(k => { const g = k.g === 'g', nm = k.name || (g ? 'بنتك' : 'ابنك'); out.push(['🍫', `${nm} ${g ? 'مستنيا' : 'مستني'}${G('ك', 'كي')}… ${G('هات معاك حاجة حلوة وانت راجع', 'هاتي معاكي حاجة حلوة وانتي راجعة')} 🍫`], ['😘', `بوسة لـ${nm} أول ما ${G('تروّح', 'تروّحي')} 😘`]); });
       }
     } catch (e) {}
     return out;
@@ -1351,12 +1361,12 @@
     if (cp) {
       const n = prayedList().length;
       const tally = `<small>${n ? `صليت ${n} من 5 النهارده 🤍` : ''}</small>`;
-      if (cp.stage === 'adhan') html = `<div class="ov-c pray"><div class="ov-i">🕌</div><h3>${cp.name} بيأذّن… حيّ على الصلاة</h3><p>سيب اللي في إيدك شوية… مفيش حاجة أهم من دي 🤍</p><p class="ov-z">${AFTER_ADHAN}</p>
-        <div class="ov-a"><button class="ok" id="pPGo">🚶 قايم أصلّي</button><button id="pPrayed">صليت ✓</button></div>${tally}</div>`;
-      else if (cp.stage === 'ask') html = `<div class="ov-c pray"><div class="ov-i">🤲</div><h3>صليت ${cp.name}؟</h3><p>${cp.round > 1 ? 'لسه فيه وقت… بس متأجلهاش تاني، دقيقتين وترجع 🤍' : 'لو لسه، قوم دلوقتي… الشغل مش هيطير'}</p>
+      if (cp.stage === 'adhan') html = `<div class="ov-c pray"><div class="ov-i">🕌</div><h3>${cp.name} بيأذّن… حيّ على الصلاة</h3><p>${G('سيب اللي في إيدك شوية', 'سيبي اللي في إيدك شوية')}… مفيش حاجة أهم من دي 🤍</p><p class="ov-z">${AFTER_ADHAN}</p>
+        <div class="ov-a"><button class="ok" id="pPGo">🚶 ${G('قايم', 'قايمة')} أصلّي</button><button id="pPrayed">صليت ✓</button></div>${tally}</div>`;
+      else if (cp.stage === 'ask') html = `<div class="ov-c pray"><div class="ov-i">🤲</div><h3>${G('صليت', 'صليتي')} ${cp.name}؟</h3><p>${cp.round > 1 ? G('لسه فيه وقت… بس متأجلهاش تاني، دقيقتين وترجع 🤍', 'لسه فيه وقت… بس متأجليهاش تاني، دقيقتين وترجعي 🤍') : G('لو لسه، قوم دلوقتي… الشغل مش هيطير', 'لو لسه، قومي دلوقتي… الشغل مش هيطير')}</p>
         <div class="ov-a"><button class="ok" id="pPrayed">✓ صليت، الحمد لله</button><button id="pPLater">لسه… فكّرني بعد 10 د</button></div>${tally}</div>`;
-      else html = `<div class="ov-c pray urg"><div class="ov-t">⏳ فاضل ${minsAr(cp.leftMin)} على ${NEXT_NAME[cp.k]}</div><div class="ov-i">🕌</div><h3>${cp.name} لسه ما اتصلاش يا ${NICK}</h3><p>الصلاة أهم من أي شغل… قوم صلّي وارجع كمّل وإنت مرتاح، وربنا يوفّقك ويبارك في وقتك 🤍</p>
-        <div class="ov-a"><button class="ok" id="pPrayed">✓ صليت</button><button id="pPNow">قايم حالاً</button></div>${tally}</div>`;
+      else html = `<div class="ov-c pray urg"><div class="ov-t">⏳ فاضل ${minsAr(cp.leftMin)} على ${NEXT_NAME[cp.k]}</div><div class="ov-i">🕌</div><h3>${cp.name} لسه ما اتصلاش يا ${NICK}</h3><p>${G('الصلاة أهم من أي شغل… قوم صلّي وارجع كمّل وإنت مرتاح، وربنا يوفّقك ويبارك في وقتك 🤍', 'الصلاة أهم من أي شغل… قومي صلّي وارجعي كمّلي وإنتي مرتاحة، وربنا يوفّقك ويبارك في وقتك 🤍')}</p>
+        <div class="ov-a"><button class="ok" id="pPrayed">✓ صليت</button><button id="pPNow">${G('قايم', 'قايمة')} حالاً</button></div>${tally}</div>`;
     } else if (pipEyeUntil) {
       const left = Math.ceil((pipEyeUntil - Date.now()) / 1000);
       html = `<div class="ov-c eye"><div class="ov-i">👀</div><h3>بص لحاجة بعيدة</h3><p>عينك محتاجة راحة… بص على حاجة بعيدة 6 متر</p><div class="ov-n">${left}</div><div class="ov-a"><button id="pEyeSkip">تخطي</button></div></div>`;

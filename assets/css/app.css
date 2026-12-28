@@ -1258,6 +1258,11 @@
   .fp-tip { margin:10px 0 16px; padding:10px 12px; border-radius:12px; background:color-mix(in srgb,#ffb020 12%, var(--soft)); font-size:13px; font-weight:600; }
 
   /* ========= Toast + Confetti ========= */
+  .meg-ask { position:fixed; bottom:86px; left:50%; transform:translateX(-50%); z-index:60; display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:18px; background:var(--card-solid, var(--bg)); border:1px solid var(--line); box-shadow:0 14px 40px rgba(0,0,0,.25); font-size:13.5px; animation:megIn .5s cubic-bezier(.3,1.5,.5,1); white-space:nowrap; }
+  .meg-ask span { display:flex; gap:6px; }
+  .meg-ask button { border:0; font:inherit; font-size:12.5px; font-weight:800; padding:6px 12px; border-radius:999px; cursor:pointer; background:linear-gradient(135deg,#7c74ff,#2ec5c7); color:#fff; }
+  .meg-ask button[data-v="f"] { background:linear-gradient(135deg,#ff7ab6,#ff9f43); }
+  @keyframes megIn { from { opacity:0; transform:translate(-50%,20px); } }
   .toast {
     position:fixed; bottom:24px; left:50%; z-index:20; transform:translate(-50%,120px); opacity:0;
     background:var(--text); color:var(--bg); padding:12px 22px; border-radius:14px; font-weight:700; font-size:15px;
