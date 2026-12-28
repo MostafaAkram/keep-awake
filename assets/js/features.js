@@ -22,6 +22,17 @@
     $('fPrev').innerHTML = greetFor(new Date().getHours(), `<span>${esc(n)}</span>`) + (tmpBday ? `<small>${ageText(tmpBday)}</small>` : '');
   }
   $('fNick').addEventListener('input', updatePreview); $('fName').addEventListener('input', updatePreview);
+  // راجل ولا ست + يوم القبض: بيتحفظوا على طول
+  const meFem = () => store.get('meG') === 'f';
+  const renderMeG = () => $('fMeG').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.v === (meFem() ? 'f' : 'm')));
+  $('fMeG').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; store.set('meG', b.dataset.v); store.set('profUpd', String(Date.now())); renderMeG(); toast(b.dataset.v === 'f' ? '👑 تمام يا ست الكل' : '👑 تمام يا برنس العالم'); });
+  renderMeG();
+  const payDays = () => (store.get('payDays') ?? '1,15').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).split(/[^0-9]+/).map(Number).filter(n => n >= 1 && n <= 31);
+  $('fPay').value = (store.get('payDays') ?? '1,15').replace(/,/g, '، ');
+  $('fPay').addEventListener('input', e => { store.set('payDays', e.target.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).split(/[^0-9]+/).filter(Boolean).join(',')); store.set('profUpd', String(Date.now())); });
+  // ألقاب حلوة بتتبدّل
+  const TITLES_M = ['يا برنس العالم', 'يا عم الكون', 'يا بطل مصر', 'يا وحش الكون'], TITLES_F = ['يا ست الكل', 'يا برنسيسة العالم', 'يا وحش الكون', 'يا بطلة مصر'];
+  const hey = seed => { const t = meFem() ? TITLES_F : TITLES_M, all = [`يا ${NICK}`, ...t]; return all[seed != null ? Math.abs(Math.floor(seed / 1000)) % all.length : Math.floor(Math.random() * all.length)]; };
   const PANES = { me: ['👤', 'إنت', 'اسمك ولقبك وعيد ميلادك… عشان نكلمك بالاسم اللي تحبه'], fam: ['💝', 'العيلة والمناسبات', 'أعياد الميلاد والذكريات… وأنا أفكرك قبلها'], data: ['☁️', 'بياناتك والمزامنة', 'كل حاجة بتتحفظ في Google Drive بتاعك وتلاقيها على أي جهاز'], notif: ['🔔', 'الإشعارات', 'اختار إيه اللي يوصلك وإيه لأ'], pip: ['📌', 'النافذة العائمة', 'اللوحة الصغيرة اللي بتفضل فوق أي برنامج'], hijri: ['🌙', 'الهجري ورمضان والعيد', 'الحساب على طريقة مصر أو السعودية'], look: ['🎨', 'الشكل', 'فاتح ولا غامق، والزينة'], app: ['📲', 'الأبليكيشن', 'التحديثات، الجولة، وتنزيل البرنامج'], cloud: ['☁️', 'احفظ بياناتك', ''] };
   const SAVE_PANES = ['me', 'fam'];
   if (!PANES.prefs) PANES.prefs = PANES.look;
@@ -876,6 +887,7 @@
     .pqt{flex:1;min-width:0;font-size:11px;font-weight:800;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .pq.urgent .pqt{background:linear-gradient(135deg,#ff9f43,#ff5e7e);-webkit-background-clip:text;background-clip:text;color:transparent;animation:hotp 1.4s ease-in-out infinite}
     .pq.fb .pqt{color:#1fa67a}
+    .pq.eye .pqt b{display:inline!important;font-size:inherit!important;font-variant-numeric:tabular-nums;color:#2ec5c7}
     .pqb{display:flex;gap:3px;flex-shrink:0;padding:2px}
     .pqb button{width:22px;height:22px;border:0;border-radius:50%;font:inherit;font-size:11.5px;font-weight:900;cursor:pointer;display:grid;place-items:center;padding:0;transition:transform .15s}
     .pqb button:hover{transform:scale(1.12)}
@@ -1025,7 +1037,7 @@
       bt.title = bi.join('\n');
       // سؤال الصلاة في الفقاعة نفسها: ✓ صليت / ✗ فكّرني بعد 10 / 🚶 قايم أصلّي
       let cpb = null; try { cpb = currentPrayer(now); } catch (e) {}
-      const due = !cpb && pipDue();
+      const due = !cpb && (pipEyeUntil || pipDue());
       $p('pSeen').hidden = !bi.length || !!cpb || !!due || pipPrayFb > Date.now();
       $p('pBubW').classList.toggle('call', !!(cpb || due));
       if (pipPrayFb > Date.now()) {
@@ -1038,9 +1050,14 @@
           bt.title = st === 'adhan' ? `${cpb.name} بيأذّن… قوم صلّي 🤍` : st === 'ask' ? `صليت ${cpb.name}؟ لو لسه قوم دلوقتي` : `فاضل ${minsAr(cpb.leftMin)} على ${NEXT_NAME[cpb.k]}… ${cpb.name} لسه ما اتصلاش`;
           const btns = st === 'adhan' ? `<button class="pqy" id="pPGo" title="قايم أصلّي… فكّرني بعد 10 د">🚶</button><button class="pqo" id="pPrayed" title="صليت">✓</button>`
             : st === 'ask' ? `<button class="pqo" id="pPrayed" title="صليت، الحمد لله">✓</button><button class="pqn" id="pPLater" title="لسه… فكّرني بعد 10 دقايق">✗</button>`
-            : `<button class="pqo" id="pPrayed" title="صليت">✓</button><button class="pqy" id="pPNow" title="قايم حالاً">🚶</button>`;
+            : `<button class="pqo" id="pPrayed" title="صليت">✓</button><button class="pqy" id="pOpen" title="افتح النافذة… وبعدها ترجع فقاعة">↗</button>`;
           bt.innerHTML = `<div class="pq ${st}"><span class="pqt">${q}</span><span class="pqb">${btns}</span></div>`;
         }
+      } else if (pipEyeUntil) {
+        const left = Math.max(0, Math.ceil((pipEyeUntil - Date.now()) / 1000)), sig = 'eq';
+        if (bt.dataset.sig !== sig) { bt.dataset.sig = sig; if (pipTickAnim) { pipTickAnim.cancel(); pipTickAnim = null; } bt.title = 'بص لحاجة بعيدة 6 متر… عينك محتاجة راحة';
+          bt.innerHTML = `<div class="pq eye"><span class="pqt">👀 <b class="eqn">${left}</b> ث… بص بعيد</span><span class="pqb"><button class="pqy" id="pOpen" title="افتح النافذة">↗</button><button class="pqn" id="pEyeSkip" title="تخطي">✗</button></span></div>`; }
+        else { const n = bt.querySelector('.eqn'); if (n) n.textContent = left; }
       } else if (pipDue()) {
         const t = pipDue(), sig = 'rq-' + t.id;
         if (bt.dataset.sig !== sig) {
@@ -1226,6 +1243,7 @@
     pool.push(['💧', 'اشرب بُق مية… جسمك هيشكرك'], ['🧘', 'فرد ضهرك وكتافك… كده أحسن'], ['🚶', 'قوم اتمشى دقيقتين وارجع'], ['😊', 'ابتسم… النهارده هيعدي حلو إن شاء الله'], ['🎯', 'حاجة واحدة بس… خلّصها وبعدين اللي بعدها'], ['📵', 'سيب الموبايل شوية وركّز'], ['🤍', `صليت على النبي النهارده يا ${NICK}؟ ﷺ`], ['🌿', 'خد نفس عميق… واحد… اتنين… تلاتة'], ['💪', 'إنت قدها… كمّل'], ['👀', 'بص لحاجة بعيدة 20 ثانية… عينك هتشكرك'], ['👁️', 'رمّش كذا مرة وحرّك عينك يمين وشمال'], ['🪑', 'اقعد مفرود… ضهرك هيشكرك'], ['🤸', 'قوم اعمل إطالة لإيدك ورقبتك'], ['💧', 'آخر مرة شربت مية إمتى؟'], ['🌬️', 'افتح الشباك شوية وخد هوا'], ['🍎', 'كُل حاجة خفيفة… تفاحة مثلاً'], ['🧴', 'اغسل وشك… هتصحصح'], ['🙏', 'الحمد لله على نعمة الصحة'], ['📞', 'فيه حد وحشك؟ ابعتله رسالة'], ['⏸️', 'خد بريك 5 دقايق… الشغل مش هيطير']);
     if (h < 11) pool.push(['☀️', `صباح الفل يا ${NICK}… فطرت؟`]);
     pool.push(...pipFunTips(now));
+    pool.push(['👑', meFem() ? `إنتي قدها ${hey()}… كمّلي 💪` : `إنت قدها ${hey()}… كمّل 💪`], ['🌟', `النهارده يومك ${hey()} ✨`]);
     if (h >= 23 || h < 3) pool.push(['🌙', 'الوقت اتأخر… متسهرش كتير']);
     if (now.getDay() === 5) pool.push(['📖', 'متنساش سورة الكهف والصلاة على النبي ﷺ']);
     if (now.getDay() === 4 && h >= 18) pool.push(['📖', 'بكرة الجمعة… الكهف بقى 😉']);
@@ -1246,6 +1264,18 @@
   function pipFunTips(now) {
     const h = now.getHours(), dw = now.getDay(), out = [];
     out.push(['💧', 'شربت مية كتير النهارده؟ الكوباية جنبك 😉']);
+    // الضحى: من بعد الشروق بتلت ساعة لحد قبل الضهر بربع ساعة
+    try { const g = k => (prayers.find(x => x.k === k) || {}).time; const sr = g('Sunrise'), dh = g('Dhuhr'); if (sr && dh && now - sr > 20 * 60000 && dh - now > 15 * 60000) out.push(['📿', 'صليت الضحى؟ ركعتين بس والأجر كبير ☀️']); } catch (e) {}
+    if (h >= 22 || h < 2) out.push(['📖', 'خمس دقايق قرآن قبل النوم… وتنام مرتاح 🤍']);
+    try { const pp = wxData && wxData.daily.precipitation_probability_max; if (pp && pp[0] >= 50) out.push(['☔', `هتمطر النهارده (${pp[0]}%)… خد شمسية ☔`]); else if (pp && pp[1] >= 50 && h >= 17) out.push(['☔', 'بكرة فيه مطر… جهّز الشمسية من دلوقتي ☔']); } catch (e) {}
+    try {
+      const pd = payDays(), d = now.getDate(), dim = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+      const dist = pd.map(x => { const t = Math.min(x, dim); return t >= d ? t - d : dim - d + Math.min(x, new Date(now.getFullYear(), now.getMonth() + 2, 0).getDate()); });
+      const since = pd.map(x => { const t = Math.min(x, dim); return d >= t ? d - t : 99; });
+      if (dist.includes(0)) out.push(['🤑', `النهارده القبض ${hey()} 🤑… متصرفش كله 😂`], ['🤑', 'القبض نزل… افتكر الادخار قبل الصرف 😉']);
+      else if (dist.some(x => x <= 2)) out.push(['💸', 'يوم القبض قرّب… استحمل شوية 😂'], ['💸', 'القبض على الباب… متشتريش حاجة دلوقتي 😂']);
+      else if (since.some(x => x <= 2)) out.push(['💰', 'القبض لسه نازل… متصرفش كله 😂']);
+    } catch (e) {}
     if (h >= 8 && h < 13) out.push(['☕', 'ضربت قهوتك ولا لسه؟ ☕']);
     if (h >= 13 && h < 18) out.push(['🍝', 'لو قولونك تمام… اضرب طبق كشري 😂']);
     if (dw === 4 && h >= 12) out.push(['🥳', 'بكرة إجازة بقى… خلّص اللي وراك وروّق 🥳'], ['🥳', 'الخميس يا معلم… الويك إند على الباب 🎉']);
@@ -1270,7 +1300,7 @@
   const pipDue = () => { try { return tasks.find(t => !t.done && alerts.includes(t.id) && !(t.snoozeAt > Date.now())) || null; } catch (e) { return null; } };
   function remAct(t, act) {
     alerts = alerts.filter(x => x !== t.id);
-    if (act === 'done') { if (t.repeat && t.when) { t.when = nextOcc(t, Math.max(Date.now(), t.when)); t.fired = false; t.snoozeAt = null; } else { t.done = true; t.doneAt = Date.now(); } toast(`✅ عاش يا ${NICK}`); }
+    if (act === 'done') { if (t.repeat && t.when) { t.when = nextOcc(t, Math.max(Date.now(), t.when)); t.fired = false; t.snoozeAt = null; } else { t.done = true; t.doneAt = Date.now(); } toast(`✅ عاش ${hey()}`); }
     else { t.snoozeAt = Date.now() + 10 * 60000; toast('⏰ هفكرك بعد 10 دقايق'); }
     t.upd = Date.now(); saveTasks(); renderTasks(); try { renderRemBar(); } catch (e) {}
     pipSig.alert = null;
@@ -1278,7 +1308,7 @@
   // فتحتها من الفقاعة عشان تاخد أكشن؟ بعد ما تخلص نرجّعك للفقاعة بنفس مقاسها
   let pipRet = false;
   function pipBackToBub() { if (!pipRet || pipBubble || !pipWin) return; pipRet = false; pipWin.setTimeout(() => { if (pipWin && !pipBubble) pipSetBubble(true, true); }, 900); }
-  const pipHasAction = now => { try { return !!(currentPrayer(now) || pipDue()); } catch (e) { return false; } };
+  const pipHasAction = now => { try { return !!(currentPrayer(now) || pipDue() || pipEyeUntil); } catch (e) { return false; } };
   function pipExtras(d, $p, now, cfg, bub) {
     // راحة العين
     if (cfg.eye && active) {
@@ -1330,8 +1360,8 @@
     } else if (pipEyeUntil) {
       const left = Math.ceil((pipEyeUntil - Date.now()) / 1000);
       html = `<div class="ov-c eye"><div class="ov-i">👀</div><h3>بص لحاجة بعيدة</h3><p>عينك محتاجة راحة… بص على حاجة بعيدة 6 متر</p><div class="ov-n">${left}</div><div class="ov-a"><button id="pEyeSkip">تخطي</button></div></div>`;
-    } else if (pipEyeDone && Date.now() - pipEyeDone < 2500) {
-      html = `<div class="ov-c eye"><div class="ov-i">👏</div><h3>عاش! نرجع للشغل</h3></div>`;
+    } else if (pipEyeDone && (Date.now() - pipEyeDone < 2500 || (pipRet && Date.now() - pipEyeDone < 60000))) {
+      html = `<div class="ov-c eye"><div class="ov-i">👏</div><h3>عاش ${hey(pipEyeDone)}! نرجع للشغل</h3>${pipRet ? '<div class="ov-a"><button class="ok" id="pBackBub">🫧 رجّعني للفقاعة</button></div>' : ''}</div>`;
     }
     const key = html.replace(/<div class="ov-n">\d+<\/div>/, '');
     if (pipSig.ov !== key) { pipSig.ov = key; ov.hidden = !html; ov.innerHTML = html; }
@@ -1349,7 +1379,9 @@
     if (id === 'pTheme' || id === 'pTheme2') { const c = pipCfg(), cur = (c.theme === 'auto' ? root.dataset.theme : c.theme); setPipCfg('theme', cur === 'light' ? 'dark' : 'light'); return true; }
     if (id === 'pTourN') { pipTourStep(pipTourI + 1); return true; }
     if (id === 'pTourS') { pipTourStep(99); return true; }
-    if (id === 'pPrayed') { const cp = currentPrayer(new Date()); if (cp) { markPrayed(cp.k); toast(`🤍 تقبّل الله يا ${NICK}`); pipFbTxt = '🤍 تقبّل الله'; if (pipBubble) pipPrayFb = Date.now() + 3500; } pipBackToBub(); pipRender(); return true; }
+    if (id === 'pPrayed') { const cp = currentPrayer(new Date()); if (cp) { markPrayed(cp.k); toast(`🤍 تقبّل الله ${hey()}`); pipFbTxt = '🤍 تقبّل الله'; if (pipBubble) pipPrayFb = Date.now() + 3500; } pipBackToBub(); pipRender(); return true; }
+    if (id === 'pOpen') { pipRet = true; pipSetBubble(false, true); return true; }
+    if (id === 'pBackBub') { pipRet = false; pipSetBubble(true, true); return true; }
     if (id === 'pRd' || id === 'pRs') { const t = pipDue(); if (t) { remAct(t, id === 'pRd' ? 'done' : 'snz'); pipFbTxt = id === 'pRd' ? '👌 عاش' : '⏰ بعد 10 د'; if (pipBubble) pipPrayFb = Date.now() + 2500; } pipBackToBub(); pipRender(); return true; }
     if (id === 'pPLater' || id === 'pPGo' || id === 'pPNow') { pipBackToBub(); const cp = currentPrayer(new Date()); if (cp) { praySnooze(cp.k, id === 'pPNow' ? Math.min(5, Math.max(1, cp.leftMin - 3)) : Math.min(10, Math.max(1, cp.leftMin - 15)) || 10, true); if (id === 'pPGo') toast(`🤍 ربنا يتقبّل… هسألك بعد 10 دقايق`); } pipRender(); return true; }
     if (id === 'pEyeSkip') { pipBackToBub(); pipEyeUntil = 0; pipEyeNext = Date.now() + 20 * 60000; pipSig.ov = null; pipRender(); return true; }
