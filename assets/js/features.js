@@ -983,12 +983,24 @@
       const strip = pipWin.innerHeight < 130, bt = $p('pBt');
       bt.title = bi.join('\n');
       if (strip && bi.length) {
-        if (!bt.matches(':hover')) pipTick = (Math.floor(Date.now() / 4500)) % bi.length;
-        const item = bi[pipTick % bi.length], sig = item + '|' + bi.length;
-        if (bt.dataset.sig !== sig) {
-          bt.dataset.sig = sig;
-          bt.innerHTML = `<span class="tkw"><span class="tk">${esc(item)}</span></span>${bi.length > 1 ? `<i class="tkn">${pipTick % bi.length + 1}/${bi.length}</i>` : ''}`;
-          pipWin.setTimeout(() => { const t = bt.querySelector('.tk'), w = bt.querySelector('.tkw'); if (t && w && t.scrollWidth > w.clientWidth + 2) { t.style.setProperty('--mq', `${t.scrollWidth - w.clientWidth + 12}px`); t.style.animation = `mq ${Math.max(3, t.scrollWidth / 45)}s linear .6s infinite alternate`; t.classList.add('run'); } }, 60);
+        const hov = bt.matches(':hover');
+        if (hov) { pipTickUntil = Math.max(pipTickUntil, Date.now() + 1500); if (pipTickAnim) pipTickAnim.pause(); }
+        else if (pipTickAnim && pipTickAnim.playState === 'paused') pipTickAnim.play();
+        if (!hov && Date.now() >= pipTickUntil && bi.length > 1 && bt.dataset.sig) pipTick = (pipTick + 1) % bi.length;
+        const item = bi[pipTick % bi.length], sig = item.replace(/\d+ د/, '') + '|' + bi.length + '|' + (pipTick % bi.length);
+        if (bt.dataset.sig !== sig || (!hov && Date.now() >= pipTickUntil)) {
+          const same = bt.dataset.sig === sig; bt.dataset.sig = sig;
+          if (!same) bt.innerHTML = `<span class="tkw"><span class="tk">${esc(item)}</span></span>${bi.length > 1 ? `<i class="tkn">${pipTick % bi.length + 1}/${bi.length}</i>` : ''}`;
+          else { const t = bt.querySelector('.tk'); if (t) t.textContent = item; }
+          pipTickUntil = Date.now() + 4500; if (pipTickAnim) { pipTickAnim.cancel(); pipTickAnim = null; }
+          // الكلام الطويل: يستنى ثانية، يمشي ببطء (28 بكسل في الثانية) لحد آخره، يستنى ثانيتين، وبعدين اللي بعده
+          pipWin.setTimeout(() => {
+            const t = bt.querySelector('.tk'), w = bt.querySelector('.tkw'); if (!t || !w) return;
+            const dist = t.scrollWidth - w.clientWidth + 14; if (dist <= 4) return;
+            const run = dist / 28, hold1 = 1.2, hold2 = 2, dur = hold1 + run + hold2;
+            pipTickAnim = t.animate([{ transform: 'translateX(0)', offset: 0 }, { transform: 'translateX(0)', offset: hold1 / dur }, { transform: `translateX(${dist}px)`, offset: (hold1 + run) / dur }, { transform: `translateX(${dist}px)`, offset: 1 }], { duration: dur * 1000, easing: 'linear', iterations: bi.length > 1 ? 1 : Infinity });
+            pipTickUntil = Date.now() + dur * 1000 + 300;
+          }, 80);
         }
       } else if (bt.dataset.sig !== 'full' + bi.join() + (bi.length ? '' : now.getMinutes())) {
         bt.dataset.sig = 'full' + bi.join() + (bi.length ? '' : now.getMinutes());
@@ -1111,7 +1123,7 @@
   const prayedKey = () => 'prayed-' + dayKey(new Date());
   const prayedList = () => { try { return JSON.parse(store.get(prayedKey()) || '[]'); } catch (e) { return []; } };
   function markPrayed(k) { const l = prayedList(); if (!l.includes(k)) { l.push(k); store.set(prayedKey(), JSON.stringify(l)); } pipSig = {}; }
-  let pipTick = 0, pipLastMsg = '', pipTipNext = 0, pipResizing = 0, pipGrow = null, pipSnz = {}, pipFocus = 0, pipQueue = [], pipEyeNext = 0, pipEyeUntil = 0, pipEyeDone = 0, pipZCount = 0, pipMsg = null, pipMsgNext = 0, pipMsgI = 0;
+  let pipTick = 0, pipTickUntil = 0, pipTickAnim = null, pipLastMsg = '', pipTipNext = 0, pipResizing = 0, pipGrow = null, pipSnz = {}, pipFocus = 0, pipQueue = [], pipEyeNext = 0, pipEyeUntil = 0, pipEyeDone = 0, pipZCount = 0, pipMsg = null, pipMsgNext = 0, pipMsgI = 0;
   // الصلاة اللي وقتها دخل ولسه معلّمتش عليها (لحد 20 دقيقة بعد الأذان وبعدين بتختفي)
   function currentPrayer(now) {
     if (!prayers.length || !pipCfg().pray) return null;
