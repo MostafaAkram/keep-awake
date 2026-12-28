@@ -744,7 +744,7 @@
   const pipSeen = () => { try { return JSON.parse(store.get(pipSeenKey()) || '[]'); } catch (e) { return []; } };
   function pipBadgeAll() {
     const now = new Date(), dk = dayKey(now), items = [];
-    try { const cp = currentPrayer(now); if (cp) items.push({ k: 'cp-' + cp.k + dk, t: `🕌 صليت ${cp.name}؟` }); } catch (e) {}
+    try { const cp = currentPrayer(now); if (cp) items.push({ k: `cp-${cp.k}-${cp.stage}${cp.round}-${dk}`, t: cp.stage === 'adhan' ? `🕌 ${cp.name} بيأذّن… قوم صلّي` : cp.stage === 'urgent' ? `⏳ فاضل ${cp.leftMin} د… لسه ${cp.name}` : `🕌 صليت ${cp.name}؟` }); } catch (e) {}
     try { const P = prayers.length && nextPrayerInfo(now); if (P) { const m = Math.round((P.next.time - now) / 60000); if (m <= 15 && m >= 0) { let inR = false; try { inR = ramadanInfo().inRam; } catch (e) {} items.push({ k: 'pn-' + P.next.k + dk, t: inR && P.next.k === 'Maghrib' ? `🍽️ الفطار بعد ${m} د` : `${P.next.icon} ${P.next.name} بعد ${m} د` }); } } } catch (e) {}
     if (pipFocus) return items.filter(x => x.k.startsWith('cp-'));
     try { tasks.filter(t => !t.done).forEach(t => { const w = nextTime(t); if (alerts.includes(t.id) || isLate(t)) items.push({ k: 't-' + t.id + '-' + t.when, t: '🔔 ' + t.title }); else if (w !== Infinity && w - now <= 30 * 60000 && w > +now) items.push({ k: 't-' + t.id + '-' + w, t: `⏰ ${t.title} بعد ${Math.round((w - now) / 60000)} د` }); }); } catch (e) {}
@@ -884,6 +884,10 @@
     body.light .ov{background:rgba(240,240,255,.6)}
     .ov-c{width:100%;text-align:center;border-radius:20px;padding:18px 14px;background:var(--card);border:1px solid var(--line);box-shadow:0 18px 40px rgba(0,0,0,.3)}
     .ov-c.pray{background:linear-gradient(170deg,rgba(31,166,122,.25),var(--card) 60%)}
+    .ov-c.urg{background:linear-gradient(170deg,rgba(255,159,67,.3),rgba(31,166,122,.18) 45%,var(--card) 80%);border-color:rgba(255,159,67,.55);animation:urgP 2.4s ease-in-out infinite}
+    @keyframes urgP{50%{box-shadow:0 0 0 6px rgba(255,159,67,.18),0 18px 40px rgba(0,0,0,.3)}}
+    .ov-c.urg h3{font-size:17px}.ov-c.urg p{color:var(--tx);font-weight:600}
+    .ov-t{display:inline-block;font-size:12px;font-weight:800;padding:4px 12px;border-radius:999px;background:linear-gradient(135deg,#ff9f43,#ff5e7e);color:#fff}
     .ov-c.eye{background:linear-gradient(170deg,rgba(46,197,199,.22),var(--card) 60%)}
     .ov-i{font-size:40px;animation:fl 3s ease-in-out infinite}@keyframes fl{50%{transform:translateY(-5px)}}
     .ov-c h3{font-size:16px;margin:6px 0}.ov-c p{font-size:11.5px;line-height:1.8;color:var(--mu)}.ov-z{font-weight:600;color:var(--tx)!important}
@@ -1146,13 +1150,32 @@
   function markPrayed(k) { const l = prayedList(); if (!l.includes(k)) { l.push(k); store.set(prayedKey(), JSON.stringify(l)); } pipSig = {}; }
   let pipCloudAnim = null, pipTick = 0, pipTickUntil = 0, pipTickAnim = null, pipLastMsg = '', pipTipNext = 0, pipResizing = 0, pipGrow = null, pipSnz = {}, pipFocus = 0, pipQueue = [], pipEyeNext = 0, pipEyeUntil = 0, pipEyeDone = 0, pipZCount = 0, pipMsg = null, pipMsgNext = 0, pipMsgI = 0;
   // الصلاة اللي وقتها دخل ولسه معلّمتش عليها (لحد 20 دقيقة بعد الأذان وبعدين بتختفي)
+  // حالة كل صلاة النهارده: أجّلتها لإمتى، وردّيت على الأذان ولا لأ، واتبعتلك التنبيه الأخير ولا لأ
+  const praySt = () => { let o = null; try { o = JSON.parse(store.get('praySt') || 'null'); } catch (e) {} if (!o || o.d !== dayKey(new Date())) o = { d: dayKey(new Date()), snz: {}, asked: {}, urg: {}, n: {} }; return o; };
+  const praySave = o => store.set('praySt', JSON.stringify(o));
+  // آخر وقت كل صلاة: الفجر للشروق، والظهر للعصر… والعشا لنص الليل
+  function prayDeadline(p) {
+    const g = k => (prayers.find(x => x.k === k) || {}).time;
+    if (p.k === 'Fajr') return g('Sunrise');
+    if (p.k === 'Dhuhr') return g('Asr');
+    if (p.k === 'Asr') return g('Maghrib');
+    if (p.k === 'Maghrib') return g('Isha');
+    if (p.k === 'Isha') { const m = g('Maghrib'), f = g('Fajr'); return m && f ? new Date((+m + +f + DAYMS) / 2) : new Date(+p.time + 4 * 3600e3); }
+  }
+  const minsAr = m => m <= 1 ? 'دقيقة' : m === 2 ? 'دقيقتين' : m <= 10 ? `${m} دقايق` : `${m} دقيقة`;
+  const NEXT_NAME = { Fajr: 'الشروق', Dhuhr: 'العصر', Asr: 'المغرب', Maghrib: 'العشا', Isha: 'نص الليل' };
   function currentPrayer(now) {
     if (!prayers.length || !pipCfg().pray) return null;
-    const done = prayedList();
-    const p = prayers.filter(x => x.k !== 'Sunrise' && x.time <= now && now - x.time < 20 * 60000).pop();
-    if (!p || done.includes(p.k) || (pipSnz[p.k] && pipSnz[p.k] > +now)) return null;
-    return p;
+    const done = prayedList(), st = praySt();
+    const p = prayers.filter(x => x.k !== 'Sunrise' && x.time <= now && (prayDeadline(x) || 0) > now).pop();
+    if (!p || done.includes(p.k)) return null;
+    const dl = prayDeadline(p), leftMin = Math.max(0, Math.round((dl - now) / 60000));
+    const stage = leftMin <= 15 ? 'urgent' : st.asked[p.k] ? 'ask' : 'adhan';
+    if (stage === 'urgent' && !st.urg[p.k]) { st.urg[p.k] = 1; delete st.snz[p.k]; praySave(st); try { notify('adhan', `⏳ فاضل ${minsAr(leftMin)} على ${NEXT_NAME[p.k]}`, `${p.name} لسه ما اتصلاش… قوم صلّي وارجع كمّل 🤍`, { sticky: true, tag: 'pray-late' }); } catch (e) {} }
+    if (st.snz[p.k] && st.snz[p.k] > +now) return null;
+    return { ...p, stage, leftMin, round: st.n[p.k] || 0 };
   }
+  function praySnooze(k, min, asked) { const st = praySt(); st.snz[k] = Date.now() + min * 60000; if (asked) st.asked[k] = 1; st.n[k] = (st.n[k] || 0) + 1; praySave(st); pipSig.ov = null; }
   const AFTER_ADHAN = 'اللهم رب هذه الدعوة التامة والصلاة القائمة، آتِ محمداً الوسيلة والفضيلة، وابعثه المقام المحمود الذي وعدته';
   const MSG_ZIKR = ['اللهم صلِّ وسلم وبارك على سيدنا محمد ﷺ', 'صلّي على النبي ﷺ… عشر مرات وخد عشر حسنات', 'سبحان الله وبحمده 🤍', 'الحمد لله على كل حال', 'أستغفر الله وأتوب إليه', 'لا حول ولا قوة إلا بالله', 'اللهم صلِّ وسلم على نبينا محمد ﷺ', 'لا إله إلا الله وحده لا شريك له', 'سبحان الله العظيم', 'حسبي الله لا إله إلا هو عليه توكلت', 'يا حي يا قيوم برحمتك أستغيث', 'ربنا آتنا في الدنيا حسنة وفي الآخرة حسنة'];
   function pipMessage(kind) {
@@ -1216,8 +1239,13 @@
     let html = '';
     if (cp) {
       const n = prayedList().length;
-      html = `<div class="ov-c pray"><div class="ov-i">🕌</div><h3>حان وقت صلاة ${cp.name}</h3><p class="ov-z">${AFTER_ADHAN}</p>
-        <div class="ov-a"><button class="ok" id="pPrayed">صليت ✓</button><button id="pPLater">بعد 10 دقايق</button></div><small>${n ? `صليت ${n} من 5 النهارده 🤍` : ''}</small></div>`;
+      const tally = `<small>${n ? `صليت ${n} من 5 النهارده 🤍` : ''}</small>`;
+      if (cp.stage === 'adhan') html = `<div class="ov-c pray"><div class="ov-i">🕌</div><h3>${cp.name} بيأذّن… حيّ على الصلاة</h3><p>سيب اللي في إيدك شوية… مفيش حاجة أهم من دي 🤍</p><p class="ov-z">${AFTER_ADHAN}</p>
+        <div class="ov-a"><button class="ok" id="pPGo">🚶 قايم أصلّي</button><button id="pPrayed">صليت ✓</button></div>${tally}</div>`;
+      else if (cp.stage === 'ask') html = `<div class="ov-c pray"><div class="ov-i">🤲</div><h3>صليت ${cp.name}؟</h3><p>${cp.round > 1 ? 'لسه فيه وقت… بس متأجلهاش تاني، دقيقتين وترجع 🤍' : 'لو لسه، قوم دلوقتي… الشغل مش هيطير'}</p>
+        <div class="ov-a"><button class="ok" id="pPrayed">✓ صليت، الحمد لله</button><button id="pPLater">لسه… فكّرني بعد 10 د</button></div>${tally}</div>`;
+      else html = `<div class="ov-c pray urg"><div class="ov-t">⏳ فاضل ${minsAr(cp.leftMin)} على ${NEXT_NAME[cp.k]}</div><div class="ov-i">🕌</div><h3>${cp.name} لسه ما اتصلاش يا ${NICK}</h3><p>الصلاة أهم من أي شغل… قوم صلّي وارجع كمّل وإنت مرتاح، وربنا يوفّقك ويبارك في وقتك 🤍</p>
+        <div class="ov-a"><button class="ok" id="pPrayed">✓ صليت</button><button id="pPNow">قايم حالاً</button></div>${tally}</div>`;
     } else if (pipEyeUntil) {
       const left = Math.ceil((pipEyeUntil - Date.now()) / 1000);
       html = `<div class="ov-c eye"><div class="ov-i">👀</div><h3>بص لحاجة بعيدة</h3><p>عينك محتاجة راحة… بص على حاجة بعيدة 6 متر</p><div class="ov-n">${left}</div><div class="ov-a"><button id="pEyeSkip">تخطي</button></div></div>`;
@@ -1241,7 +1269,7 @@
     if (id === 'pTourN') { pipTourStep(pipTourI + 1); return true; }
     if (id === 'pTourS') { pipTourStep(99); return true; }
     if (id === 'pPrayed') { const cp = currentPrayer(new Date()); if (cp) { markPrayed(cp.k); toast(`🤍 تقبّل الله يا ${NICK}`); } pipRender(); return true; }
-    if (id === 'pPLater') { const cp = currentPrayer(new Date()); if (cp) pipSnz[cp.k] = Date.now() + 10 * 60000; pipSig.ov = null; pipRender(); return true; }
+    if (id === 'pPLater' || id === 'pPGo' || id === 'pPNow') { const cp = currentPrayer(new Date()); if (cp) { praySnooze(cp.k, id === 'pPNow' ? Math.min(5, Math.max(1, cp.leftMin - 3)) : Math.min(10, Math.max(1, cp.leftMin - 15)) || 10, true); if (id === 'pPGo') toast(`🤍 ربنا يتقبّل… هسألك بعد 10 دقايق`); } pipRender(); return true; }
     if (id === 'pEyeSkip') { pipEyeUntil = 0; pipEyeNext = Date.now() + 20 * 60000; pipSig.ov = null; pipRender(); return true; }
     if (id === 'pFoc') {
       pipFocus = pipFocus ? 0 : Date.now(); if (pipFocus) pipMsg = null;
