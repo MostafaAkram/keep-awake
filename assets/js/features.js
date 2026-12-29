@@ -1089,7 +1089,7 @@
       } else if (pipEyeUntil) {
         const left = Math.max(0, Math.ceil((pipEyeUntil - Date.now()) / 1000)), sig = 'eq';
         if (bt.dataset.sig !== sig) { bt.dataset.sig = sig; if (pipTickAnim) { pipTickAnim.cancel(); pipTickAnim = null; } bt.title = 'بص لحاجة بعيدة 6 متر… عينك محتاجة راحة';
-          bt.innerHTML = `<div class="pq eye"><span class="pqt">👀 <b class="eqn">${left}</b> ث… بص بعيد</span><span class="pqb"><button class="pqy" id="pOpen" title="افتح النافذة">↗</button><button class="pqn" id="pEyeSkip" title="تخطي">✗</button></span></div>`; }
+          bt.innerHTML = `<div class="pq eye"><span class="pqt"><span class="mq">👀 <b class="eqn">${left}</b> ث… ${G('بص', 'بصي')} لحاجة بعيدة ${G('وريّح', 'وريّحي')} عينك 🌿</span></span><span class="pqb"><button class="pqy" id="pOpen" title="افتح النافذة">↗</button><button class="pqn" id="pEyeSkip" title="تخطي">✗</button></span></div>`; pipMarq(bt); }
         else { const n = bt.querySelector('.eqn'); if (n) n.textContent = left; }
       } else if (pipDue()) {
         const t = pipDue(), sig = 'rq-' + t.id;
