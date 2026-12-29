@@ -1310,7 +1310,7 @@
         if (kids.length && kids.length < 3) out.push(['👶', kids.length === 1 ? `${G('مش ناوي تخاوي', 'مش ناوية تخاوي')} ${kids[0].name || (kids[0].g === 'g' ? 'بنتك' : 'ابنك')}؟ 😄` : G('مش ناوي تجيب التالت؟ 😄', 'مش ناوية تجيبي التالت؟ 😄')]);
         const big = kids.filter(k => age(k) >= 8), small = kids.filter(k => age(k) !== null && age(k) < 8);
         if (big.length) out.push(['👀', `${G('اطّمن', 'اطّمني')} على ${big.length > 1 ? 'العيال' : (big[0].name || (big[0].g === 'g' ? 'بنتك' : 'ابنك'))} وشوف ${big.length > 1 ? 'بيعملوا' : big[0].g === 'g' ? 'بتعمل' : 'بيعمل'} إيه 📱`]);
-        small.forEach(k => { const g = k.g === 'g', nm = k.name || (g ? 'بنتك' : 'ابنك'); out.push(['🍫', `${nm} ${g ? 'مستنيا' : 'مستني'}${G('ك', 'كي')}… ${G('هات معاك حاجة حلوة وانت راجع', 'هاتي معاكي حاجة حلوة وانتي راجعة')} 🍫`], ['😘', `بوسة لـ${nm} أول ما ${G('تروّح', 'تروّحي')} 😘`]); });
+        small.forEach(k => { const g = k.g === 'g', nm = k.name || (g ? 'بنتك' : 'ابنك'); out.push(['🍫', `${nm} ${g ? 'مستنيا' : 'مستني'}${G('ك', 'كي')}… ${G('هات معاك حاجة حلوة وانت راجع', 'هاتي معاكي حاجة حلوة وانتي راجعة')} 🍫`], ['😘', `${G('متنساش تبوس', 'متنسيش تبوسي')} ${nm} بوسة حلوة 😘`]); });
       }
     } catch (e) {}
     return out;
@@ -1891,7 +1891,7 @@
       if (/<svg/.test(h.i)) drawFlag(cx, xr - 50 - 28, y + 40, 56); else { cx.font = '46px serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#000'; cx.fillText(h.i, xr - 50, y + 61); }
       cx.textAlign = 'right'; cx.textBaseline = 'top';
       cx.fillStyle = '#1d1b3a'; cx.font = cfont(800, 31); cx.fillText(h.n, xr - 112, y + 16);
-      cx.fillStyle = '#5b5880'; cx.font = cfont(600, 23); cx.fillText(`${fullDate(h.date)} • ${durAr(h.len)}`, xr - 112, y + 62);
+      cx.fillStyle = '#5b5880'; cx.font = cfont(600, 23); cx.fillText(`${fullDate(h.date)} • ${offLabel(h).replace(/ ?[🎉🤞]/gu, '')}`, xr - 112, y + 62);
       // ملاحظة: ممكن تترحّل / تقريبي
       let note = '', nc = '#b26b00', nbg = '#fff3d6';
       if (mayMove(h)) note = '⚠️ ممكن تترحّل للخميس';

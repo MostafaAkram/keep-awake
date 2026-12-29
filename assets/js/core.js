@@ -8,7 +8,7 @@
   const DAYMS = 864e5, HOUR = 3600e3;
   // ⚙️ حط هنا الـ Client ID بتاع جوجل بعد ما تعمله (شوف الخطوات)، وساعتها مش هتحتاج تكتبه في أي جهاز
   const GOOGLE_CLIENT_ID = '454502816103-ld2bfqv3vmmem8oj02bmo3j6nl5m1cq0.apps.googleusercontent.com';
-  const APP_VERSION = '2026.12.28-2214';
+  const APP_VERSION = '2026.12.29-1338';
   let NICK = store.get('nick') || 'صاحبي', UNAME = store.get('uname') || '';
   const FLAG = '<svg class="flag" viewBox="0 0 30 20" aria-label="علم مصر"><rect width="30" height="20" fill="#000"/><rect width="30" height="13.34" fill="#fff"/><rect width="30" height="6.67" fill="#ce1126"/><circle cx="15" cy="10" r="2.3" fill="#c09300"/></svg>';
   // كاش: بيحفظ الرد في المتصفح وميطلبش من النت تاني غير لما المدة تخلص
@@ -881,14 +881,36 @@
   const NO_MOVE = ['عيد الفطر المبارك', 'وقفة عرفات وعيد الأضحى', 'شم النسيم', 'عيد الميلاد المجيد'];
   const mayMove = h => !h.past && !NO_MOVE.includes(h.n) && [0, 1, 2, 3].includes(h.date.getDay());
   // إجازة جت خميس أو حد (أو ممكن تترحّل للخميس) = ويك إند طويل 🎉
-  const LONG_PH = ['خميس وجمعة وسبت… هيّص يا عم', 'ويك إند 3 أيام… جهّز الشنطة 🧳', '3 أيام راحة… المصيف بيندهلك 🏖️', '3 أيام من غير شغل ولا اجتماعات 😎', 'إجازة طويلة… السفرية جاهزة؟ 🚗'];
+  const LONG_M = ['كلّم العيال وانزلوا على القهوة يا أسطى ☕', 'هتنام وتفخّد يا عمنا… مفيش شغل 😴', 'قوم بص على اللمبة اللي عايزة تتغير بقالها سنين 💡😂', 'خميس وجمعة وسبت… هيّص يا معلم 🎉', 'جهّز الشنطة… المصيف بيندهلك 🏖️', 'ماتش وفشار وكنبة… الإجازة دي بتاعتك ⚽🍿'];
+  const LONG_F = ['خروجة مع البنات وقعدة كافيه ☕💅', 'نامي براحتك يا قمر… مفيش منبّه 😴', 'ماسك وفيلم وفشار… سبا في البيت 🧖‍♀️🍿', 'الدولاب اللي بتقولي هرتّبه من سنة… مستنيكي 😂👗', '3 أيام دلع… تستاهلي يا برنسيسة 👑', 'شوبينج ولا نوم؟ الاتنين يا ست الكل 🛍️😴'];
+  const LONG_PH = () => { try { return store.get('meG') === 'f' ? LONG_F : LONG_M; } catch (e) { return LONG_M; } };
+  // الإجازة + الجمعة والسبت اللي لازقين فيها = كام يوم راحة فعلاً
+  const DOW_AR = ['حد', 'اتنين', 'تلات', 'أربع', 'خميس', 'جمعة', 'سبت'];
+  function offSpan(h) {
+    const y = h.date.getFullYear(), m = h.date.getMonth(), d = h.date.getDate(), wk = x => { const g = x.getDay(); return g === 5 || g === 6; };
+    let a = 0, b = h.len - 1;
+    while (wk(new Date(y, m, d + a - 1))) a--;
+    while (wk(new Date(y, m, d + b + 1))) b++;
+    return { from: new Date(y, m, d + a), len: b - a + 1 };
+  }
+  function offLabel(h) {
+    const sp = offSpan(h), y = h.date.getFullYear(), m = h.date.getMonth(), d = h.date.getDate();
+    const work = Array.from({ length: h.len }, (_, i) => new Date(y, m, d + i).getDay()).filter(g => g !== 5 && g !== 6).length;
+    if (!work) return `${durAr(h.len)} • جت في الويك إند 😅`;
+    if (sp.len > h.len) {
+      const names = sp.len <= 4 ? Array.from({ length: sp.len }, (_, i) => DOW_AR[new Date(sp.from.getFullYear(), sp.from.getMonth(), sp.from.getDate() + i).getDay()]).join(' و') + ' • ' : '';
+      return `${names}${durAr(sp.len)} إجازة 🎉`;
+    }
+    if (mayMove(h)) return `${durAr(h.len)} • ولو اترحّلت للخميس تبقى 3 أيام 🤞`;
+    return durAr(h.len);
+  }
   function longWeekend(h) {
     if (h.past) return '';
-    const dw = h.date.getDay(), endDw = new Date(h.date.getTime() + (h.len - 1) * DAYMS).getDay(), pick = LONG_PH[[...h.n].reduce((a, c) => a + c.charCodeAt(0), 0) % LONG_PH.length];
+    const dw = h.date.getDay(), endDw = new Date(h.date.getTime() + (h.len - 1) * DAYMS).getDay(), L = LONG_PH(), pick = L[([...h.n].reduce((a, c) => a + c.charCodeAt(0), 0) + new Date().getDate()) % L.length];
     if (h.len === 1 && dw === 4) return `<span class="h-long">🎉 ${pick}</span>`;
-    if (h.len === 1 && dw === 0) return `<span class="h-long">😎 جمعة وسبت وحد… ويك إند 3 أيام!</span>`;
-    if (h.len > 1 && (endDw === 4 || dw === 0)) return `<span class="h-long">🎉 لازقة في الجمعة والسبت… هيّص!</span>`;
-    if (mayMove(h)) return `<span class="h-long maybe">↪️ ممكن تترحّل للخميس… 3 أيام 🤞</span>`;
+    if (h.len === 1 && dw === 0) return `<span class="h-long">😎 ${pick}</span>`;
+    if (h.len > 1 && (endDw === 4 || dw === 0)) return `<span class="h-long">🎉 ${pick}</span>`;
+    if (mayMove(h)) return `<span class="h-long maybe">🤞 لو اترحّلت: ${pick}</span>`;
     return '';
   }
   function holItem(h) {
@@ -897,7 +919,7 @@
     const cls = now ? 'h-item now' : h.days <= 3 ? 'h-item near soon' : h.days <= 10 ? 'h-item near' : 'h-item';
     const left = now ? '<b class="txt">النهارده 🎊</b>' : h.days === 1 ? '<b class="txt">بكرة</b>' : h.days === 2 ? '<b class="txt">بعد يومين</b>'
                : `<b>${h.days}</b><small>${h.days <= 10 ? 'أيام' : 'يوم'}</small>`;
-    return `<li class="${cls}" data-hn="${esc(h.n)}"><span class="h-ico">${h.i}</span><div class="h-main"><b>${h.n}</b><small>${fullDate(h.date)} • ${durAr(h.len)}${h.hijri ? (hConfirmed(h.date) ? ' • ✅ رسمي' : ' • تقريبي') : ''}</small>${longWeekend(h)}</div><div class="h-left">${left}</div></li>`;
+    return `<li class="${cls}" data-hn="${esc(h.n)}"><span class="h-ico">${h.i}</span><div class="h-main"><b>${h.n}</b><small>${fullDate(h.date)} • ${offLabel(h)}${h.hijri ? (hConfirmed(h.date) ? ' • ✅ رسمي' : ' • تقريبي') : ''}</small>${longWeekend(h)}</div><div class="h-left">${left}</div></li>`;
   }
   function renderHolidays() {
     const all = getHolidays(), list = all.filter(h => !h.past), yNow = new Date().getFullYear();
@@ -918,8 +940,10 @@
       const on = nx.days <= 0;
       b.hidden = false; b.classList.toggle('urgent', nx.days <= 3);
       $('hbEmoji').innerHTML = on ? '🏖️' : nx.days === 1 ? '🥳' : nx.i;
-      $('hbTitle').textContent = on ? `إنت في إجازة يا ${NICK} — ${nx.n}` : nx.days === 1 ? `بكرة إجازة يا ${NICK}! ${nx.n}` : `إجازة ${nx.n} قرّبت 🎉`;
-      $('hbSub').textContent = `${fullDate(nx.date)} • ${durAr(nx.len)}${nx.hijri && !hConfirmed(nx.date) ? ' (تقريبي)' : ''}${mayMove(nx) ? ' • ممكن تترحّل للخميس' : ''}`;
+      $('hbTitle').textContent = on ? `${G('إنت', 'إنتي')} في إجازة ${hey(nx.date.getTime())} — ${nx.n}` : nx.days === 1 ? `بكرة إجازة ${hey(nx.date.getTime())}! ${nx.n}` : `إجازة ${nx.n} قرّبت 🎉`;
+      $('hbSub').innerHTML = `${fullDate(nx.date)} <span class="hb-off">${offLabel(nx)}</span>${nx.hijri && !hConfirmed(nx.date) ? ' (تقريبي)' : ''}`;
+      const fun = longWeekend(nx).replace(/<[^>]+>/g, '');
+      $('hbFun').hidden = !fun; $('hbFun').textContent = fun;
       $('hbCount').innerHTML = on ? '<b>🎊</b>' : `<b>${nx.days}</b><small>${nx.days === 1 ? 'يوم' : nx.days === 2 ? 'يومين' : 'أيام'}</small>`;
       const key = new Date().toDateString() + nx.n;
       if (nx.days <= 7 && store.get('holToast') !== key) {
