@@ -8,7 +8,7 @@
   const DAYMS = 864e5, HOUR = 3600e3;
   // ⚙️ حط هنا الـ Client ID بتاع جوجل بعد ما تعمله (شوف الخطوات)، وساعتها مش هتحتاج تكتبه في أي جهاز
   const GOOGLE_CLIENT_ID = '454502816103-ld2bfqv3vmmem8oj02bmo3j6nl5m1cq0.apps.googleusercontent.com';
-  const APP_VERSION = '2026.12.29-1633';
+  const APP_VERSION = '2026.12.29-1652';
   let NICK = store.get('nick') || 'صاحبي', UNAME = store.get('uname') || '';
   const FLAG = '<svg class="flag" viewBox="0 0 30 20" aria-label="علم مصر"><rect width="30" height="20" fill="#000"/><rect width="30" height="13.34" fill="#fff"/><rect width="30" height="6.67" fill="#ce1126"/><circle cx="15" cy="10" r="2.3" fill="#c09300"/></svg>';
   // كاش: بيحفظ الرد في المتصفح وميطلبش من النت تاني غير لما المدة تخلص
@@ -660,7 +660,7 @@
     if (due && alerted !== prayerDay + due.k) {
       alerted = prayerDay + due.k; store.set('alerted', alerted);
       toast(`🕌 حان الآن موعد أذان ${due.name}`, 8000);
-      if (bellOn) notify('adhan', `🕌 أذان ${due.name}`, `حان الآن موعد أذان ${due.name} — ${fmt12(due.time)}`, { tag: 'adhan' });
+      if (bellOn) notify('adhan', `🕌 أذان ${due.name}`, `حان الآن موعد أذان ${due.name} — ${fmt12(due.time)}${(f => f ? `\n${f[0]}` : '')(typeof prayFadl === 'function' ? prayFadl(due.k, due.time) : null)}`, { tag: 'adhan' });
     }
   }
 

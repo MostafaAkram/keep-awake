@@ -906,6 +906,10 @@
     .pqt{flex:1;min-width:0;font-size:11px;font-weight:800;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .pq.urgent .pqt{background:linear-gradient(135deg,#ff9f43,#ff5e7e);-webkit-background-clip:text;background-clip:text;color:transparent;animation:hotp 1.4s ease-in-out infinite}
     .pq.fb .pqt{color:#1fa67a}
+    .pqt .mq{display:inline-block;white-space:nowrap}.pqt.mqing{text-overflow:clip}
+    .pq.pre .pqt{color:#1fa67a}
+    .ov-f{margin:8px 0;padding:9px 12px;border-radius:14px;background:rgba(31,166,122,.12);border-inline-start:3px solid #1fa67a;font-size:13px;font-weight:700;line-height:1.7;text-align:start}
+    .ov-f small{display:block;font-size:10.5px;opacity:.6;font-weight:600;margin-top:2px}
     .pq.eye .pqt b{display:inline!important;font-size:inherit!important;font-variant-numeric:tabular-nums;color:#2ec5c7}
     .pqb{display:flex;gap:3px;flex-shrink:0;padding:2px}
     .pqb button{width:22px;height:22px;border:0;border-radius:50%;font:inherit;font-size:11.5px;font-weight:900;cursor:pointer;display:grid;place-items:center;padding:0;transition:transform .15s}
@@ -1057,7 +1061,7 @@
       // سؤال الصلاة في الفقاعة نفسها: ✓ صليت / ✗ فكّرني بعد 10 / 🚶 قايم أصلّي
       let cpb = null; try { cpb = currentPrayer(now); } catch (e) {}
       const due = !cpb && (pipEyeUntil || pipDue());
-      $p('pSeen').hidden = !bi.length || !!cpb || !!due || pipPrayFb > Date.now();
+      $p('pSeen').hidden = !bi.length || !!cpb || !!due || !!pipPre(now) || pipPrayFb > Date.now();
       $p('pBubW').classList.toggle('call', !!(cpb || due));
       if (pipPrayFb > Date.now()) {
         if (bt.dataset.sig !== 'pfb') { bt.dataset.sig = 'pfb'; if (pipTickAnim) { pipTickAnim.cancel(); pipTickAnim = null; } bt.innerHTML = `<div class="pq fb"><span class="pqt">${pipFbTxt}</span></div>`; }
@@ -1065,12 +1069,22 @@
         const st = cpb.stage, sig = `pq-${cpb.k}-${st}-${st === 'urgent' ? cpb.leftMin : ''}`;
         if (bt.dataset.sig !== sig) {
           bt.dataset.sig = sig; if (pipTickAnim) { pipTickAnim.cancel(); pipTickAnim = null; }
-          const q = st === 'adhan' ? `${cpb.name} بيأذّن` : st === 'ask' ? `${G('صليت', 'صليتي')} ${cpb.name}؟` : `⏳ فاضل ${cpb.leftMin} د`;
+          const fd = prayFadl(cpb.k, cpb.time);
+          const q = st === 'adhan' ? `🕌 ${cpb.name} بيأذّن… ${fd ? fd[0] : 'حيّ على الصلاة'}` : st === 'ask' ? `${G('صليت', 'صليتي')} ${cpb.name} ولا لسه ${hey(+cpb.time)}؟` : `⏳ فاضل ${cpb.leftMin} د`;
           bt.title = st === 'adhan' ? `${cpb.name} بيأذّن… قوم صلّي 🤍` : st === 'ask' ? `صليت ${cpb.name}؟ لو لسه قوم دلوقتي` : `فاضل ${minsAr(cpb.leftMin)} على ${NEXT_NAME[cpb.k]}… ${cpb.name} لسه ما اتصلاش`;
           const btns = st === 'adhan' ? `<button class="pqy" id="pPGo" title="قايم أصلّي… فكّرني بعد 10 د">🚶</button><button class="pqo" id="pPrayed" title="صليت">✓</button>`
             : st === 'ask' ? `<button class="pqo" id="pPrayed" title="صليت، الحمد لله">✓</button><button class="pqn" id="pPLater" title="لسه… فكّرني بعد 10 دقايق">✗</button>`
             : `<button class="pqo" id="pPrayed" title="صليت">✓</button><button class="pqy" id="pOpen" title="افتح النافذة… وبعدها ترجع فقاعة">↗</button>`;
-          bt.innerHTML = `<div class="pq ${st}"><span class="pqt">${q}</span><span class="pqb">${btns}</span></div>`;
+          bt.innerHTML = `<div class="pq ${st}"><span class="pqt"><span class="mq">${q}</span></span><span class="pqb">${btns}</span></div>`;
+          pipMarq(bt);
+        }
+      } else if (pipPre(now)) {
+        const P = pipPre(now), m = Math.max(1, Math.ceil((P.next.time - now) / 60000)), sig = `pre-${P.next.k}-${m}`;
+        if (bt.dataset.sig !== sig) {
+          bt.dataset.sig = sig; if (pipTickAnim) { pipTickAnim.cancel(); pipTickAnim = null; }
+          bt.title = `${P.next.name} هيأذّن كمان ${minsAr(m)}… اللي في إيدك مش أهم من الصلاة`;
+          bt.innerHTML = `<div class="pq pre"><span class="pqt"><span class="mq">🕌 ${P.next.name} هيأذّن كمان ${minsAr(m)}… اللي في ${G('إيدك', 'إيدك')} مش أهم من الصلاة 🤍</span></span></div>`;
+          pipMarq(bt);
         }
       } else if (pipEyeUntil) {
         const left = Math.max(0, Math.ceil((pipEyeUntil - Date.now()) / 1000)), sig = 'eq';
@@ -1248,12 +1262,22 @@
     const p = prayers.filter(x => x.k !== 'Sunrise' && x.time <= now && (prayDeadline(x) || 0) > now).pop();
     if (!p || done.includes(p.k)) return null;
     const dl = prayDeadline(p), leftMin = Math.max(0, Math.round((dl - now) / 60000));
-    const stage = leftMin <= 15 ? 'urgent' : st.asked[p.k] ? 'ask' : 'adhan';
+    const stage = leftMin <= 15 ? 'urgent' : (st.asked[p.k] || now - p.time >= 5 * 60000) ? 'ask' : 'adhan';
     if (stage === 'urgent' && !st.urg[p.k]) { st.urg[p.k] = 1; delete st.snz[p.k]; praySave(st); try { notify('adhan', `⏳ فاضل ${minsAr(leftMin)} على ${NEXT_NAME[p.k]}`, `${p.name} لسه ما اتصلاش… قوم صلّي وارجع كمّل 🤍`, { sticky: true, tag: 'pray-late' }); } catch (e) {} }
     if (st.snz[p.k] && st.snz[p.k] > +now) return null;
     return { ...p, stage, leftMin, round: st.n[p.k] || 0 };
   }
   function praySnooze(k, min, asked) { const st = praySt(); st.snz[k] = Date.now() + min * 60000; if (asked) st.asked[k] = 1; st.n[k] = (st.n[k] || 0) + 1; praySave(st); pipSig.ov = null; }
+  // فضل كل صلاة (أحاديث صحيحة، باختصار)
+  const PRAY_FADL = {
+    Fajr: ['«من صلّى الصبح في جماعة فكأنما صلّى الليل كله»', 'رواه مسلم'],
+    Dhuhr: ['«من حافظ على أربع ركعات قبل الظهر وأربع بعدها حرّمه الله على النار»', 'رواه أبو داود والترمذي'],
+    Jumuah: ['«من توضأ فأحسن الوضوء ثم أتى الجمعة فاستمع وأنصت، غُفر له ما بينه وبين الجمعة وزيادة ثلاثة أيام»', 'رواه مسلم'],
+    Asr: ['«من صلّى البَرْدَين دخل الجنة» — والبردين هما الفجر والعصر', 'متفق عليه'],
+    Maghrib: ['«لا تزال أمتي بخير ما لم يؤخّروا المغرب حتى تشتبك النجوم»', 'رواه أبو داود'],
+    Isha: ['«من صلّى العشاء في جماعة فكأنما قام نصف الليل»', 'رواه مسلم'],
+  };
+  const prayFadl = (k, d) => PRAY_FADL[k === 'Dhuhr' && (d || new Date()).getDay() === 5 ? 'Jumuah' : k] || null;
   const AFTER_ADHAN = 'اللهم رب هذه الدعوة التامة والصلاة القائمة، آتِ محمداً الوسيلة والفضيلة، وابعثه المقام المحمود الذي وعدته';
   const MSG_ZIKR = ['اللهم صلِّ وسلم وبارك على سيدنا محمد ﷺ', 'صلّي على النبي ﷺ… عشر مرات وخد عشر حسنات', 'سبحان الله وبحمده 🤍', 'الحمد لله على كل حال', 'أستغفر الله وأتوب إليه', 'لا حول ولا قوة إلا بالله', 'اللهم صلِّ وسلم على نبينا محمد ﷺ', 'لا إله إلا الله وحده لا شريك له', 'سبحان الله العظيم', 'حسبي الله لا إله إلا هو عليه توكلت', 'يا حي يا قيوم برحمتك أستغيث', 'ربنا آتنا في الدنيا حسنة وفي الآخرة حسنة'];
   function pipMessage(kind) {
@@ -1328,6 +1352,14 @@
   let pipRet = false;
   function pipBackToBub() { if (!pipRet || pipBubble || !pipWin) return; pipRet = false; pipWin.setTimeout(() => { if (pipWin && !pipBubble) pipSetBubble(true, true); }, 900); }
   const pipHasAction = now => { try { return !!(currentPrayer(now) || pipDue() || pipEyeUntil); } catch (e) { return false; } };
+  // قبل الأذان بـ 5 دقايق: تنبيه هادي في الفقاعة
+  const pipPre = now => { try { if (!prayers.length || !pipCfg().pray) return null; const P = nextPrayerInfo(now); return P && P.next.k !== 'Sunrise' && P.next.time - now <= 5 * 60000 && P.next.time > now ? P : null; } catch (e) { return null; } };
+  // الكلام الطويل في الفقاعة بيروح وييجي بهدوء
+  function pipMarq(bt) {
+    const t = bt.querySelector('.pqt'), m = t && t.querySelector('.mq'); if (!m) return;
+    requestAnimationFrame(() => { const d = m.scrollWidth - t.clientWidth; if (d <= 4) return; t.classList.add('mqing');
+      pipTickAnim = m.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${d}px)` }], { duration: Math.max(4000, d * 45), iterations: Infinity, direction: 'alternate', easing: 'ease-in-out', delay: 1200, endDelay: 1200 }); });
+  }
   function pipExtras(d, $p, now, cfg, bub) {
     // راحة العين
     if (cfg.eye && active) {
@@ -1370,9 +1402,9 @@
     if (cp) {
       const n = prayedList().length;
       const tally = `<small>${n ? `صليت ${n} من 5 النهارده 🤍` : ''}</small>`;
-      if (cp.stage === 'adhan') html = `<div class="ov-c pray"><div class="ov-i">🕌</div><h3>${cp.name} بيأذّن… حيّ على الصلاة</h3><p>${G('سيب اللي في إيدك شوية', 'سيبي اللي في إيدك شوية')}… مفيش حاجة أهم من دي 🤍</p><p class="ov-z">${AFTER_ADHAN}</p>
+      if (cp.stage === 'adhan') html = `<div class="ov-c pray"><div class="ov-i">🕌</div><h3>${cp.name} بيأذّن… حيّ على الصلاة</h3><p>${G('سيب اللي في إيدك شوية', 'سيبي اللي في إيدك شوية')}… مفيش حاجة أهم من دي 🤍</p>${(f => f ? `<blockquote class="ov-f">✨ ${f[0]}<small>${f[1]}</small></blockquote>` : '')(prayFadl(cp.k, cp.time))}<p class="ov-z">${AFTER_ADHAN}</p>
         <div class="ov-a"><button class="ok" id="pPGo">🚶 ${G('قايم', 'قايمة')} أصلّي</button><button id="pPrayed">صليت ✓</button></div>${tally}</div>`;
-      else if (cp.stage === 'ask') html = `<div class="ov-c pray"><div class="ov-i">🤲</div><h3>${G('صليت', 'صليتي')} ${cp.name}؟</h3><p>${cp.round > 1 ? G('لسه فيه وقت… بس متأجلهاش تاني، دقيقتين وترجع 🤍', 'لسه فيه وقت… بس متأجليهاش تاني، دقيقتين وترجعي 🤍') : G('لو لسه، قوم دلوقتي… الشغل مش هيطير', 'لو لسه، قومي دلوقتي… الشغل مش هيطير')}</p>
+      else if (cp.stage === 'ask') html = `<div class="ov-c pray"><div class="ov-i">🤲</div><h3>${G('صليت', 'صليتي')} ${cp.name} ولا لسه ${hey(+cp.time)}؟</h3><p>${cp.round > 1 ? G('لسه فيه وقت… بس متأجلهاش تاني، دقيقتين وترجع 🤍', 'لسه فيه وقت… بس متأجليهاش تاني، دقيقتين وترجعي 🤍') : G('لو لسه، قوم دلوقتي… الشغل مش هيطير', 'لو لسه، قومي دلوقتي… الشغل مش هيطير')}</p>
         <div class="ov-a"><button class="ok" id="pPrayed">✓ صليت، الحمد لله</button><button id="pPLater">لسه… فكّرني بعد 10 د</button></div>${tally}</div>`;
       else html = `<div class="ov-c pray urg"><div class="ov-t">⏳ فاضل ${minsAr(cp.leftMin)} على ${NEXT_NAME[cp.k]}</div><div class="ov-i">🕌</div><h3>${cp.name} لسه ما اتصلاش يا ${NICK}</h3><p>${G('الصلاة أهم من أي شغل… قوم صلّي وارجع كمّل وإنت مرتاح، وربنا يوفّقك ويبارك في وقتك 🤍', 'الصلاة أهم من أي شغل… قومي صلّي وارجعي كمّلي وإنتي مرتاحة، وربنا يوفّقك ويبارك في وقتك 🤍')}</p>
         <div class="ov-a"><button class="ok" id="pPrayed">✓ صليت</button><button id="pPNow">${G('قايم', 'قايمة')} حالاً</button></div>${tally}</div>`;
