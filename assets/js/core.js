@@ -8,7 +8,7 @@
   const DAYMS = 864e5, HOUR = 3600e3;
   // ⚙️ حط هنا الـ Client ID بتاع جوجل بعد ما تعمله (شوف الخطوات)، وساعتها مش هتحتاج تكتبه في أي جهاز
   const GOOGLE_CLIENT_ID = '454502816103-ld2bfqv3vmmem8oj02bmo3j6nl5m1cq0.apps.googleusercontent.com';
-  const APP_VERSION = '2026.12.29-1338';
+  const APP_VERSION = '2026.12.29-1633';
   let NICK = store.get('nick') || 'صاحبي', UNAME = store.get('uname') || '';
   const FLAG = '<svg class="flag" viewBox="0 0 30 20" aria-label="علم مصر"><rect width="30" height="20" fill="#000"/><rect width="30" height="13.34" fill="#fff"/><rect width="30" height="6.67" fill="#ce1126"/><circle cx="15" cy="10" r="2.3" fill="#c09300"/></svg>';
   // كاش: بيحفظ الرد في المتصفح وميطلبش من النت تاني غير لما المدة تخلص
@@ -913,13 +913,26 @@
     if (mayMove(h)) return `<span class="h-long maybe">🤞 لو اترحّلت: ${pick}</span>`;
     return '';
   }
+  // في القايمة: معلومة بس من غير هزار (الهزار في الإشعار اللي فوق)
+  function longPlain(h) {
+    if (h.past) return '';
+    const y = h.date.getFullYear(), m = h.date.getMonth(), d = h.date.getDate();
+    const work = Array.from({ length: h.len }, (_, i) => new Date(y, m, d + i).getDay()).filter(g => g !== 5 && g !== 6).length;
+    const sp = offSpan(h);
+    if (work && sp.len > h.len && sp.len <= 4) {
+      const names = Array.from({ length: sp.len }, (_, i) => DOW_AR[new Date(sp.from.getFullYear(), sp.from.getMonth(), sp.from.getDate() + i).getDay()]).join(' و');
+      return `<span class="h-long">${sp.from.getDay() === 4 ? '🎉' : '😎'} ${names}… ${sp.len} أيام راحة</span>`;
+    }
+    if (mayMove(h)) return `<span class="h-long maybe">↪️ ممكن تترحّل… ولو اترحّلت تبقى خميس وجمعة وسبت 🤞</span>`;
+    return '';
+  }
   function holItem(h) {
     if (h.past) return `<li class="h-item done"><span class="h-ico">${h.i}</span><div class="h-main"><b>${h.n}</b><small>${fullDate(h.date)} • ${durAr(h.len)}</small></div><span class="h-done">خلصت ✓</span></li>`;
     const now = h.days <= 0;
     const cls = now ? 'h-item now' : h.days <= 3 ? 'h-item near soon' : h.days <= 10 ? 'h-item near' : 'h-item';
     const left = now ? '<b class="txt">النهارده 🎊</b>' : h.days === 1 ? '<b class="txt">بكرة</b>' : h.days === 2 ? '<b class="txt">بعد يومين</b>'
                : `<b>${h.days}</b><small>${h.days <= 10 ? 'أيام' : 'يوم'}</small>`;
-    return `<li class="${cls}" data-hn="${esc(h.n)}"><span class="h-ico">${h.i}</span><div class="h-main"><b>${h.n}</b><small>${fullDate(h.date)} • ${offLabel(h)}${h.hijri ? (hConfirmed(h.date) ? ' • ✅ رسمي' : ' • تقريبي') : ''}</small>${longWeekend(h)}</div><div class="h-left">${left}</div></li>`;
+    return `<li class="${cls}" data-hn="${esc(h.n)}"><span class="h-ico">${h.i}</span><div class="h-main"><b>${h.n}</b><small>${fullDate(h.date)} • ${durAr(h.len)}${h.hijri ? (hConfirmed(h.date) ? ' • ✅ رسمي' : ' • تقريبي') : ''}</small>${longPlain(h)}</div><div class="h-left">${left}</div></li>`;
   }
   function renderHolidays() {
     const all = getHolidays(), list = all.filter(h => !h.past), yNow = new Date().getFullYear();

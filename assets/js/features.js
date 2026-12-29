@@ -1891,7 +1891,7 @@
       if (/<svg/.test(h.i)) drawFlag(cx, xr - 50 - 28, y + 40, 56); else { cx.font = '46px serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#000'; cx.fillText(h.i, xr - 50, y + 61); }
       cx.textAlign = 'right'; cx.textBaseline = 'top';
       cx.fillStyle = '#1d1b3a'; cx.font = cfont(800, 31); cx.fillText(h.n, xr - 112, y + 16);
-      cx.fillStyle = '#5b5880'; cx.font = cfont(600, 23); cx.fillText(`${fullDate(h.date)} • ${offLabel(h).replace(/ ?[🎉🤞]/gu, '')}`, xr - 112, y + 62);
+      cx.fillStyle = '#5b5880'; cx.font = cfont(600, 23); cx.fillText(`${fullDate(h.date)} • ${durAr(h.len)}`, xr - 112, y + 62);
       // ملاحظة: ممكن تترحّل / تقريبي
       let note = '', nc = '#b26b00', nbg = '#fff3d6';
       if (mayMove(h)) note = '⚠️ ممكن تترحّل للخميس';
