@@ -544,7 +544,7 @@
   let fxType = null, parts = [], fxRaf = null, DPR = 1;
   const fw = { until: 0, rockets: [], sparks: [] };
   const CONF = ['#ff6b8b', '#ffb020', '#6c63ff', '#22c1c3', '#2ecc8f', '#ff7ab6'];
-  function sizeCv() { DPR = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * DPR; cv.height = innerHeight * DPR; cx.setTransform(DPR, 0, 0, DPR, 0, 0); }
+  function sizeCv() { DPR = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(innerWidth * DPR); cv.height = Math.round(innerHeight * DPR); cx.setTransform(DPR, 0, 0, DPR, 0, 0); }
   addEventListener('resize', sizeCv); sizeCv();
   const COUNT = { snow: 70, rain: 110, petals: 34, leaves: 26, motes: 46, sparkle: 60, confetti: 46, flowers: 16, egypt: 46 };
   function newPart(type, init) {
@@ -580,7 +580,8 @@
     parts = Array.from({ length: n }, () => newPart(type, true));
     loopFx();
   }
-  function drawPart(p, t, dark) {
+  function drawPart(p, t, dark) { try { drawPart0(p, t, dark); } catch (e) { try { cx.restore(); } catch (x) {} } }
+  function drawPart0(p, t, dark) {
     cx.save(); cx.translate(p.x, p.y);
     if (p.e) { cx.rotate(Math.sin(t * .001 + p.ph) * .5); cx.globalAlpha = .9; if (p.e === 'EGG') drawEgg(p); else { cx.font = `${p.r}px serif`; cx.textAlign = 'center'; cx.fillText(p.e, 0, 0); } cx.restore(); return; }
     switch (fxType) {
@@ -622,9 +623,12 @@
     const frame = t => {
       fxRaf = null;
       const fwOn = Date.now() < fw.until || fw.rockets.length || fw.sparks.length;
-      if (!fxType && !fwOn) { cx.clearRect(0, 0, innerWidth, innerHeight); return; }
+      // امسح الكانفاس كله بالبكسل الحقيقي: لو الزوم أو حجم الشاشة اتغير من غير ما نعرف، متفضلش آثار التلج مرسومة
+      const wipe = () => { cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over'; cx.clearRect(0, 0, cv.width, cv.height); cx.setTransform(DPR, 0, 0, DPR, 0, 0); };
+      if (cv.width !== Math.round(innerWidth * Math.min(2, devicePixelRatio || 1)) || cv.height !== Math.round(innerHeight * Math.min(2, devicePixelRatio || 1))) sizeCv();
+      if (!fxType && !fwOn) { wipe(); return; }
       if (!document.hidden) {
-        cx.clearRect(0, 0, innerWidth, innerHeight);
+        wipe();
         const W = innerWidth, H = innerHeight, dark = root.dataset.theme === 'dark';
         parts.forEach((p, i) => {
           p.y += p.vy; p.x += p.vx + Math.sin(t * .001 + p.ph) * (fxType === 'rain' ? 0 : .45); p.rot += p.vr;
