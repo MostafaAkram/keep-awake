@@ -1379,6 +1379,8 @@
       if (cfg.mz && Date.now() >= pipMsgNext) { pipMsg = { m: pipMessage('z'), k: 'z', until: Date.now() + 14000 }; pipMsgNext = Date.now() + cfg.mz * 60000; pipTipNext = Math.max(pipTipNext, Date.now() + 45000); pipSig.cl = null; }
       else if (cfg.mt && Date.now() >= pipTipNext) { pipMsg = { m: pipMessage('t'), k: 't', until: Date.now() + 14000 }; pipTipNext = Date.now() + cfg.mt * 60000; pipMsgNext = Math.max(pipMsgNext, Date.now() + 45000); pipSig.cl = null; }
     }
+    // الوقوف بالماوس بيوقّف السحابة، بس مش للأبد: لو الماوس خرج من النافذة ومتسجلش، بعد 25 ثانية بتمشي برضه
+    if (pipMsg && pipMsg.hold && Date.now() > (pipMsg.holdMax || 0)) { pipMsg.hold = 0; if (pipCloudAnim) try { pipCloudAnim.play(); } catch (e) {} }
     if (pipMsg && !pipMsg.hold && Date.now() > pipMsg.until) { pipMsg = null; pipSig.cl = null; if (pipGrow) { const g = pipGrow; pipGrow = null; pipResizing = Date.now(); pipResize(g[0], g[1]); } }
     // في الفقاعة الصغيرة: النافذة بتكبر شوية عشان السحابة تبان، وبعدين ترجع لحجمها
 
@@ -1395,7 +1397,7 @@
           pipCloudAnim = b.animate([{ transform: 'translateX(0)', offset: 0 }, { transform: 'translateX(0)', offset: h1 / pass }, { transform: `translateX(${dist}px)`, offset: (h1 + run) / pass }, { transform: `translateX(${dist}px)`, offset: (h1 + run + h2) / pass }, { transform: 'translateX(0)', offset: 1 }], { duration: pass * 1000, iterations: Infinity, easing: 'ease-in-out' });
           pipMsg.until = Date.now() + pass * 3000 + 400;
         } else pipMsg.until = Date.now() + 12000;
-        el.onmouseenter = () => { if (pipCloudAnim) pipCloudAnim.pause(); if (pipMsg) pipMsg.hold = 1; };
+        el.onmouseenter = () => { if (pipCloudAnim) pipCloudAnim.pause(); if (pipMsg) { pipMsg.hold = 1; pipMsg.holdMax = Date.now() + 25000; } };
         el.onmouseleave = () => { if (pipCloudAnim) pipCloudAnim.play(); if (pipMsg) { pipMsg.hold = 0; pipMsg.until = Math.max(pipMsg.until, Date.now() + 5000); } };
       }, 80); if (pipMsg) { el.innerHTML = clHtml.replace(/<b>(.*)<\/b>/, '<span class="mq"><b>$1</b></span>'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
     }
@@ -1514,6 +1516,9 @@
         // لما تغيّر المقاس بإيدك بنحفظه
         let rzT = 0; pipWin.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if (!pipWin || pipGrow || Date.now() - pipResizing < 1200) return; const w = pipWin.innerWidth, h = pipWin.innerHeight, small = pipBubble || w < 220 || h < 230; store.set(small ? 'pipBubSize' : 'pipFullSize', JSON.stringify([w, h])); }, 700); });
         pipTimer = pipWin.setInterval(pipRender, 1000);
+        // الماوس خرج من النافذة كلها؟ فكّ أي سحابة واقفة
+        pipWin.document.documentElement.addEventListener('mouseleave', () => { if (pipMsg && pipMsg.hold) { pipMsg.hold = 0; pipMsg.until = Math.max(pipMsg.until, Date.now() + 3000); if (pipCloudAnim) try { pipCloudAnim.play(); } catch (e) {} } });
+        pipWin.addEventListener('blur', () => { if (pipMsg && pipMsg.hold) { pipMsg.hold = 0; pipMsg.until = Math.max(pipMsg.until, Date.now() + 3000); } });
         pipWin.addEventListener('pagehide', () => { try { pipLock && pipLock.release(); } catch (e) {} pipLock = null; pipWin = null; renderPipBtn(); if (window.__updPending) { window.__updPending = false; setTimeout(() => checkUpdate(false), 1200); } });
         d.addEventListener('visibilitychange', () => { if (pipWin && d.visibilityState === 'visible') pipLockOn(); });
         await pipLockOn(); pipRender(); renderPipBtn();
